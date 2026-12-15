@@ -117,6 +117,7 @@ tooltip {
 #temperature,
 #tray,
 #window,
+#custom-texto,
 #wireplumber,
 #workspaces,
 #custom-backlight,
@@ -419,3 +420,8 @@ label:focus {
 /* La gotica y lo que despliega, del tamaño de los demas iconos de abajo */
 #custom-menu { font-size: 15px; padding: 0 2px 0 8px; }
 #custom-file_manager, #custom-tty, #custom-browser, #custom-settings { font-size: 14px; padding: 0 4px; }
+
+/* Texto junto al gatico (TextoGatico.py) */
+#custom-texto.suave { color: #dcd6f5; }
+@keyframes texto-aviso { to { opacity: 0.6; } }
+#custom-texto.aviso { animation: texto-aviso 1.2s ease-in-out 6 alternate; }

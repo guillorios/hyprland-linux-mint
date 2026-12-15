@@ -18,6 +18,7 @@ Cinnamon no se toca: eliges uno u otro al iniciar sesión.
 - [Instalación](#instalación)
 - [Atajos de teclado](#atajos-de-teclado)
 - [Fondos de pantalla](#fondos-de-pantalla)
+- [El texto del gatico, a fondo](#el-texto-del-gatico-a-fondo)
 - [Programas que combinan bien](#programas-que-combinan-bien)
 - [Ajustes a tu gusto](#ajustes-a-tu-gusto)
 - [Problemas frecuentes](#problemas-frecuentes)
@@ -50,6 +51,19 @@ tranquila. Con un clic sale a perseguir el ratón y deja su huella; otro clic y 
 
 ![El gatico duerme, corre y sale a pasear](capturas/gatico.gif)
 
+### El texto del gatico
+
+A su izquierda cuenta lo más importante del momento: el equipo muy caliente, poca batería, sin internet, el disco casi lleno,
+un pendiente cercano o que Claude ya terminó. Si no pasa nada, muestra la ventana activa.
+
+![Avisos del gatico en la barra](capturas/texto-gatico.gif)
+
+Con un clic te lleva a lo que avisa. Sin avisos, o con clic derecho, abre el temporizador y los pendientes:
+
+![Menú con temporizador y pendientes](capturas/menu-gatico.webp)
+
+[Cómo usarlo y ajustarlo](#el-texto-del-gatico-a-fondo)
+
 ### Lo que se despliega
 
 Para que la barra quede limpia, los medidores salen al pasar el ratón por la temperatura, y el detalle del clima, al pasarlo
@@ -57,7 +71,7 @@ por los grados. La gota de abajo abre archivos, terminal, navegador y ajustes.
 
 ![Medidores y clima, plegados y desplegados](capturas/plegables.webp)
 
-Las redes, los dispositivos y la canción de las capturas son inventados.
+Las redes, los dispositivos, la canción y los pendientes de las capturas son inventados.
 
 ## Qué cambia respecto al original
 
@@ -68,6 +82,7 @@ Las redes, los dispositivos y la canción de las capturas son inventados.
 - **Música en el centro de la barra**, con visualizadores, y medidores y clima plegables.
 - **Pantalla de bloqueo** con reloj analógico y avisos de mayúsculas e idioma del teclado.
 - **Avisos de actualizaciones de Linux Mint** en la barra.
+- **Avisos con la voz del gatico**, temporizador de trabajo y pendientes desde la barra.
 - **Escritorios de Pac-Man**, y un gatico que corre según la CPU, duerme y sale a perseguir el ratón.
 - **Colores automáticos** según el fondo de pantalla (esto ya venía en el original, con wallust).
 
@@ -249,6 +264,39 @@ Por ejemplo, para bajar la colección original:
 git clone --depth 1 https://github.com/JaKooLit/Wallpaper-Bank.git ~/Wallpapers/Wallpaper-Bank
 ```
 
+## El texto del gatico, a fondo
+
+Muestra un solo aviso, el primero de esta lista que se cumpla. Deja el ratón encima para ver los demás.
+
+| Aviso | Cuándo sale | Al hacer clic |
+|---|---|---|
+| Calor | La CPU pasa un minuto seguido a 90 °C o más | Monitor del sistema |
+| Batería | 15 % o menos, sin cargador | Quita el aviso |
+| Sin internet | La conexión falla dos veces seguidas | Panel de wifi |
+| Disco | Quedan menos de 10 GB | Analizador de disco |
+| Claude te necesita, se detuvo o terminó | Estás en otra ventana | Su terminal |
+| Pendiente | Faltan 15 minutos o menos | Calendario |
+| Claude trabajando | Estás en otra ventana | Su terminal |
+| Ninguno | Muestra la ventana activa; sin ventanas, habla el gatico | Temporizador y pendientes |
+
+- **Temporizador**: 25 o 50 minutos, con pausa. Al terminar avisa y empiezan 5 minutos de descanso.
+- **Pendientes**: escribe qué hay que hacer y elige 30 min, 1 h, 2 h o una hora, como `3:30 pm`. Se guardan en el calendario
+  del sistema, el mismo de la aplicación Calendario. También avisa de los eventos que ya tengas ahí.
+- **Ajustes**: los límites están en las primeras líneas de `~/.config/hypr/UserScripts/TextoGatico.py`. Con `VOZ = False`
+  los avisos usan texto normal, como «Claude: terminó».
+
+### Avisos de Claude Code
+
+Son opcionales y el instalador no los activa. Si usas [Claude Code](https://claude.com/claude-code):
+
+```bash
+~/.config/hypr/UserScripts/EstadoClaude.py instalar
+```
+
+Después cierra y vuelve a abrir Claude Code. La orden añade unos *hooks* a `~/.claude/settings.json`, guarda antes una copia
+y respeta los que ya tengas. Solo anota si Claude trabaja, espera o terminó: no guarda la conversación ni envía datos.
+Para quitarlos, usa `quitar` en lugar de `instalar`.
+
 ## Programas que combinan bien
 
 Son opcionales. Los que se quedan en segundo plano dejan su icono en la barra de abajo. El instalador **no** los incluye:
@@ -277,6 +325,7 @@ hyprctl reload
 | Qué muestra la barra | `~/.config/waybar/configs/[TOP & BOT] SummitSplit` |
 | Aspecto de la barra | `~/.config/waybar/style/[Colored] Translucent.css` |
 | Cuándo duerme o corre el gatico | `~/.config/hypr/UserScripts/GatoCPU.py` (primeras líneas) |
+| Avisos del gatico | `~/.config/hypr/UserScripts/TextoGatico.py` (primeras líneas) |
 | Sensibilidad de las barritas de música | `ALTURAS`, en `~/.config/hypr/UserScripts/Visualizador.py` |
 | Notificaciones | `~/.config/swaync/style.css` |
 | Pantalla de bloqueo | `~/.config/hypr/hyprlock.conf` |
@@ -362,7 +411,7 @@ salida de `hyprctl version`.
   licencia [OFL](docs/fuentes/OFL.txt). En `docs/fuentes` está cómo se hicieron las dos letras.
 - El clima viene de [Open-Meteo](https://open-meteo.com).
 - Hecho por [guillorios](https://github.com/guillorios) con ayuda de **[Claude](https://claude.com/claude-code)**, de Anthropic:
-  los paneles, el gatico, la música en la barra, el instalador y esta guía salieron de conversaciones con Claude Code.
+  los paneles, el gatico y sus avisos, la música en la barra, el instalador y esta guía salieron de conversaciones con Claude Code.
 - Los fondos de las capturas son los que traen Linux Mint y Ubuntu: *Monument valley* (orbitelambda) y *Curves* (jpanchal).
 
 Se distribuye con la licencia [GPL-3.0](LICENSE), la misma del proyecto original.

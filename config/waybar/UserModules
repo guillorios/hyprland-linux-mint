@@ -14,6 +14,15 @@
 	"tooltip-format": "Captura de pantalla: seleccionar área, copiar o guardar",
 },
 
+"custom/texto": {
+	"format": "{}",
+	"return-type": "json",
+	"exec": "$HOME/.config/hypr/UserScripts/TextoGatico.py",
+	"on-click": "$HOME/.config/hypr/UserScripts/TextoGatico.py clic",
+	"on-click-right": "$HOME/.config/hypr/UserScripts/MenuGatico.py",
+	"restart-interval": 5,
+},
+
 "custom/oneko": {
 	"format": "{}",
 	"return-type": "json",

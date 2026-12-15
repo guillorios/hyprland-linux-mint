@@ -83,7 +83,7 @@
 	],
 
 "modules-right": [
-	"hyprland/window",
+	"custom/texto",
 	"custom/oneko",
 	"tray",
 	"custom/updater",
