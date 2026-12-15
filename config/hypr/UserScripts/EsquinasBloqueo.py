@@ -13,12 +13,20 @@ def pinta(texto, c):
     return f"<span foreground='{c}'>{texto}</span>"
 
 
+def leer_clima(parte):
+    """Texto de Clima.py sin los colores de la barra; aquí se ponen otros."""
+    salida = subprocess.check_output([os.path.expanduser("~/.config/hypr/UserScripts/Clima.py"), parte], timeout=20)
+    return re.sub(r"<[^>]*>", "", json.loads(salida)["text"])
+
+
 def clima():
     try:
-        salida = subprocess.check_output([os.path.expanduser("~/.config/hypr/UserScripts/Clima.py"), "barra"], timeout=20)
-        t = json.loads(salida)["text"]
+        t = leer_clima("barra")
+        detalle = leer_clima("detalle")
     except (OSError, ValueError, KeyError, subprocess.SubprocessError):
         return ""
+    if "↑" in detalle:
+        t += " " + detalle.partition(" ")[2]      # sin el dibujo: ya va el icono
     # "<icono> 15°C Casi despejado  ↑24° ↓12°  <gota> 80%"
     icono, _, resto = t.partition(" ")
     noche = "noche" in t.lower() or "\U000f0594" in icono       # luna
