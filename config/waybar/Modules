@@ -362,7 +362,7 @@
 
 "tray": {
 	"icon-size": 20,
-	"ignore-list": ["blueman"], // ya hay panel propio arriba
+	"ignore-list": ["blueman", "discord_status_icon_1"], // ya tienen panel o ventanita propia
 	"spacing": 4,
 },
 
@@ -386,6 +386,12 @@
 	"on-click": "activate",
 	"on-click-middle": "close",
 	"ignore-list": [
+		// tienen su icono junto a la gotica o en la musica (Ventanita.py)
+		"Spotify", "spotify", "discord",
+		"msedge-_hnpfjngllnobngcgfapefoaidbinmjnm-Default", "chrome-hnpfjngllnobngcgfapefoaidbinmjnm-Default", "brave-hnpfjngllnobngcgfapefoaidbinmjnm-Default",
+		"msedge-web.whatsapp.com__-Default", "chrome-web.whatsapp.com__-Default", "brave-web.whatsapp.com__-Default", "chromium-web.whatsapp.com__-Default", "vivaldi-web.whatsapp.com__-Default",
+		"msedge-_fmgjjmmmlfnkbppncabfkddbjimcfncm-Default", "chrome-fmgjjmmmlfnkbppncabfkddbjimcfncm-Default", "brave-fmgjjmmmlfnkbppncabfkddbjimcfncm-Default",
+		"msedge-mail.google.com__mail_u_0_-Default", "chrome-mail.google.com__mail_u_0_-Default", "brave-mail.google.com__mail_u_0_-Default", "chromium-mail.google.com__mail_u_0_-Default", "vivaldi-mail.google.com__mail_u_0_-Default",
 		"wofi",
 		"rofi",
     "kitty-dropterm"

@@ -391,7 +391,7 @@ label:focus {
 #custom-idioma.en { color: @accent3; }
 /* Musica en el centro: visualizador | caratula, cancion y botones | visualizador.
    La capsula se arma por piezas para que no quede hueco cuando todo se esconde. */
-#image.caratula, #custom-musica, #custom-musica_anterior, #custom-musica_pausa, #custom-musica_siguiente {
+#image.caratula, #custom-musica, #custom-musica_anterior, #custom-musica_pausa, #custom-musica_siguiente, #custom-musica_app {
     background-color: rgba(187,154,247,.2);
     border: 0 solid rgba(187,154,247,.65);
     border-top-width: 1px;
@@ -408,8 +408,46 @@ label:focus {
 #custom-musica_pausa, #custom-musica_anterior:hover, #custom-musica_siguiente:hover { color: @accent3; }
 #custom-musica_pausa:hover { color: #ffffff; }
 #custom-musica_anterior.apagado, #custom-musica_siguiente.apagado { color: rgba(255,255,255,.25); }
-#custom-musica_siguiente { border-right-width: 1px; border-radius: 0 10px 10px 0; padding-right: 8px; }
+#custom-musica_app { border-right-width: 1px; border-radius: 0 10px 10px 0; padding: 0 8px 0 5px; font-size: 14px; color: #c9a0ff; }
+#custom-musica_app.spotify { color: #1ed760; }
+#custom-musica_app.youtube { color: #ff5555; }
+#custom-musica_app.vlc { color: #ff9e64; }
+#custom-musica_app.edge { color: #4da6ff; }
+#custom-musica_app.firefox { color: #ff8a3d; }
+#custom-musica_app:hover { color: #ffffff; }
 #custom-onda_izq, #custom-onda_der { font-family: "Barritas", "JetBrainsMono Nerd Font"; padding: 4px 6px; }
+/* Nota musical: ocupa el centro cuando el control esta escondido */
+#custom-nota {
+    color: #ff8ad8;
+    font-size: 14px;
+    margin: 1px 0;
+    padding: 0 12px;
+    background-color: rgba(187,154,247,.2);
+    border: 1px solid rgba(187,154,247,.65);
+    border-radius: 10px;
+}
+#custom-nota:hover { color: #ffffff; background-color: rgba(187,154,247,.45); }
+/* WhatsApp, Discord y Gmail en ventanitas (Ventanita.py) */
+#apps {
+    background-color: rgba(187,154,247,.2);
+    border: 1px solid rgba(187,154,247,.65);
+    border-radius: 14px;
+    margin: 4px 4px;
+    padding: 0 5px;
+    font-size: 97%;
+}
+#custom-app_whatsapp, #custom-app_discord, #custom-app_gmail { font-size: 17px; padding: 0 7px; }
+#custom-app_whatsapp { color: #25d366; }
+#custom-app_discord { color: #ffffff; }
+#custom-app_gmail {
+    margin-left: 6px;
+    background-image: url("style/gmail-15.png");
+    background-repeat: no-repeat;
+    background-position: 6px center;
+}
+#custom-app_whatsapp:hover { color: #ffffff; }
+#custom-app_gmail:hover { background-color: rgba(255,255,255,.15); border-radius: 9px; }
+#custom-app_discord:hover { color: #8c9eff; }
 #custom-hint { color: #ffe135; padding: 4px 8px; }
 /* Separa los medidores del ojo, el reloj y lo demas */
 #idle_inhibitor { margin-left: 8px; }
@@ -427,5 +465,5 @@ label:focus {
 #custom-texto.aviso { animation: texto-aviso 1.2s ease-in-out 6 alternate; }
 
 /* Barra de abajo un poco mas delgada */
-#taskbar, #workspaces.pacman, #tray { padding-top: 2px; padding-bottom: 2px; }
-#taskbar button, #workspaces.pacman button { padding-top: 3px; padding-bottom: 3px; }
+#taskbar, #workspaces, #tray { padding-top: 2px; padding-bottom: 2px; }
+#taskbar button, #workspaces button { padding-top: 3px; padding-bottom: 3px; }

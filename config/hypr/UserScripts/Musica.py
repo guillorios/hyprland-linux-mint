@@ -1,9 +1,15 @@
 #!/usr/bin/python3
-"""Musica y videos en la barra.  Musica.py barra | panel | pausa | anterior | siguiente
+"""Musica y videos en la barra.
+
+Musica.py barra | nota | abrir | panel | spotify | pausa | anterior | siguiente
 
 barra: nombre de la cancion para waybar; sale al sonar algo y se esconde 2 min despues
        de pausar. Deja en DATOS la caratula y los botones, que waybar relee con la señal.
+       Cuando se esconde deja una nota musical en su lugar.
+nota:  clic en la nota: vuelve el control; si no hay nada abierto, abre Spotify.
+abrir: clic en el icono del final: la ventanita de Spotify, o la ventana de lo que suena.
 panel: ventanita con caratula y botones (si ya esta abierta, la cierra).
+spotify: Spotify de verdad, pequeno y flotante bajo la barra; otra vez lo esconde.
 """
 import json, os, subprocess, sys
 from gi.repository import Gio, GLib
@@ -11,6 +17,9 @@ from gi.repository import Gio, GLib
 BASE, RUTA = "org.mpris.MediaPlayer2.", "/org/mpris/MediaPlayer2"
 JUGADOR = "org.mpris.MediaPlayer2.Player"
 ESPERA = 120            # segundos visible tras pausar
+# Icono del final: (texto que se busca en el reproductor, icono, clase para el color)
+APPS = (("spotify", "󰓇", "spotify"), ("youtube", "󰗃", "youtube"), ("vlc", "󰕼", "vlc"), ("mpv", "󰐌", "mpv"),
+        ("edge", "󰇩", "edge"), ("firefox", "󰈹", "firefox"), ("chrom", "󰊯", "chrome"), ("brave", "󰖟", "firefox"))
 LARGO = 28              # letras del titulo que caben en la barra
 DATOS = os.environ["XDG_RUNTIME_DIR"] + "/musica-barra"
 SENAL = "-RTMIN+11"     # la misma ("signal": 11) en UserModules
@@ -44,7 +53,7 @@ def reproductores():
                       "suena": p["PlaybackStatus"] == "Playing",
                       "titulo": m.get("xesam:title") or "Sin título",
                       "artista": ", ".join(artista) if isinstance(artista, list) else str(artista),
-                      "arte": m.get("mpris:artUrl") or "",
+                      "arte": m.get("mpris:artUrl") or "", "url": m.get("xesam:url") or "",
                       "ant": p.get("CanGoPrevious", False), "sig": p.get("CanGoNext", False)})
     return sorted(lista, key=lambda x: (not x["suena"], x["bus"] != ultimo))
 
@@ -120,11 +129,15 @@ def barra():
         def boton(glifo, clase, ayuda):
             return json.dumps({"text": glifo if p else "", "class": clase, "tooltip": ayuda}).encode()
         suena = bool(p and p["suena"])
+        icono, clase_app, nombre = icono_app(p) if p else ("", "", "")
         cambios = [
             guardar("caratula.png", estado["arte"] if p else None),
             guardar("anterior", boton("󰒮", "" if p and p["ant"] else "apagado", "Anterior")),
             guardar("pausa", boton("󰏤" if suena else "󰐊", "", "Pausar" if suena else "Seguir")),
             guardar("siguiente", boton("󰒭", "" if p and p["sig"] else "apagado", "Siguiente")),
+            guardar("app", boton(icono, clase_app, f"Abrir {nombre}" + ("\nClic derecho: ventana normal" if clase_app == "spotify" else ""))),
+            guardar("nota", json.dumps({"text": "" if p else "󰝚", "class": "oculta" if p else "",
+                                        "tooltip": "Música\n\nClic: abrir el control   Clic derecho: Spotify"}).encode()),
             guardar("visible", b"" if p else None)]
         if any(cambios) or estado["antes"] is None:
             subprocess.run(["pkill", SENAL, "-x", "waybar"])
@@ -178,11 +191,81 @@ def barra():
         caratula(p["arte"])
         escribir(p)
 
+    def pedido(*_):
+        """Musica.py nota: enseña el control aunque este en pausa."""
+        if estado["reloj"]:
+            GLib.source_remove(estado["reloj"])
+            estado["reloj"] = 0
+        estado["visible"] = True
+        pintar()
+
     vigilar(pintar)
     pintar()
+    GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, 10, lambda: (pedido(), True)[1])      # SIGUSR1
     # avisa si waybar se cierra
     GLib.io_add_watch(sys.stdout.fileno(), GLib.IOCondition.ERR | GLib.IOCondition.HUP, lambda *_: bucle.quit())
     bucle.run()
+
+
+# ---------------- Spotify ----------------
+def hypr(q):
+    return json.loads(subprocess.check_output(["hyprctl", q, "-j"], timeout=2))
+
+
+def despachar(orden):
+    subprocess.run(["hyprctl", "dispatch", orden], stdout=subprocess.DEVNULL, timeout=2)
+
+
+def ventana_de(p):
+    """La ventana donde suena p: la que lleva su titulo o, si no, la de la aplicacion."""
+    try:
+        vs = hypr("clients")
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+    app = p["app"].lower()
+    suyas = [v for v in vs if app in v["class"].lower()]
+    return next((v for v in suyas if p["titulo"] in v["title"]), suyas[0] if suyas else None)
+
+
+def icono_app(p):
+    """(icono, clase, nombre) de lo que suena; reconoce YouTube dentro del navegador."""
+    nombre = p["app"]
+    if "spotify" not in nombre.lower():
+        v = ventana_de(p)
+        if "youtube.com" in p["url"] or "ytimg" in p["arte"] or v and p["titulo"] in v["title"] and "YouTube" in v["title"]:
+            nombre = "YouTube"
+    for clave, icono, clase in APPS:
+        if clave in nombre.lower():
+            return icono, clase, nombre
+    return "󰝚", "otra", nombre
+
+
+def abrir(*modo):
+    r = reproductores()
+    if not r or r[0]["app"] == "Spotify":
+        return spotify(*modo)
+    v = ventana_de(r[0])
+    if v:
+        despachar(f'hl.dsp.focus({{ window = "address:{v["address"]}" }})')
+    else:
+        try:
+            bus.call_sync(r[0]["bus"], RUTA, "org.mpris.MediaPlayer2", "Raise", None, None,
+                          Gio.DBusCallFlags.NO_AUTO_START, 1000, None)
+        except GLib.Error:
+            pass
+
+
+def spotify(*modo):
+    """Baja o esconde la ventanita de Spotify; con "normal", la abre como ventana corriente."""
+    subprocess.run([os.path.join(os.path.dirname(os.path.abspath(__file__)), "Ventanita.py"), "spotify", *modo])
+
+
+def nota():
+    r = reproductores()
+    if r:
+        subprocess.run(["pkill", "-USR1", "-f", r"^/usr/bin/python3 .*/Musica\.py barra$"])
+    else:
+        spotify()
 
 
 # ---------------- panel ----------------
@@ -206,6 +289,8 @@ def panel():
     .panel .arte { font-size: 40px; color: #e2ccff; }
     .panel button { background: transparent; border: none; border-radius: 10px; padding: 4px 16px; }
     .panel button label { font-size: 22px; }
+    .panel button.biblioteca { border: 1px solid rgba(201,160,255,0.45); padding: 6px; }
+    .panel button.biblioteca label { font-size: 13px; }
     .panel button:hover { background: rgba(255,255,255,0.16); }
     .panel button:disabled label { color: rgba(255,255,255,0.25); }
     .panel button.centro { background: #c9a0ff; }
@@ -293,12 +378,15 @@ def panel():
                 col.pack_start(bot, False, False, 0)
                 fila.pack_start(col, True, True, 0)
                 self.caja.pack_start(fila, False, False, 0)
+            b = Gtk.Button(label="󰝚  Abrir Spotify")
+            b.get_style_context().add_class("biblioteca")
+            b.connect("clicked", lambda *_: (subprocess.Popen([os.path.abspath(__file__), "spotify"],
+                                                              start_new_session=True), self.quit()))
+            self.caja.pack_start(b, False, False, 0)
             self.caja.show_all()
 
         def ventanas(self):
             """Una capa transparente por monitor: pulsar fuera del panel lo cierra."""
-            def hypr(q):
-                return json.loads(subprocess.check_output(["hyprctl", q, "-j"], timeout=2))
             cur, mons = hypr("cursorpos"), hypr("monitors")
             mon = next((m for m in mons if 0 <= cur["x"] - m["x"] < m["width"] / m["scale"]
                         and 0 <= cur["y"] - m["y"] < m["height"] / m["scale"]), mons[0])
@@ -341,6 +429,12 @@ def panel():
 orden = sys.argv[1] if len(sys.argv) > 1 else "barra"
 if orden == "panel":
     panel()
+elif orden == "nota":
+    nota()
+elif orden == "spotify":
+    spotify()
+elif orden == "abrir":
+    abrir(*sys.argv[2:3])
 elif orden in ("pausa", "anterior", "siguiente"):
     for p in reproductores()[:1]:
         mandar(p["bus"], {"pausa": "PlayPause", "anterior": "Previous", "siguiente": "Next"}[orden])

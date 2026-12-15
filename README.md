@@ -19,6 +19,8 @@ Cinnamon no se toca: eliges uno u otro al iniciar sesión.
 - [Atajos de teclado](#atajos-de-teclado)
 - [Fondos de pantalla](#fondos-de-pantalla)
 - [El texto del gatico, a fondo](#el-texto-del-gatico-a-fondo)
+- [Las ventanitas, a fondo](#las-ventanitas-a-fondo)
+- [Conectar el calendario de Google](#conectar-el-calendario-de-google)
 - [Programas que combinan bien](#programas-que-combinan-bien)
 - [Ajustes a tu gusto](#ajustes-a-tu-gusto)
 - [Problemas frecuentes](#problemas-frecuentes)
@@ -30,7 +32,7 @@ Cinnamon no se toca: eliges uno u otro al iniciar sesión.
 | Ventanas en mosaico | Pantalla de bloqueo |
 |---|---|
 | ![Terminal, archivos y btop](capturas/ventanas.webp) | ![Bloqueo con reloj analógico](capturas/bloqueo.webp) |
-| **Clima** | **Calendario con festivos de Colombia** |
+| **Clima** | **Calendario, citas y tareas** |
 | ![Panel del clima](capturas/clima.webp) | ![Panel del calendario](capturas/calendario.webp) |
 | **Selector de fondos** | **Vista general de escritorios** |
 | ![Selector de fondos](capturas/fondos.webp) | ![Vista general](capturas/vista-general.webp) |
@@ -39,10 +41,36 @@ Cinnamon no se toca: eliges uno u otro al iniciar sesión.
 
 ### La música, en el centro de la barra
 
-Carátula, canción, botones y un visualizador a cada lado. Un clic en el nombre abre el panel grande.
-Sin música, se esconde sola.
+Carátula, canción, botones y un visualizador a cada lado. Un clic en el nombre abre el panel grande, y el icono del final,
+la aplicación que suena. Sin música queda solo una nota: un clic abre Spotify.
 
 ![Barritas de música en movimiento](capturas/musica.gif)
+
+![Panel de la música](capturas/musica-panel.webp)
+
+### Aplicaciones en ventanitas
+
+WhatsApp, Discord, Gmail y Spotify se asoman sobre el escritorio sin mover las demás ventanas, y enseñan cuántos mensajes
+hay sin leer.
+
+![Iconos con mensajes sin leer](capturas/aplicaciones.webp)
+
+| WhatsApp | Discord |
+|---|---|
+| ![Ventanita de WhatsApp](capturas/ventanita-whatsapp.webp) | ![Ventanita de Discord](capturas/ventanita-discord.webp) |
+| **Gmail** | **Spotify** |
+| ![Ventanita de Gmail](capturas/ventanita-gmail.webp) | ![Ventanita de Spotify](capturas/ventanita-spotify.webp) |
+
+[Cómo usarlas](#las-ventanitas-a-fondo)
+
+### Citas y tareas
+
+El calendario de la barra muestra y crea citas y tareas, también las de Google, y marca los festivos de Colombia.
+El icono lleva la cuenta de las citas que quedan hoy.
+
+![Calendario con citas y tareas](capturas/agenda.webp)
+
+[Cómo conectar Google](#conectar-el-calendario-de-google)
 
 ### El gatico
 
@@ -71,7 +99,8 @@ por los grados. La gota de abajo abre archivos, terminal, navegador y ajustes.
 
 ![Medidores y clima, plegados y desplegados](capturas/plegables.webp)
 
-Las redes, los dispositivos, la canción y los pendientes de las capturas son inventados.
+Todo lo que se ve en las capturas es inventado: redes, dispositivos, canciones, citas, chats y correos. Las ventanas de
+WhatsApp, Discord, Gmail y Spotify son maquetas; en tu equipo se abren las aplicaciones de verdad.
 
 ## Qué cambia respecto al original
 
@@ -80,6 +109,8 @@ Las redes, los dispositivos, la canción y los pendientes de las capturas son in
 - **Iconos en el escritorio y barra lateral** que aparece al llevar el ratón al borde izquierdo.
 - **Paneles desde la barra**: wifi, Bluetooth, volumen por aplicación, música, clima y calendario.
 - **Música en el centro de la barra**, con visualizadores, y medidores y clima plegables.
+- **WhatsApp, Discord, Gmail y Spotify en ventanitas**, con los mensajes sin leer en la barra.
+- **Citas y tareas en el calendario de la barra**, con Google si conectas tu cuenta.
 - **Pantalla de bloqueo** con reloj analógico y avisos de mayúsculas e idioma del teclado.
 - **Avisos de actualizaciones de Linux Mint** en la barra.
 - **Avisos con la voz del gatico**, temporizador de trabajo y pendientes desde la barra.
@@ -297,6 +328,32 @@ Después cierra y vuelve a abrir Claude Code. La orden añade unos *hooks* a `~/
 y respeta los que ya tengas. Solo anota si Claude trabaja, espera o terminó: no guarda la conversación ni envía datos.
 Para quitarlos, usa `quitar` en lugar de `instalar`.
 
+## Las ventanitas, a fondo
+
+| Acción | Qué hace |
+|---|---|
+| Clic en el icono | Abre la ventanita; otro clic la esconde |
+| Clic derecho | La abre como ventana normal, en el mosaico |
+| `Escape` | La esconde, sin cerrar la aplicación |
+
+- Nada se abre al iniciar sesión. La primera vez tarda lo que tarde la aplicación; después aparece al instante.
+- Al esconderla sigue abierta: la música suena y llegan los mensajes, pero también gasta memoria. Para liberarla, ciérrala.
+- **WhatsApp y Gmail** son páginas web. Necesitan Edge, Chrome, Brave, Chromium o Vivaldi; con Firefox se abren como una
+  pestaña normal. Si las instalas como aplicación desde el menú del navegador, se usa esa.
+- **Discord y Spotify** deben estar instalados, con su paquete o por Flatpak.
+- El número sale del título de la ventana, así que solo aparece con la aplicación abierta. El de Gmail se actualiza en la
+  bandeja de entrada.
+- Para cambiar tamaños o aplicaciones, edita `APPS` en `~/.config/hypr/UserScripts/Ventanita.py`.
+
+## Conectar el calendario de Google
+
+1. Instala el panel de cuentas, si no lo tienes: `sudo apt install gnome-online-accounts-gtk`
+2. Ábrelo desde el buscador (Super+D), elige **Google** e inicia sesión en la página de Google.
+3. Deja activado **Calendario**. En unos minutos aparecen tus citas y tus tareas.
+
+Lo que anotes en la barra se guarda en esa cuenta. Sin cuenta también funciona: todo queda en el calendario del equipo.
+La contraseña la maneja el sistema; estos guiones no la ven.
+
 ## Programas que combinan bien
 
 Son opcionales. Los que se quedan en segundo plano dejan su icono en la barra de abajo. El instalador **no** los incluye:
@@ -307,7 +364,7 @@ instala los que quieras.
 | Flameshot | Capturas con flechas, texto y recortes | [flameshot.org](https://flameshot.org) · [Flathub](https://flathub.org/apps/org.flameshot.Flameshot) |
 | Deskflow | Un solo teclado y ratón para varios equipos | [github.com/deskflow/deskflow](https://github.com/deskflow/deskflow) |
 | Discord | Chat y voz | [discord.com/download](https://discord.com/download) |
-| Spotify | Música; aparece en el centro de la barra | [spotify.com/download/linux](https://www.spotify.com/download/linux/) |
+| Spotify | Música; aparece en el centro de la barra y en su ventanita | [spotify.com/download/linux](https://www.spotify.com/download/linux/) |
 
 ## Ajustes a tu gusto
 
@@ -326,6 +383,7 @@ hyprctl reload
 | Aspecto de la barra | `~/.config/waybar/style/[Colored] Translucent.css` |
 | Cuándo duerme o corre el gatico | `~/.config/hypr/UserScripts/GatoCPU.py` (primeras líneas) |
 | Avisos del gatico | `~/.config/hypr/UserScripts/TextoGatico.py` (primeras líneas) |
+| Tamaño y lista de las ventanitas | `APPS`, en `~/.config/hypr/UserScripts/Ventanita.py` |
 | Sensibilidad de las barritas de música | `ALTURAS`, en `~/.config/hypr/UserScripts/Visualizador.py` |
 | Notificaciones | `~/.config/swaync/style.css` |
 | Pantalla de bloqueo | `~/.config/hypr/hyprlock.conf` |
@@ -411,7 +469,11 @@ salida de `hyprctl version`.
   licencia [OFL](docs/fuentes/OFL.txt). En `docs/fuentes` está cómo se hicieron las dos letras.
 - El clima viene de [Open-Meteo](https://open-meteo.com).
 - Hecho por [guillorios](https://github.com/guillorios) con ayuda de **[Claude](https://claude.com/claude-code)**, de Anthropic:
-  los paneles, el gatico y sus avisos, la música en la barra, el instalador y esta guía salieron de conversaciones con Claude Code.
-- Los fondos de las capturas son los que traen Linux Mint y Ubuntu: *Monument valley* (orbitelambda) y *Curves* (jpanchal).
+  los paneles, el gatico y sus avisos, la música en la barra, las ventanitas, la agenda, el instalador y esta guía salieron de conversaciones con Claude Code.
+- El fondo de neón de las capturas es `Anime-Room.png`, de
+  [wallpaper-archive](https://github.com/santoshxshrestha/wallpaper-archive). No conozco a su autor ni su licencia, y no se
+  incluye aquí: si es tuyo, abre un *issue* y pongo tu nombre o lo retiro. Los demás del selector vienen con Linux Mint y Ubuntu.
+- El icono de Gmail viene de [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Gmail_icon_(2026).svg). Gmail, WhatsApp,
+  Discord y Spotify son marcas de sus dueños; este proyecto no tiene relación con ellos.
 
 Se distribuye con la licencia [GPL-3.0](LICENSE), la misma del proyecto original.

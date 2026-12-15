@@ -216,50 +216,26 @@ class Claude:
         return res
 
 
-# ---------- Pendientes (calendario del sistema) ----------
+# ---------- Pendientes (calendario del sistema, con Agenda.py) ----------
 
-def agenda():
-    import gi
-    gi.require_version("ECal", "2.0")
-    gi.require_version("EDataServer", "1.2")
-    from gi.repository import ECal, EDataServer
-    registro = EDataServer.SourceRegistry.new_sync(None)
-    ini, fin, citas = int(time.time()) - 600, int(time.time()) + 86400, []
-    for fuente in registro.list_enabled(EDataServer.SOURCE_EXTENSION_CALENDAR):
-        if not fuente.get_extension(EDataServer.SOURCE_EXTENSION_CALENDAR).get_selected():
-            continue
-        try:
-            cli = ECal.Client.connect_sync(fuente, ECal.ClientSourceType.EVENTS, 5, None)
-
-            def anotar(comp, inicio, _fin, *_):
-                if not inicio.is_date():
-                    zona = inicio.get_timezone() or cli.get_default_timezone()
-                    t = int(inicio.as_timet_with_zone(zona))
-                    if t >= ini:
-                        citas.append({"t": t, "texto": comp.get_summary() or "Pendiente", "id": comp.get_uid()})
-                return True
-            cli.generate_instances_sync(ini, fin, None, anotar)
-        except Exception as e:
-            print(fuente.get_display_name(), e, file=sys.stderr)
-    guardar(DIR / "agenda.json", sorted(citas, key=lambda c: c["t"]))
+def agenda(sincronizar=True):
+    """Guarda las citas con hora de las próximas 24 h. Cada 10 min pide lo nuevo a los servidores."""
+    import datetime as dt
+    from Agenda import Agenda as Fuente
+    ahora, hoy, g = time.time(), dt.date.today(), Fuente()
+    citas = [{"t": c["t"], "texto": c["texto"], "id": c["id"]} for c in g.citas(hoy, hoy + dt.timedelta(days=2))
+             if c["t"] and ahora - 600 <= c["t"] <= ahora + 86400]
+    guardar(DIR / "agenda.json", citas)
+    marca = DIR / "sincronizado"
+    if sincronizar and (not marca.exists() or ahora - marca.stat().st_mtime > 600):
+        marca.touch()
+        g.sincronizar()
 
 
 def crear_pendiente(texto, t):
-    import gi
-    gi.require_version("ECal", "2.0")
-    gi.require_version("EDataServer", "1.2")
-    gi.require_version("ICalGLib", "3.0")
-    from gi.repository import ECal, EDataServer, ICalGLib
-    registro = EDataServer.SourceRegistry.new_sync(None)
-    cli = ECal.Client.connect_sync(registro.ref_default_calendar(), ECal.ClientSourceType.EVENTS, 5, None)
-    utc = ICalGLib.Timezone.get_utc_timezone()
-    ev = ICalGLib.Component.new_vevent()
-    ev.set_summary(texto)
-    ev.set_dtstart(ICalGLib.Time.new_from_timet_with_zone(int(t), 0, utc))
-    ev.set_dtend(ICalGLib.Time.new_from_timet_with_zone(int(t) + 900, 0, utc))
-    uid = cli.create_object_sync(ev, ECal.OperationFlags.NONE, None)
-    agenda()
-    return uid
+    from Agenda import Agenda as Fuente
+    Fuente().crear_cita(texto, t=t)
+    agenda(sincronizar=False)
 
 
 class Agenda:
@@ -376,12 +352,17 @@ def barra():
     padre = os.getppid()
     (DIR / "claude").mkdir(parents=True, exist_ok=True)
     eventos = None
+    from Ventanita import escribir_avisos
+    apps = {}
     eq, cl, ag, ultimo, actual = Equipo(), Claude(), Agenda(), None, None
     while os.getppid() == padre:
         ahora = time.time()
         v = hypr("j/activewindow") or {}
         activa = v.get("address")
-        clientes = (hypr("j/clients") or []) if any(DIR.glob("claude/*.json")) else []
+        clientes = hypr("j/clients")
+        if clientes is not None and escribir_avisos(DIR, clientes, apps):
+            subprocess.run(["pkill", "-RTMIN+12", "-x", "waybar"])      # iconos de Ventanita.py
+        clientes = clientes or []
         sesiones = cl.sesiones(activa, clientes, ahora)
         vistos = {f.name[6:] for f in DIR.glob("visto-*")}
         lista = avisos(eq, sesiones, activa, ag.proxima(ahora, vistos), eq.internet(ahora), vistos, ahora)

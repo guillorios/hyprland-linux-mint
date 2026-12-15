@@ -1,21 +1,30 @@
 #!/usr/bin/python3
-"""Calendario desplegable para Waybar. Si ya esta abierto, lo cierra.
+"""Calendario desplegable para Waybar, con citas y tareas. Si ya esta abierto, lo cierra.
 
 Rueda o flechas izq/der: mes. Arriba/abajo: anio. Inicio: hoy. Esc: cerrar.
+Las citas y tareas salen de las cuentas conectadas al sistema (Agenda.py).
 """
 import datetime as dt
 import functools
 import json
 import os
+import pickle
+import re
 import subprocess
+import sys
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
 
 os.environ["GDK_BACKEND"] = "wayland"
 import gi
 for lib, ver in (("Gtk", "3.0"), ("Gdk", "3.0"), ("GtkLayerShell", "0.1")):
     gi.require_version(lib, ver)
-from gi.repository import Gdk, GLib, Gtk, GtkLayerShell as Layer
+from gi.repository import Gdk, GLib, Gtk, GtkLayerShell as Layer, Pango
+import Agenda
 
-WIDTH = 340
+WIDTH, LADO = 340, 350          # calendario / citas y tareas
+CACHE = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "calendario-agenda.pickle")
 MESES = ("Enero Febrero Marzo Abril Mayo Junio Julio Agosto "
          "Septiembre Octubre Noviembre Diciembre").split()
 DIAS = "lunes martes miércoles jueves viernes sábado domingo".split()
@@ -30,7 +39,22 @@ window { background: transparent; }
 .panel .weekend { color: #ff9e64; }
 .panel .holiday { color: #ff7a93; font-weight: bold; }
 .panel .other { color: #565c78; }
-.panel .day { min-width: 40px; min-height: 34px; border-radius: 10px; }
+.panel .day { min-width: 40px; min-height: 36px; border-radius: 10px; padding: 0; border: 1px solid transparent; }
+.panel .day label { font-size: 14px; }
+.panel .elegido { border-color: #bb9af7; }
+.panel .holiday label { color: #ff7a93; } .panel .weekend label { color: #ff9e64; }
+.panel .other label { color: #565c78; } .panel .today label { color: #1a1b26; }
+.panel .today:hover { background: #9dbdff; }
+.panel .sub { font-size: 14px; font-weight: bold; }
+.panel .hora { color: #7dcfff; }
+.panel .vence { color: #ff9e64; font-size: 12px; } .panel .tarde { color: #ff7a93; font-size: 12px; }
+.panel .tarea { padding: 4px 6px; } .panel .marca { color: #bb9af7; font-size: 17px; }
+.panel .hecha label { color: #7d829b; } .panel .hecha .marca { color: #a6e3a1; }
+.panel entry { background: rgba(255,255,255,0.07); color: #fff; caret-color: #fff; border-radius: 10px;
+               border: 1px solid rgba(255,255,255,0.18); padding: 5px 10px; }
+.panel entry:focus { border-color: #a78bfa; }
+.panel .fuerte { background: #6d46b8; } .panel .fuerte:hover, .panel .fuerte:focus { background: #8058d0; }
+.panel .mal { color: #ff7a93; font-size: 12px; }
 .panel .today { background: #7da6ff; color: #1a1b26; font-weight: bold; }
 .panel button { background: transparent; border: none; border-radius: 10px; padding: 6px 10px; }
 .panel button:hover, .panel button:focus { background: rgba(255,255,255,0.10); }
@@ -90,14 +114,36 @@ def button(text, tip, callback):
     return b
 
 
+def leer_hora(s):
+    """3:30 pm, 3pm o 15:30 -> time; None si no se entiende."""
+    m = re.fullmatch(r"(\d{1,2})(?::(\d{2}))? ?([ap]m?)?", s.strip().lower().replace(".", ""))
+    if not m:
+        return None
+    h, mi = int(m[1]), int(m[2] or 0)
+    if m[3]:
+        if not 1 <= h <= 12:
+            return None
+        h = h % 12 + (12 if m[3][0] == "p" else 0)
+    return dt.time(h, mi) if h < 24 and mi < 60 else None
+
+
 class Panel:
     def __init__(self, app):
         self.app = app
         self.today = dt.date.today()
         self.year, self.month = self.today.year, self.today.month
         self.scrolled = 0.0
+        self.day, self.picked = self.today, False       # dia elegido / lo eligio el usuario
+        self.citas, self.tareas, self.hechas = {}, None, []
+        self.hilo, self.agenda = ThreadPoolExecutor(1), None
+        try:
+            with open(CACHE, "rb") as f:                # lo de la ultima vez, mientras carga
+                self.citas = pickle.load(f)
+        except Exception:
+            pass
         self.build()
         self.refresh()
+        self.cargar(sincronizar=True)
         GLib.timeout_add_seconds(30, self.tick)
 
     def build(self):
@@ -116,7 +162,7 @@ class Panel:
             pass
         width = int(mon["width"] / mon["scale"])
         x = width / 2 if x is None else x
-        left = max(8, min(int(x - WIDTH / 2), width - WIDTH - 8))
+        left = max(8, min(int(x - WIDTH / 2), width - WIDTH - LADO - 60))
 
         # Una capa por pantalla, para cerrar al pulsar fuera en cualquiera
         display = Gdk.Display.get_default()
@@ -145,10 +191,14 @@ class Panel:
         holder.add_events(Gdk.EventMask.SCROLL_MASK | Gdk.EventMask.SMOOTH_SCROLL_MASK)
         holder.connect("button-press-event", lambda *_: True)   # no cerrar al pulsar dentro
         holder.connect("scroll-event", self.on_scroll)
+        todo = Gtk.Box(spacing=14)
+        todo.get_style_context().add_class("panel")
+        holder.add(todo)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-        box.get_style_context().add_class("panel")
         box.set_size_request(WIDTH, -1)
-        holder.add(box)
+        todo.pack_start(box, False, False, 0)
+        todo.pack_start(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL), False, False, 0)
+        todo.pack_start(self.lado(), True, True, 0)
 
         head = Gtk.Box()
         self.title = label("", "title")
@@ -168,7 +218,186 @@ class Panel:
         box.pack_start(self.foot, False, False, 0)
         return holder
 
+    # ---------- citas y tareas ----------
+    def lado(self):
+        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        v.set_size_request(LADO, -1)
+        self.dia = label("", "sub", xalign=0, margin_top=6)
+        self.lista_citas = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        self.lista_tareas = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        v.pack_start(self.dia, False, False, 0)
+        v.pack_start(self.rodante(self.lista_citas, 130), False, False, 0)
+        v.pack_start(Gtk.Separator(), False, False, 0)
+        v.pack_start(label("󰄲  Tareas", "sub", xalign=0), False, False, 0)
+        v.pack_start(self.rodante(self.lista_tareas, 170), True, True, 0)
+        v.pack_start(Gtk.Separator(), False, False, 0)
+        self.nuevo = Gtk.Entry(placeholder_text="Nueva tarea o cita…")
+        self.nuevo.connect("activate", lambda *_: self.agregar(cita=bool(self.hora.get_text().strip())))
+        self.hora = Gtk.Entry(placeholder_text="hora: 3:30 pm", width_chars=13)
+        self.hora.connect("activate", lambda *_: self.agregar(cita=True))
+        v.pack_start(self.nuevo, False, False, 0)
+        f = Gtk.Box(spacing=8)
+        f.pack_start(self.hora, True, True, 0)
+        for texto, ayuda, cita in (("Tarea", "Guardar como tarea (Enter)", False), ("Cita", "Guardar como cita; sin hora, dura todo el día", True)):
+            b = button(texto, ayuda, lambda cita=cita: self.agregar(cita))
+            b.get_style_context().add_class("fuerte")
+            f.pack_start(b, False, False, 0)
+        v.pack_start(f, False, False, 0)
+        self.nota = label("", "dim", xalign=0, ellipsize=Pango.EllipsizeMode.END)
+        v.pack_start(self.nota, False, False, 0)
+        return v
+
+    def rodante(self, hijo, alto):
+        s = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, min_content_height=alto, max_content_height=alto)
+        s.add(hijo)
+        s.connect_after("scroll-event", lambda *_: True)    # que no cambie de mes
+        return s
+
+    def en_hilo(self, trabajo, listo, fallo="No se pudo conectar con el calendario"):
+        """Trabajo lento fuera de la ventana; listo(resultado) vuelve a ella."""
+        def correr():
+            try:
+                if self.agenda is None:
+                    self.agenda = Agenda.Agenda()
+                r = trabajo(self.agenda)
+                GLib.idle_add(lambda: (listo(r), False)[1])
+            except Exception as e:
+                print(e, file=sys.stderr)
+                GLib.idle_add(lambda: (self.avisar(fallo, True), False)[1])
+        self.hilo.submit(correr)
+
+    def rango(self):
+        a = dt.date(self.year, self.month, 1)
+        a -= dt.timedelta(days=a.weekday())
+        return a, a + dt.timedelta(days=42)
+
+    def cargar(self, sincronizar=False):
+        a, b = self.rango()
+
+        def citas(lista):
+            for n in range(42):
+                self.citas.pop(a + dt.timedelta(days=n), None)
+            for c in lista:
+                self.citas.setdefault(c["dia"], []).append(c)
+            self.refresh()
+            try:
+                with open(os.open(CACHE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "wb") as f:
+                    pickle.dump(self.citas, f)
+            except OSError:
+                pass
+
+        def tareas(lista):
+            self.tareas = lista
+            self.pintar_tareas()
+        self.en_hilo(lambda g: g.citas(a, b), citas)
+        self.en_hilo(lambda g: g.tareas(), tareas)
+        if sincronizar:
+            self.en_hilo(lambda g: g.sincronizar(),
+                         lambda _: GLib.timeout_add_seconds(3, lambda: (self.cargar(), False)[1]))
+
+    def avisar(self, texto="", mal=False):
+        e = self.nota.get_style_context()
+        (e.add_class if mal else e.remove_class)("mal")
+        if not texto:
+            d = self.day
+            texto = f"Para el {DIAS[d.weekday()]} {d.day} de {MESES[d.month - 1].lower()}" if self.picked \
+                else "Elige un día para ponerle fecha"
+        self.nota.set_text(texto)
+
+    def elegir(self, dia):
+        self.day, self.picked = dia, True
+        if (dia.year, dia.month) != (self.year, self.month):
+            self.year, self.month = dia.year, dia.month
+            self.cargar()
+        self.refresh()
+
+    def agregar(self, cita):
+        texto, h = self.nuevo.get_text().strip(), self.hora.get_text().strip()
+        if not texto:
+            self.nuevo.grab_focus()
+            return self.avisar("Escribe primero qué hay que hacer", True)
+        hora = leer_hora(h) if h else None
+        if cita and h and hora is None:
+            self.hora.grab_focus()
+            return self.avisar("Escribe la hora así: 3:30 pm o 15:30", True)
+        dia = self.day
+        if cita:
+            t = dt.datetime.combine(dia, hora).timestamp() if hora else None
+            trabajo = lambda g: g.crear_cita(texto, dia, t)
+        else:
+            trabajo = lambda g, d=dia if self.picked else None: g.crear_tarea(texto, d)
+
+        def listo(_):
+            self.avisar("Guardado")
+            self.cargar()
+        self.nuevo.set_text("")
+        self.hora.set_text("")
+        self.avisar("Guardando…")
+        self.en_hilo(trabajo, listo, f"No se pudo guardar «{texto}»")
+
+    def marcar(self, t):
+        t["hecha"] = not t.get("hecha")
+        if t["hecha"]:
+            self.hechas.append(t)
+        else:
+            self.hechas.remove(t)
+        self.pintar_tareas()
+        self.en_hilo(lambda g, h=t["hecha"]: g.marcar(t, h), lambda _: None, "No se pudo guardar el cambio")
+
+    def pintar_citas(self):
+        d = self.day
+        cerca = {0: "Hoy, ", 1: "Mañana, ", -1: "Ayer, "}.get((d - self.today).days, "")
+        self.dia.set_text(f"{cerca}{DIAS[d.weekday()]} {d.day}" if cerca else
+                          f"{DIAS[d.weekday()].capitalize()} {d.day} de {MESES[d.month - 1].lower()}")
+        for w in self.lista_citas.get_children():
+            w.destroy()
+        for c in self.citas.get(d, []):
+            f = Gtk.Box(spacing=10)
+            barra = label("", margin_top=1)
+            barra.set_markup(f"<span color='{c['color'][:7]}'>┃</span>")
+            f.pack_start(barra, False, False, 0)
+            h = time.strftime("%I:%M %p", time.localtime(c["t"])).lstrip("0") if c["t"] else "Todo el día"
+            f.pack_start(label(h, "hora", xalign=0, width_chars=11), False, False, 0)
+            f.pack_start(label(c["texto"], xalign=0, ellipsize=Pango.EllipsizeMode.END, tooltip_text=c["texto"]), True, True, 0)
+            self.lista_citas.pack_start(f, False, False, 0)
+        if not self.citas.get(d):
+            self.lista_citas.pack_start(label("Sin citas este día", "dim", xalign=0), False, False, 0)
+        self.lista_citas.show_all()
+
+    def pintar_tareas(self):
+        for w in self.lista_tareas.get_children():
+            w.destroy()
+        ids = {id(t) for t in self.hechas}
+        uids = {t["comp"].get_uid() for t in self.hechas}
+        visibles = [t for t in self.tareas or [] if id(t) not in ids and t["comp"].get_uid() not in uids] + self.hechas
+        for t in visibles:
+            f = Gtk.Box(spacing=8)
+            f.pack_start(label("󰄲" if t.get("hecha") else "󰄱", "marca"), False, False, 0)
+            e = label("", xalign=0, ellipsize=Pango.EllipsizeMode.END, tooltip_text=t["texto"])
+            x = GLib.markup_escape_text(t["texto"])
+            e.set_markup(f"<s>{x}</s>" if t.get("hecha") else x)
+            f.pack_start(e, True, True, 0)
+            if t["vence"] and not t.get("hecha"):
+                n = (t["vence"] - self.today).days
+                cuando = {0: "hoy", 1: "mañana", -1: "ayer"}.get(n) or \
+                    (f"{DIAS[t['vence'].weekday()][:3]} {t['vence'].day}" if 0 < n < 7 else
+                     f"{t['vence'].day} {MESES[t['vence'].month - 1][:3].lower()}")
+                f.pack_start(label(cuando, "tarde" if n < 0 else "vence"), False, False, 0)
+            b = Gtk.Button(tooltip_text="Marcar como pendiente" if t.get("hecha") else "Marcar como hecha")
+            b.add(f)
+            b.get_style_context().add_class("tarea")
+            if t.get("hecha"):
+                b.get_style_context().add_class("hecha")
+            b.connect("clicked", lambda _b, t=t: self.marcar(t))
+            self.lista_tareas.pack_start(b, False, False, 0)
+        if not visibles:
+            self.lista_tareas.pack_start(label("Cargando…" if self.tareas is None else "Nada pendiente", "dim", xalign=0), False, False, 0)
+        self.lista_tareas.show_all()
+
     def refresh(self):
+        self.pintar_citas()
+        self.pintar_tareas()
+        self.avisar()
         t = self.today
         self.title.set_text(f"{MESES[self.month - 1]} {self.year}")
         self.foot.get_child().set_text(f"Hoy: {DIAS[t.weekday()]}, {t.day} de {MESES[t.month - 1].lower()}")
@@ -190,7 +419,18 @@ class Panel:
                 classes.append("holiday")
             elif day.weekday() >= 5:
                 classes.append("weekend")
-            self.grid.attach(label(str(day.day), *classes), i % 7, 1 + i // 7, 1, 1)
+            if day == self.day:
+                classes.append("elegido")
+            colores = list(dict.fromkeys(x["color"][:7] for x in self.citas.get(day, [])))[:3]
+            puntos = " ".join(f"<span color='{'#1a1b26' if day == t else k}'>●</span>" for k in colores) or " "
+            e = label("", justify=Gtk.Justification.CENTER)
+            e.set_markup(f"{day.day}\n<span size='5000'>{puntos}</span>")
+            b = Gtk.Button()
+            b.add(e)
+            for k in classes:
+                b.get_style_context().add_class(k)
+            b.connect("clicked", lambda _b, day=day: self.elegir(day))
+            self.grid.attach(b, i % 7, 1 + i // 7, 1, 1)
         self.grid.show_all()
         for child in self.names.get_children():
             child.destroy()
@@ -207,10 +447,13 @@ class Panel:
         if 1900 * 12 <= n < 2200 * 12:
             self.year, self.month = n // 12, n % 12 + 1
             self.refresh()
+            self.cargar()
 
     def go_today(self):
         self.year, self.month = self.today.year, self.today.month
+        self.day, self.picked = self.today, False
         self.refresh()
+        self.cargar()
 
     def tick(self):
         if dt.date.today() != self.today:
@@ -230,7 +473,9 @@ class Panel:
             self.move(1)
         return True
 
-    def on_key(self, _w, event):
+    def on_key(self, w, event):
+        if isinstance(w.get_focus(), Gtk.Entry) and event.keyval != Gdk.KEY_Escape:
+            return False                    # se esta escribiendo
         step = {Gdk.KEY_Left: -1, Gdk.KEY_Right: 1, Gdk.KEY_Page_Up: -1, Gdk.KEY_Page_Down: 1,
                 Gdk.KEY_Up: -12, Gdk.KEY_Down: 12}.get(event.keyval)
         if step:
@@ -251,6 +496,11 @@ def activate(app):
         app.panel = Panel(app)
 
 
-app = Gtk.Application(application_id="local.waybar.calendario")
-app.connect("activate", activate)
-app.run()
+if __name__ == "__main__":
+    app = Gtk.Application(application_id="local.waybar.calendario")
+    app.connect("activate", activate)
+    app.run()
+    sys.stdout.flush()
+    threading.Thread(target=lambda: (time.sleep(20), os._exit(0)), daemon=True).start()   # por si la red no responde
+    if getattr(app, "panel", None):
+        app.panel.hilo.shutdown(wait=True)      # termina de guardar lo pendiente

@@ -86,6 +86,16 @@
 	],
 },
 
+"custom/nota": {
+	"format": "{}",
+	"return-type": "json",
+	"exec": "cat $XDG_RUNTIME_DIR/musica-barra/nota 2>/dev/null",
+	"on-click": "$HOME/.config/hypr/UserScripts/Musica.py nota",
+	"on-click-right": "$HOME/.config/hypr/UserScripts/Musica.py spotify",
+	"interval": "once",
+	"signal": 11,
+},
+
 "group/musica": {
 	"orientation": "inherit",
 	"modules": [
@@ -94,6 +104,7 @@
 		"custom/musica_anterior",
 		"custom/musica_pausa",
 		"custom/musica_siguiente",
+		"custom/musica_app",
 	],
 },
 
@@ -130,6 +141,52 @@
 	"on-click": "$HOME/.config/hypr/UserScripts/Musica.py siguiente",
 	"interval": "once",
 	"signal": 11,
+},
+
+"custom/musica_app": {
+	"format": "{}",
+	"return-type": "json",
+	"exec": "cat $XDG_RUNTIME_DIR/musica-barra/app 2>/dev/null",
+	"on-click": "$HOME/.config/hypr/UserScripts/Musica.py abrir",
+	"on-click-right": "$HOME/.config/hypr/UserScripts/Musica.py abrir normal",
+	"interval": "once",
+	"signal": 11,
+},
+
+// Aplicaciones en ventanitas (Ventanita.py)
+"group/apps": {
+	"orientation": "inherit",
+	"modules": [ "custom/app_whatsapp", "custom/app_discord", "custom/app_gmail" ],
+},
+
+"custom/app_whatsapp": {
+	"format": "{}",
+	"return-type": "json",
+	"exec": "cat $XDG_RUNTIME_DIR/texto-gatico/app-whatsapp 2>/dev/null",
+	"on-click": "$HOME/.config/hypr/UserScripts/Ventanita.py whatsapp",
+	"on-click-right": "$HOME/.config/hypr/UserScripts/Ventanita.py whatsapp normal",
+	"interval": "once",
+	"signal": 12,
+},
+
+"custom/app_discord": {
+	"format": "{}",
+	"return-type": "json",
+	"exec": "cat $XDG_RUNTIME_DIR/texto-gatico/app-discord 2>/dev/null",
+	"on-click": "$HOME/.config/hypr/UserScripts/Ventanita.py discord",
+	"on-click-right": "$HOME/.config/hypr/UserScripts/Ventanita.py discord normal",
+	"interval": "once",
+	"signal": 12,
+},
+
+"custom/app_gmail": {
+	"format": "{}",
+	"return-type": "json",
+	"exec": "cat $XDG_RUNTIME_DIR/texto-gatico/app-gmail 2>/dev/null",
+	"on-click": "$HOME/.config/hypr/UserScripts/Ventanita.py gmail",
+	"on-click-right": "$HOME/.config/hypr/UserScripts/Ventanita.py gmail normal",
+	"interval": "once",
+	"signal": 12,
 },
 
 "custom/onda_izq": {
@@ -178,9 +235,10 @@
 },
 
 "custom/calendario": {
-	"format": "󰃭",
+	"format": "{}",
+	"return-type": "json",
+	"exec": "$HOME/.config/hypr/UserScripts/Agenda.py",
+	"interval": 30,
 	"on-click": "$HOME/.config/hypr/UserScripts/Calendario.py",
-	"tooltip": true,
-	"tooltip-format": "Abrir calendario",
 },
 }

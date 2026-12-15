@@ -33,6 +33,7 @@
   
 "modules-center": [
 	"custom/onda_izq",
+	"custom/nota",
 	"group/musica",
 	"custom/onda_der",
 	], 
@@ -74,6 +75,7 @@
 
 "modules-left": [
 	"group/app_drawer",  
+	"group/apps",
 	"wlr/taskbar",
 	 ],
 

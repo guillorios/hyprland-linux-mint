@@ -1,0 +1,193 @@
+#!/usr/bin/python3
+"""Citas y tareas del calendario del sistema (Google y otras cuentas en linea).
+
+La usan Calendario.py y TextoGatico.py.   Agenda.py barra: icono para waybar.
+Las cuentas se conectan en «Cuentas en línea» (gnome-online-accounts-gtk).
+"""
+import datetime as dt
+import json
+import os
+import sys
+import time
+from pathlib import Path
+
+CITAS = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "texto-gatico/agenda.json"   # la escribe TextoGatico.py
+E = None
+
+
+def cargar():
+    """Carga las bibliotecas solo si hacen falta."""
+    global E, ECal, ICal
+    if E is None:
+        import gi
+        gi.require_version("ECal", "2.0")
+        gi.require_version("EDataServer", "1.2")
+        gi.require_version("ICalGLib", "3.0")
+        from gi.repository import ECal, EDataServer as E, ICalGLib as ICal
+
+
+class Agenda:
+    def __init__(self):
+        cargar()
+        self.reg = E.SourceRegistry.new_sync(None)
+        self.clientes = {}
+
+    # ---------- fuentes ----------
+    def fuentes(self, ext):
+        return [(s, s.get_extension(ext)) for s in self.reg.list_enabled(ext) if s.get_extension(ext).get_selected()]
+
+    def cliente(self, fuente, tareas=False, espera=0):
+        uid = fuente.get_uid()
+        if uid not in self.clientes:
+            tipo = ECal.ClientSourceType.TASKS if tareas else ECal.ClientSourceType.EVENTS
+            # -1: usa lo guardado en el equipo sin esperar a internet
+            self.clientes[uid] = ECal.Client.connect_sync(fuente, tipo, espera or 0xFFFFFFFF, None)
+        return self.clientes[uid]
+
+    def de_google(self, fuente):
+        padre = self.reg.ref_source(fuente.get_parent() or "")
+        return bool(padre and padre.has_extension(E.SOURCE_EXTENSION_COLLECTION)
+                    and padre.get_extension(E.SOURCE_EXTENSION_COLLECTION).get_backend_name() == "google")
+
+    def para_escribir(self, tareas=False):
+        """El principal de Google si hay cuenta; si no, el del equipo."""
+        ext = E.SOURCE_EXTENSION_TASK_LIST if tareas else E.SOURCE_EXTENSION_CALENDAR
+        google = [s for s, _ in self.fuentes(ext) if self.de_google(s)]
+        principal = ("mis tareas", "my tasks") if tareas else ("@",)
+        google.sort(key=lambda s: not any(p in s.get_display_name().lower() for p in principal))
+        for s in google:
+            try:
+                c = self.cliente(s, tareas)
+                if not c.is_readonly():
+                    return c
+            except Exception as e:
+                print(s.get_uid(), e, file=sys.stderr)
+        return self.cliente(self.reg.ref_default_task_list() if tareas else self.reg.ref_default_calendar(), tareas)
+
+    def sincronizar(self):
+        """Pide a los servidores lo nuevo; llega en unos segundos."""
+        for ext, t in ((E.SOURCE_EXTENSION_CALENDAR, False), (E.SOURCE_EXTENSION_TASK_LIST, True)):
+            for s, _ in self.fuentes(ext):
+                try:
+                    c = self.cliente(s, t)
+                    if c.check_refresh_supported():
+                        c.refresh_sync(None)
+                except Exception as e:
+                    print(s.get_uid(), e, file=sys.stderr)
+
+    # ---------- citas ----------
+    def citas(self, desde, hasta):
+        """Lista de {dia, t, texto, color, id}; t es None si dura todo el dia. hasta no se incluye."""
+        ini = int(dt.datetime.combine(desde, dt.time()).timestamp())
+        fin = int(dt.datetime.combine(hasta, dt.time()).timestamp())
+        res = []
+        for s, x in self.fuentes(E.SOURCE_EXTENSION_CALENDAR):
+            nombre = s.get_display_name().lower()
+            if any(p in nombre for p in ("festivos", "feriados", "holidays", "birthdays")):
+                continue                        # los festivos ya los pone Calendario.py
+            try:
+                cli = self.cliente(s)
+
+                def anotar(comp, a, b, *_):
+                    if estado(comp) == ICal.PropertyStatus.CANCELLED:
+                        return True
+                    c = {"texto": comp.get_summary() or "(sin título)", "color": x.get_color() or "#7da6ff",
+                         "id": comp.get_uid(), "t": None}
+                    if a.is_date():
+                        dia = dt.date(a.get_year(), a.get_month(), a.get_day())
+                        ultimo = dt.date(b.get_year(), b.get_month(), b.get_day()) if b and b.is_date() else dia
+                        while True:
+                            if desde <= dia < hasta:
+                                res.append({**c, "dia": dia})
+                            dia += dt.timedelta(days=1)
+                            if dia >= min(ultimo, hasta):
+                                break
+                    else:
+                        t = int(a.as_timet_with_zone(a.get_timezone() or cli.get_default_timezone()))
+                        dia = dt.date.fromtimestamp(t)
+                        if desde <= dia < hasta:
+                            res.append({**c, "dia": dia, "t": t})
+                    return True
+                cli.generate_instances_sync(ini, fin, None, anotar)
+            except Exception as e:
+                print(s.get_uid(), e, file=sys.stderr)
+        return sorted(res, key=lambda c: (c["dia"], c["t"] or 0, c["texto"]))
+
+    def crear_cita(self, texto, dia=None, t=None):
+        """Con t (hora Unix) dura media hora; solo con dia, todo el dia."""
+        cli, ev = self.para_escribir(), ICal.Component.new_vevent()
+        ev.set_summary(texto)
+        if t is not None:
+            utc = ICal.Timezone.get_utc_timezone()
+            ev.set_dtstart(ICal.Time.new_from_timet_with_zone(int(t), 0, utc))
+            ev.set_dtend(ICal.Time.new_from_timet_with_zone(int(t) + 1800, 0, utc))
+        else:
+            ev.set_dtstart(fecha_ical(dia))
+            ev.set_dtend(fecha_ical(dia + dt.timedelta(days=1)))
+        return cli, cli.create_object_sync(ev, ECal.OperationFlags.NONE, None)[1]
+
+    # ---------- tareas ----------
+    def tareas(self):
+        res = []
+        for s, _ in self.fuentes(E.SOURCE_EXTENSION_TASK_LIST):
+            try:
+                cli = self.cliente(s, True)
+                for c in cli.get_object_list_sync("#t", None)[1]:
+                    if estado(c) in (ICal.PropertyStatus.COMPLETED, ICal.PropertyStatus.CANCELLED):
+                        continue
+                    v = c.get_due()
+                    vence = dt.date(v.get_year(), v.get_month(), v.get_day()) if v and not v.is_null_time() else None
+                    res.append({"texto": c.get_summary() or "(sin título)", "vence": vence, "comp": c, "cli": cli})
+            except Exception as e:
+                print(s.get_uid(), e, file=sys.stderr)
+        return sorted(res, key=lambda x: (x["vence"] or dt.date.max, x["texto"].lower()))
+
+    def crear_tarea(self, texto, dia=None):
+        cli, c = self.para_escribir(True), ICal.Component.new_vtodo()
+        c.set_summary(texto)
+        c.set_status(ICal.PropertyStatus.NEEDSACTION)
+        if dia:
+            c.set_due(fecha_ical(dia))
+        return cli, cli.create_object_sync(c, ECal.OperationFlags.NONE, None)[1]
+
+    def marcar(self, tarea, hecha=True):
+        c = tarea["comp"]
+        c.set_status(ICal.PropertyStatus.COMPLETED if hecha else ICal.PropertyStatus.NEEDSACTION)
+        ECal.util_component_remove_property_by_kind(c, ICal.PropertyKind.COMPLETED_PROPERTY, True)
+        if hecha:
+            c.add_property(ICal.Property.new_completed(
+                ICal.Time.new_current_with_zone(ICal.Timezone.get_utc_timezone())))
+        tarea["cli"].modify_object_sync(c, ECal.ObjModType.ALL, ECal.OperationFlags.NONE, None)
+
+
+def estado(comp):
+    """None si no lo trae, como las citas creadas en el equipo."""
+    try:
+        return comp.get_status()
+    except ValueError:
+        return None
+
+
+def fecha_ical(d):
+    t = ICal.Time.new_null_time()
+    t.set_date(d.year, d.month, d.day)
+    t.set_is_date(True)
+    return t
+
+
+def barra():
+    """Icono del calendario, con las citas que quedan hoy."""
+    try:
+        citas = json.loads(CITAS.read_text())
+    except (OSError, ValueError):
+        citas = []
+    ahora, hoy = time.time(), dt.date.today()
+    quedan = [c for c in citas if c["t"] > ahora and dt.date.fromtimestamp(c["t"]) == hoy]
+    from html import escape
+    lineas = [f"{time.strftime('%I:%M %p', time.localtime(c['t'])).lstrip('0')}  {escape(c['texto'])}" for c in quedan[:6]]
+    print(json.dumps({"text": "󰃭" + (f" {len(quedan)}" if quedan else ""), "class": "con-citas" if quedan else "",
+                      "tooltip": "\n".join(lineas or ["No quedan citas hoy"]) + "\n\nClic: calendario y tareas"}))
+
+
+if __name__ == "__main__":
+    barra()

@@ -408,6 +408,25 @@ bind(M .. "comma", "previous workspace", d.focus({ workspace = "e-1" }))
 bind(M .. "mouse:272", "move window", d.window.drag(), { mouse = true })
 bind(M .. "mouse:273", "resize window", d.window.resize(), { mouse = true })
 
+-- Ventanitas emergentes (UserScripts/Ventanita.py): Escape las esconde sin cerrarlas.
+-- La tecla llega igual a los programas.
+local ventanitas = {
+    spotify  = { clase = "^([Ss]potify)$", color = "rgb(1ed760)" },
+    whatsapp = { clase = "^((msedge|chrome|brave|chromium|vivaldi)-(_?hnpfjngllnobngcgfapefoaidbinmjnm|web\\.whatsapp\\.com__).*)$", color = "rgb(25d366)" },
+    discord  = { clase = "^(discord)$", color = "rgb(8c9eff)" },
+    gmail    = { clase = "^((msedge|chrome|brave|chromium|vivaldi)-(_?fmgjjmmmlfnkbppncabfkddbjimcfncm|mail\\.google\\.com__).*)$", color = "rgb(ff6b5e)" },
+}
+function esconder_ventanita()
+    local w = hl.get_active_window()
+    if not (w and w.floating) then return end
+    local c = w.class:lower()
+    if c == "spotify" or c == "discord" or c:find("^%a+%-_?hnpfjngllnob") or c:find("^%a+%-_?fmgjjmmmlfnk")
+        or c:find("^%a+%-web%.whatsapp%.com__") or c:find("^%a+%-mail%.google%.com__") then
+        hl.dispatch(d.window.move({ workspace = "special:ventanitas", follow = false, window = w }))
+    end
+end
+bind("Escape", "hide popup app window", function() esconder_ventanita() end, { non_consuming = true })
+
 -- Portatil
 bind("XF86KbdBrightnessDown", "keyboard brightness down", scripts .. "/BrightnessKbd.sh --dec", { repeating = true })
 bind("XF86KbdBrightnessUp", "keyboard brightness up", scripts .. "/BrightnessKbd.sh --inc", { repeating = true })
@@ -499,6 +518,12 @@ rule({ tag = "settings*" }, { size = { "monitor_w * 0.7", "monitor_h * 0.7" } })
 rule({ class = "^([Ww]hatsapp-for-linux|ZapZap|com.rtosta.zapzap)$" }, { size = { "monitor_w * 0.6", "monitor_h * 0.7" } })
 rule({ class = "^([Ff]erdium)$" }, { size = { "monitor_w * 0.6", "monitor_h * 0.7" } })
 
+-- Ventanitas: siempre emergentes, nunca en el mosaico
+for k, v in pairs(ventanitas) do
+    rule({ class = v.clase }, { float = true })
+    rule({ class = v.clase, float = true }, { rounding = 14, border_size = 2, border_color = v.color,
+        animation = k == "spotify" and "slide top" or "slide bottom" })
+end
 -- Flameshot (capturas): flotante para que no reordene las demás ventanas
 rule({ class = "^(flameshot|org.flameshot.Flameshot)$" }, { float = true, no_anim = true })
 
