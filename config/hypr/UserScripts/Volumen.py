@@ -81,10 +81,12 @@ def estado():
     salidas, entradas = leer("sinks"), [s for s in leer("sources") if not s.get("monitor_source")]
     utiles = {s["index"] for s in entradas}
     return {
-        "sink": [s for s in salidas if conectado(s) or s["name"] == info["default_sink_name"]],
+        # el ecualizador (Ecualizador.py) no es un aparato ni un programa: no se muestra
+        "sink": [s for s in salidas if s["name"] != "ecualizador" and (conectado(s) or s["name"] == info["default_sink_name"])],
         "source": [s for s in entradas if conectado(s) or s["name"] == info["default_source_name"]],
         "def": {"sink": info["default_sink_name"], "source": info["default_source_name"]},
-        "sink-input": [p for p in leer("sink-inputs") if p["properties"].get("media.role") != "event"],
+        "sink-input": [p for p in leer("sink-inputs") if p["properties"].get("media.role") != "event"
+                       and p["properties"].get("node.name") != "ecualizador.salida"],
         # los que escuchan la salida (el dibujo de ondas de la barra) no usan el microfono
         "source-output": [p for p in leer("source-outputs") if p["source"] in utiles],
     }

@@ -45,7 +45,16 @@ cp -f "$wallpaper_path" "$wallpaper_current" || true
 
 # Run wallust (silent) to regenerate templates defined in ~/.config/wallust/wallust.toml
 # -s is used in this repo to keep things quiet and avoid extra prompts
-wallust run -s "$wallpaper_path" || true
+# El panel de configuracion (Ajustes.py) puede dejar un tema fijo o colores mas vivos
+tema=auto; saturacion=0
+elegido="$HOME/.config/hypr/wallpaper_effects/.tema"
+if [[ -f "$elegido" ]]; then { read -r tema; read -r saturacion; } < "$elegido" || true; fi
+if [[ "${tema:-auto}" == auto ]]; then
+  mas=(); [[ "${saturacion:-0}" =~ ^[1-9][0-9]?$ ]] && mas=(--saturation "$saturacion")
+  wallust run -s "${mas[@]}" "$wallpaper_path" || true
+else
+  wallust theme -s "$tema" || true
+fi
 
 # La config Lua no vigila los .conf: recargar para aplicar los colores nuevos
 hyprctl reload >/dev/null 2>&1 || true

@@ -51,7 +51,6 @@ export default () => {
     })
 
     const Window = ({ address, at: [x, y], size: [w, h], workspace: { id, name }, class: c, title, xwayland }, screenCoords) => {
-        const revealInfoCondition = (Math.min(w, h) * userOptions.overview.scale > 70);
         if (w <= 0 || h <= 0 || (c === '' && title === '') || c.endsWith('-dropterm')) return null;
         // Non-primary monitors
         if (screenCoords.x != 0) x -= screenCoords.x;
@@ -131,22 +130,6 @@ export default () => {
                     className: 'spacing-v-5',
                     children: [
                         appIcon,
-                        // TODO: Add xwayland tag instead of just having italics
-                        Widget.Revealer({
-                            transition: 'slide_down',
-                            revealChild: revealInfoCondition,
-                            child: Widget.Label({
-                                maxWidthChars: 10, // Doesn't matter what number
-                                truncate: 'end',
-                                className: `${xwayland ? 'txt txt-italic' : 'txt'}`,
-                                css: `
-                                font-size: ${Math.min(SCREEN_WIDTH, SCREEN_HEIGHT) * userOptions.overview.scale / 14.6}px;
-                                margin: 0px ${Math.min(SCREEN_WIDTH, SCREEN_HEIGHT) * userOptions.overview.scale / 10}px;
-                            `,
-                                // If the title is too short, include the class
-                                label: (title.length <= 1 ? `${c}: ${title}` : title),
-                            })
-                        })
                     ]
                 })
             }),

@@ -69,7 +69,10 @@ const anillos = () => Widget.Box({ class_name: 'card', vertical: true, spacing: 
 
 // ---- Ventanas: (nombre, pantalla, contenido, posición). La pantalla 0 es la primera ----
 const disp = Gdk.Display.get_default();
+// El panel de configuracion (Ajustes.py) escribe aqui los que se ocultan: reloj, anillos
+const OCULTOS = `${App.configDir}/ocultos`;
 const ventana = (name, monitor, child, pos) => {
+    if (Utils.readFile(OCULTOS).split(/\s+/).includes(name)) return [];
     return disp.get_monitor(monitor) === null ? [] : [Widget.Window({ name, monitor, layer: 'bottom', exclusivity: 'normal',
         keymode: 'none', click_through: true, child: child(), ...pos })];
 };
@@ -100,3 +103,4 @@ globalThis.rehacer = rehacer;
 
 // Al cambiar el fondo, actualizar los colores
 Utils.monitorFile(WALLUST, () => { App.resetCss(); App.applyCss(css()); });
+Utils.monitorFile(OCULTOS, () => rehacer());

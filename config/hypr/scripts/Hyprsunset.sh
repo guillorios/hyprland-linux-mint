@@ -12,7 +12,7 @@ set -euo pipefail
 #   HYPRSUNSET_ICON_MODE  sunset|blue  (default: sunset)
 
 STATE_FILE="$HOME/.cache/.hyprsunset_state"
-TARGET_TEMP="${HYPRSUNSET_TEMP:-4500}"
+TARGET_TEMP="${HYPRSUNSET_TEMP:-$(cat "$HOME/.cache/.hyprsunset_temp" 2>/dev/null || echo 4500)}"   # la elige el panel de configuracion
 ICON_MODE="${HYPRSUNSET_ICON_MODE:-sunset}"
 
 ensure_state() {

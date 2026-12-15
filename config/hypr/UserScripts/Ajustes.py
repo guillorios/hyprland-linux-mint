@@ -1,0 +1,1002 @@
+#!/usr/bin/python3
+"""Panel de configuracion del escritorio. Otra vez lo cierra; Esc tambien.
+
+Colores    automaticos (segun el fondo) o un tema fijo, con wallust   -> hypr/wallpaper_effects/.tema
+Ventanas   desenfoque, transparencia, esquinas, espacios              -> hypr/ajustes.lua (lo lee hyprland.lua)
+Animacion  estilos de hypr/animations                                 -> hypr/UserConfigs/UserAnimations.conf
+Barra      esconde o muestra modulos en su linea                 -> waybar/config
+Escritorio reloj y medidores (ags-widgets/ocultos) y el gatico        -> Mascota.sh
+Pantalla   brillo y luz nocturna                                      -> Hyprsunset.sh
+Sonido     aparatos y volumen de cada programa, con las funciones de Volumen.py
+Ecualizador 10 bandas para todo lo que suena                          -> Ecualizador.py
+"""
+import json
+import re
+import shutil
+import subprocess
+import sys
+import time
+import threading
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import cairo
+import Ecualizador
+import Fondos
+import Volumen
+from gi.repository import Gdk, Gio, GLib, Gtk, GtkLayerShell as Layer, Pango
+
+HYPR = Path.home() / ".config/hypr"
+TEMA = HYPR / "wallpaper_effects/.tema"          # dos lineas: tema y saturacion
+AJUSTES_LUA, AJUSTES = HYPR / "ajustes.lua", HYPR / "ajustes.json"
+ANIMACIONES, ANIMACION = HYPR / "animations", HYPR / "UserConfigs/UserAnimations.conf"
+BARRA = Path.home() / ".config/waybar/config"
+WIDGETS = Path.home() / ".config/ags-widgets/ocultos"
+TEMPERATURA = Path.home() / ".cache/.hyprsunset_temp"
+EFECTOS_DIR = HYPR / "wallpaper_effects/efectos"
+EFECTOS = [("original", "󰋩  Original"), ("gris", "󰌁  Blanco y negro"), ("vivo", "󰃠  Más vivo"), ("oscuro", "󰖔  Oscuro"),
+           ("suave", "󰂵  Desenfocado"), ("sepia", "󰄀  Sepia"), ("vineta", "󰝥  Viñeta"), ("neon", "󱐋  Noche neón")]
+MODULOS = [("Barra de arriba", [
+    ("group/medidores", "󰓅", "Medidores"), ("clock", "󰥔", "Hora"), ("custom/calendario", "󰃰", "Agenda"), ("custom/hint", "󰌵", "Bombillo"),
+    ("custom/onda_izq custom/nota group/musica custom/onda_der", "󰝚", "Música"), ("group/clima", "󰖕", "Clima"), ("battery", "󰁹", "Batería"),
+    ("backlight", "󰃠", "Brillo"), ("bluetooth", "󰂯", "Bluetooth"), ("network", "󰖩", "Wifi"), ("custom/impresoras", "󰐪", "Impresoras"),
+    ("custom/cycle_wall", "󰸉", "Fondos"), ("custom/lock", "󰌾", "Bloquear"), ("custom/captura", "󰹑", "Capturas"), ("idle_inhibitor", "󰈈", "No dormir")]),
+  ("Barra de abajo", [
+    ("group/apps", "󰖲", "Ventanitas"), ("wlr/taskbar", "󱂬", "Ventanas"), ("custom/texto", "󰅺", "Texto del gatico"), ("custom/oneko", "󰄛", "Gatico"),
+    ("tray", "󱊔", "Bandeja"), ("custom/updater", "󰚰", "Actualizaciones"), ("group/notify", "󰂚", "Notificaciones"), ("custom/bloqueos", "󰘲", "Mayúsculas"),
+    ("custom/idioma", "󰌌", "Idioma"), ("pulseaudio", "󰕾", "Volumen"), ("pulseaudio#microphone", "󰍬", "Micrófono"), ("custom/nightlight", "󰖔", "Luz nocturna")])]
+TEMAS = [   # nombre en wallust, como se muestra, fondo y tres colores
+    ("Catppuccin-Mocha", "Catppuccin", "#1E1E2E #F5C2E7 #89B4FA #94E2D5"),
+    ("Tokyo-Night", "Tokyo Night", "#1A1B26 #BB9AF7 #7AA2F7 #7DCFFF"),
+    ("Dracula", "Dracula", "#282A36 #FF79C6 #BD93F9 #8BE9FD"),
+    ("Synthwave", "Synthwave", "#262335 #FF7EDB #FEDE5D #03EDF9"),
+    ("Rosé-Pine", "Rosé Pine", "#191724 #C4A7E7 #EB6F92 #F6C177"),
+    ("Nord", "Nord", "#2E3440 #B48EAD #81A1C1 #8FBCBB"),
+    ("Gruvbox-Dark", "Gruvbox", "#282828 #D3869B #D79921 #8EC07C"),
+    ("Everforest-Dark-Medium", "Everforest", "#2D353B #A7C080 #DBBC7F #7FBBB3"),
+    ("Kanagawa-Wave", "Kanagawa", "#1F1F28 #938AA9 #7E9CD8 #C0A36E"),
+    ("One-Dark", "One Dark", "#1E2127 #C678DD #61AFEF #98C379"),
+]
+ICONOS_ANIM = [("Mis", "󰋑"), ("Normal", "󰗠"), ("vertical", "󰓢"), ("minimal", "󰍴"), ("optimized", "󰓅"), ("fast", "󰉁"), ("high", "󰅃"), ("dynamic", "󰹺"), ("moving", "󰆾"), ("classic", "󰅐"), ("standard", "󰗠"), ("default", "󰗠"), ("Mahaveer", "󰓎")]
+ICONOS_EQ = {"Plano": "󰍴", "Graves": "󰓃", "Agudos": "󰂞", "Voz": "󰍬", "Pop": "󰓎", "Rock": "󰋄", "Electrónica": "󱐋", "Noche": "󰖔"}
+PALETAS = [("0", "󰖌  Normal"), ("30", "󰃠  Vivos"), ("65", "󱐋  Neón")]      # saturacion que se le suma
+# clave: opcion de Hyprland, texto, minimo, maximo, unidad
+VENTANAS = [
+    ("decoration:blur:size", "Fuerza del desenfoque", 1, 12, ""),
+    ("decoration:inactive_opacity", "Ventanas sin usar: opacidad", 50, 100, " %"),
+    ("decoration:rounding", "Esquinas redondas", 0, 24, " px"),
+    ("general:gaps_in", "Espacio entre ventanas", 0, 20, " px"),
+    ("general:gaps_out", "Espacio con los bordes", 0, 40, " px"),
+    ("general:border_size", "Grosor del borde", 0, 5, " px"),
+]
+INTERRUPTORES = [
+    ("decoration:blur:enabled", "󰂵", "Desenfoque"),
+    ("decoration:dim_inactive", "󰃞", "Oscurecer las de atrás"),
+    ("animations:enabled", "󰑮", "Animaciones"),
+]
+
+
+def rgba(c, a=1.0):
+    return "rgba(%d,%d,%d,%.2f)" % (*(round(x * 255) for x in c), a)
+
+
+def estilo():
+    p, m = Fondos.paleta(), Fondos.mezcla
+    t, v, o, b = p["texto"], p["vivo"], p["otro"], p["base"]
+    fuerte = m(v, b, .45)
+    return f"""
+    * {{ font-family: "Noto Sans", "JetBrainsMono Nerd Font"; font-size: 13px; text-shadow: none; box-shadow: none;
+         -gtk-icon-shadow: none; outline: none; color: {rgba(t)}; }}
+    window, viewport, scrolledwindow, stack {{ background: transparent; border: none; }}
+    .velo {{ background: rgba(0,0,0,0.30); }}
+    .panel {{ background-color: {rgba(b, .82)}; border: 1px solid {rgba(v, .45)}; border-radius: 26px; padding: 18px;
+              background-image: linear-gradient(135deg, {rgba(v, .20)}, {rgba(v, 0)} 50%, {rgba(o, .10)}); }}
+    .lado {{ background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.09); border-radius: 18px; padding: 14px 10px; }}
+    .grande {{ font-size: 18px; font-weight: bold; }}
+    .insignia {{ font-size: 20px; min-width: 38px; min-height: 38px; border-radius: 12px; color: #fff;
+                 background-image: linear-gradient(135deg, {rgba(v, .85)}, {rgba(o, .70)}); }}
+    .marca {{ font-size: 15px; font-weight: bold; }}
+    .tenue {{ color: {rgba(t, .62)}; font-size: 12px; }}
+    .seccion {{ color: {rgba(t, .75)}; font-weight: 600; }}
+    .glifo {{ font-size: 17px; }}
+    button {{ background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.10); border-radius: 13px;
+              padding: 9px 14px; transition: background 150ms; }}
+    button:hover {{ background: rgba(255,255,255,0.13); }}
+    button:focus {{ border-color: {rgba(v, .6)}; }}
+    button.si {{ background: {rgba(fuerte, .85)}; border-color: {rgba(v, .9)}; }}
+    button.si label {{ font-weight: 600; color: #fff; }}
+    .lado button {{ background: transparent; border-color: transparent; padding: 9px 12px; }}
+    .lado button:hover {{ background: rgba(255,255,255,0.08); }}
+    .lado button.si {{ background: {rgba(fuerte, .85)}; border-color: {rgba(v, .8)}; }}
+    button.redondo {{ border-radius: 20px; min-width: 34px; min-height: 34px; padding: 0; }}
+    .tarjeta {{ background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 12px 16px; }}
+    scale {{ padding: 8px 4px; }}
+    scale trough {{ background: rgba(255,255,255,0.16); border: none; border-radius: 6px; min-height: 6px; }}
+    scale highlight {{ background-image: linear-gradient(90deg, {rgba(v)}, {rgba(o)}); border: none; border-radius: 6px; min-height: 6px; }}
+    scale slider {{ background: #fff; border: none; border-radius: 10px; min-width: 16px; min-height: 16px; margin: -6px; }}
+    scale.mudo highlight {{ background-image: none; background: rgba(255,255,255,0.25); }}
+    undershoot, overshoot {{ background: none; border: none; }}
+    scrollbar {{ background: transparent; border: none; }}
+    scrollbar slider {{ background: rgba(255,255,255,0.22); border: none; border-radius: 6px; min-width: 5px; }}
+    """.encode()
+
+
+def clase(w, *nombres):
+    for n in nombres:
+        w.get_style_context().add_class(n)
+    return w
+
+
+def marcar(w, si):
+    (w.get_style_context().add_class if si else w.get_style_context().remove_class)("si")
+
+
+def texto(t, *clases, x=0.0):
+    return clase(Gtk.Label(label=t, xalign=x, ellipsize=Pango.EllipsizeMode.END), *clases)
+
+
+def fila(*cosas, sep=10, **k):
+    c = Gtk.Box(spacing=sep, **k)
+    for w in cosas:
+        c.pack_start(w, False, False, 0)
+    return c
+
+
+def columna(*cosas, sep=10, **k):
+    c = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=sep, **k)
+    for w in cosas:
+        c.pack_start(w, False, False, 0)
+    return c
+
+
+def con_icono(t):
+    """'glifo  nombre' -> icono grande y texto, centrados y con el mismo aire en todo el panel."""
+    glifo, sep, nombre = t.partition("  ")
+    return fila(texto(glifo, "glifo"), texto(nombre), sep=9, halign=Gtk.Align.CENTER) if sep else texto(t, x=0.5)
+
+
+def boton(hijo, accion, *clases):
+    b = clase(Gtk.Button(), *clases)
+    b.add(hijo if isinstance(hijo, Gtk.Widget) else con_icono(hijo))
+    b.connect("clicked", lambda *_: accion())
+    return b
+
+
+def deslizador(valor, minimo, maximo, cambio):
+    s = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, minimo, maximo, 1)
+    s.set_draw_value(False)
+    s.set_value(valor)
+    s.connect("value-changed", lambda s: cambio(round(s.get_value())))
+    # la rueda es para bajar por la pagina, no para cambiar valores sin querer
+    s.connect("scroll-event", lambda s, _e: s.stop_emission_by_name("scroll-event"))
+    return s
+
+
+# ---------------- Hyprland ----------------
+def opcion(clave):
+    d = json.loads(subprocess.check_output(["hyprctl", "getoption", clave, "-j"], timeout=3))
+    for k in ("int", "float", "bool"):
+        if k in d:
+            return d[k]
+    if "str" in d:
+        return d["str"]
+    return int(str(next(d[k] for k in ("custom", "css") if k in d)).split()[0])
+
+
+def lua(valores):
+    """{'a:b:c': 1} -> hl.config({ a = { b = { c = 1 } } })"""
+    arbol = {}
+    for clave, v in valores.items():
+        *camino, hoja = clave.split(":")
+        nodo = arbol
+        for c in camino:
+            nodo = nodo.setdefault(c, {})
+        nodo[hoja] = v
+
+    def escribir(n):
+        if isinstance(n, dict):
+            return "{ " + ", ".join(f"{k} = {escribir(v)}" for k, v in n.items()) + " }"
+        return str(n).lower() if isinstance(n, bool) else json.dumps(n) if isinstance(n, str) else f"{n:g}"
+    return f"hl.config({escribir(arbol)})"
+
+
+def lanzar(*orden):
+    subprocess.Popen([str(x) for x in orden], start_new_session=True, stdin=subprocess.DEVNULL,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def salida(*orden):
+    try:
+        return subprocess.run([str(x) for x in orden], capture_output=True, text=True, timeout=3).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+# ---------------- Efectos del fondo ----------------
+def con_efecto(origen, efecto):
+    """Guarda una copia del fondo con el efecto; el original no se toca."""
+    from PIL import Image, ImageChops, ImageEnhance, ImageFilter, ImageOps
+    destino = EFECTOS_DIR / f"{origen.stem}.{efecto}.jpg"
+    with Image.open(origen) as i:
+        i = i.convert("RGB")
+    i.thumbnail((3840, 3840))
+    if efecto == "gris":
+        i = ImageOps.grayscale(i).convert("RGB")
+    elif efecto == "vivo":
+        i = ImageEnhance.Contrast(ImageEnhance.Color(i).enhance(1.6)).enhance(1.08)
+    elif efecto == "oscuro":
+        i = ImageEnhance.Brightness(i).enhance(.55)
+    elif efecto == "suave":
+        i = i.filter(ImageFilter.GaussianBlur(max(i.size) / 160))
+    elif efecto == "sepia":
+        i = ImageOps.colorize(ImageOps.grayscale(i), "#1c1008", "#f6e3c0", mid="#9a7148")
+    elif efecto == "vineta":
+        luz = ImageOps.invert(Image.radial_gradient("L")).point(lambda v: min(255, int(v * 1.9))).resize(i.size)
+        i = ImageChops.multiply(i, Image.merge("RGB", (luz,) * 3))
+    elif efecto == "neon":
+        i = ImageOps.colorize(ImageOps.grayscale(i), "#0a0520", "#8ff3ff", mid="#c0309a", midpoint=120)
+    EFECTOS_DIR.mkdir(parents=True, exist_ok=True)
+    i.save(destino, quality=93)
+    return destino
+
+
+def origen_de(ruta):
+    """(original, efecto) de un fondo, sea ya una copia con efecto o no."""
+    try:
+        o, e = json.loads((EFECTOS_DIR / "origen.json").read_text())[str(ruta)]
+        return Path(o), e
+    except (OSError, ValueError, KeyError):
+        return Path(ruta), "original"
+
+
+def anotar_origen(copia, origen, efecto):
+    f = EFECTOS_DIR / "origen.json"
+    try:
+        d = json.loads(f.read_text())
+    except (OSError, ValueError):
+        d = {}
+    d[str(copia)] = [str(origen), efecto]
+    f.write_text(json.dumps(d, indent=1))
+
+
+# ---------------- Barra ----------------
+def linea_modulo(nombre):
+    """Visible:  "clock",      Oculto:  /*"clock"*/"",
+    No basta con comentar la linea: si el comentario queda de ultimo, Waybar no entiende el archivo y se cierra."""
+    n = '"' + re.escape(nombre) + '"'
+    return re.compile(rf'^([ \t]*)(?:({n})|/\*({n})\*/"")(?=[ \t]*,)', re.M)
+
+
+def modulo_visible(t, nombres):
+    return any((m := linea_modulo(n).search(t)) and m[2] for n in nombres.split())
+
+
+def cambiar_modulo(nombres, si):
+    t = BARRA.read_text()
+    for n in nombres.split():
+        t = linea_modulo(n).sub(lambda m: m[1] + (m[2] or m[3] if si else f'/*{m[2] or m[3]}*/""'), t)
+    BARRA.write_text(t)
+
+
+def leer_tema():
+    try:
+        t = TEMA.read_text().split("\n")
+        return t[0] or "auto", t[1] or "0"
+    except (OSError, IndexError):
+        return "auto", "0"
+
+
+class App(Gtk.Application):
+    panel = None
+
+    def do_activate(self):
+        if self.panel:
+            return self.quit()
+        self.css = Gtk.CssProvider()
+        self.css.load_from_data(estilo())
+        Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), self.css, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
+        # al cambiar los colores del escritorio, el panel tambien se repinta
+        self.vigia = Gio.File.new_for_path(str(Fondos.COLORES)).monitor_file(Gio.FileMonitorFlags.NONE, None)
+        self.vigia.connect("changed", lambda *_: GLib.timeout_add(150, self.recolorear))
+        try:
+            self.valores = json.loads(AJUSTES.read_text())
+        except (OSError, ValueError):
+            self.valores = {}
+        self.espera, self.oir, self.tocado, self.pendiente = 0, None, 0, 0
+
+        self.hojas = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=160)
+        self.titulo, self.glifo = texto("", "grande"), texto("", "insignia", x=0.5)
+        self.menu = {}
+        lado = clase(columna(fila(texto("󰒓", "glifo"), texto("Configuración", "marca"), margin_start=10, margin_bottom=8), sep=4), "lado")
+        lado.set_size_request(210, -1)
+        for clave, glifo, nombre, hacer in (("colores", "󰏘", "Colores", self.hoja_colores),
+                                            ("ventanas", "󰂵", "Vidrio y ventanas", self.hoja_ventanas),
+                                            ("animaciones", "󰑮", "Animaciones", self.hoja_animaciones),
+                                            ("barra", "󰍜", "Barra", self.hoja_barra),
+                                            ("escritorio", "󰇄", "Escritorio", self.hoja_escritorio),
+                                            ("pantalla", "󰍹", "Pantalla", self.hoja_pantalla),
+                                            ("sonido", "󰕾", "Sonido", self.hoja_sonido),
+                                            ("ecualizador", "󰺢", "Ecualizador", self.hoja_ecualizador),
+                                            ("herramientas", "󰦬", "Herramientas", self.hoja_herramientas)):
+            rollo = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
+            rollo.add(hacer())
+            self.hojas.add_named(rollo, clave)
+            b = boton(fila(texto(glifo, "glifo"), texto(nombre)), lambda c=clave: self.abrir(c))
+            self.menu[clave] = (b, f"{glifo}  {nombre}")
+            lado.pack_start(b, False, False, 0)
+        lado.pack_end(texto("󰄛  hecho en casa", "tenue", x=0.5), False, False, 0)
+
+        cerrar = boton("✕", self.quit, "redondo")
+        arriba = Gtk.Box()
+        arriba.set_spacing(14)
+        arriba.pack_start(self.glifo, False, False, 0)
+        arriba.pack_start(self.titulo, True, True, 0)
+        arriba.pack_end(cerrar, False, False, 0)
+        derecha = columna(arriba, sep=14)
+        derecha.pack_start(self.hojas, True, True, 0)
+        self.panel = clase(Gtk.Box(spacing=20), "panel")
+        self.panel.set_size_request(920, 660)
+        self.panel.pack_start(lado, False, False, 0)
+        self.panel.pack_start(derecha, True, True, 0)
+        self.ventana()
+        self.abrir(sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in self.menu else "colores")
+
+    def do_shutdown(self):
+        if getattr(self, "oir", None):
+            self.oir.force_exit()
+        if getattr(self, "espera", 0):
+            self.guardar_ventanas()
+        if getattr(self, "espera_barra", 0):
+            self.recargar_barra()
+        if getattr(self, "eq_espera", 0):
+            Ecualizador.guardar(self.eq_vivo, self.bandas)
+            if self.eq_vivo:
+                Ecualizador.aplicar(self.bandas)
+        Gtk.Application.do_shutdown(self)
+
+    def ventana(self):
+        mons = Fondos.hypr("monitors")
+        mon = next((m for m in mons if m["focused"]), mons[0])
+        v = Gtk.ApplicationWindow(application=self, title="Configuración")
+        v.set_app_paintable(True)
+        v.set_visual(v.get_screen().get_rgba_visual() or v.get_visual())
+        Layer.init_for_window(v)
+        Layer.set_namespace(v, "ajustes")
+        Layer.set_layer(v, Layer.Layer.TOP)
+        Layer.set_exclusive_zone(v, -1)
+        Layer.set_monitor(v, Gdk.Display.get_default().get_monitor_at_point(mon["x"] + 5, mon["y"] + 5))
+        for lado in (Layer.Edge.TOP, Layer.Edge.BOTTOM, Layer.Edge.LEFT, Layer.Edge.RIGHT):
+            Layer.set_anchor(v, lado, True)
+        Layer.set_keyboard_mode(v, Layer.KeyboardMode.EXCLUSIVE)
+        marco = Gtk.EventBox(halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
+        marco.connect("button-press-event", lambda *_: True)
+        marco.add(self.panel)
+        velo = clase(Gtk.EventBox(), "velo")
+        velo.connect("button-press-event", lambda *_: self.quit())
+        velo.add(marco)
+        v.add(velo)
+        v.connect("key-press-event", lambda _v, e: e.keyval == Gdk.KEY_Escape and (self.quit() or True))
+        v.show_all()
+
+    def abrir(self, clave):
+        self.hojas.set_visible_child_name(clave)
+        glifo, nombre = self.menu[clave][1].split("  ", 1)
+        self.glifo.set_text(glifo)
+        self.titulo.set_text(nombre)
+        for c, (b, _) in self.menu.items():
+            marcar(b, c == clave)
+        if clave == "sonido":
+            self.pintar_sonido()
+
+    def recolorear(self):
+        self.css.load_from_data(estilo())
+        return False
+
+    # ---------------- Colores ----------------
+    def hoja_colores(self):
+        self.tema, self.paleta = leer_tema()
+        self.b_tema, self.b_paleta = {}, {}
+        hoja = columna(sep=12, margin_end=8)
+        auto = fila(texto("󰸉", "glifo"), columna(texto("Automáticos"), texto("Salen del fondo de pantalla", "tenue"), sep=0), sep=14)
+        self.b_tema["auto"] = boton(auto, lambda: self.poner_tema("auto"))
+        fondo = boton("󰋩  Cambiar fondo", self.abrir_fondos)
+        linea = Gtk.Box(spacing=10)
+        linea.pack_start(self.b_tema["auto"], True, True, 0)
+        linea.pack_start(fondo, False, False, 0)
+        hoja.pack_start(linea, False, False, 0)
+        hoja.pack_start(texto("Intensidad de los automáticos", "seccion"), False, False, 0)
+        tres = Gtk.Box(spacing=10, homogeneous=True)
+        for clave, nombre in PALETAS:
+            self.b_paleta[clave] = boton(nombre, lambda c=clave: self.poner_tema("auto", c))
+            tres.pack_start(self.b_paleta[clave], True, True, 0)
+        hoja.pack_start(tres, False, False, 0)
+        hoja.pack_start(texto("Temas fijos: no cambian aunque cambies el fondo", "seccion"), False, False, 0)
+        malla = Gtk.Grid(row_spacing=10, column_spacing=10, column_homogeneous=True)
+        for i, (clave, nombre, colores) in enumerate(TEMAS):
+            b = boton(fila(self.bolitas(colores.split()), texto(nombre), sep=12), lambda c=clave: self.poner_tema(c))
+            self.b_tema[clave] = b
+            malla.attach(b, i % 2, i // 2, 1, 1)
+        hoja.pack_start(malla, False, False, 0)
+        hoja.pack_start(texto("Efecto del fondo en esta pantalla", "seccion"), False, False, 0)
+        mon = next((m["name"] for m in Fondos.hypr("monitors") if m["focused"]), "")
+        self.pantalla, puesto = mon, Fondos.actuales().get(mon)
+        self.b_efecto = {}
+        hoja.pack_start(self.malla([(nombre, lambda e=clave: self.poner_efecto(e), self.b_efecto, clave)
+                                    for clave, nombre in EFECTOS], 4), False, False, 0)
+        self.fondo, efecto = origen_de(puesto) if puesto else (None, "")
+        self.marcar_uno(self.b_efecto, efecto)
+        self.marcar_tema()
+        return hoja
+
+    def malla(self, cosas, columnas):
+        """[(texto, accion, donde, clave)] -> botones en cuadricula, apuntados en donde[clave]"""
+        g = Gtk.Grid(row_spacing=10, column_spacing=10, column_homogeneous=True)
+        for i, (nombre, accion, donde, clave) in enumerate(cosas):
+            donde[clave] = boton(nombre, accion)
+            g.attach(donde[clave], i % columnas, i // columnas, 1, 1)
+        return g
+
+    def marcar_uno(self, botones, elegido):
+        for c, b in botones.items():
+            marcar(b, c == elegido)
+
+    def poner_efecto(self, efecto):
+        if not self.fondo or not self.fondo.is_file():
+            return
+        self.marcar_uno(self.b_efecto, efecto)
+
+        def hacer():
+            if efecto == "original":
+                return self.fondo
+            copia = con_efecto(self.fondo, efecto)
+            anotar_origen(copia, self.fondo, efecto)
+            return copia
+        # en otro hilo, para que el panel no se congele
+        threading.Thread(target=lambda: Fondos.poner(hacer(), [self.pantalla])).start()
+
+    def bolitas(self, colores):
+        a = Gtk.DrawingArea(width_request=18 * len(colores), height_request=26)
+
+        def pintar(_a, c):
+            for i, h in enumerate(colores):
+                c.arc(9 + 18 * i, 13, 6.5, 0, 6.2832)
+                c.set_source_rgb(*Fondos.color(h))
+                c.fill_preserve()
+                c.set_source_rgba(1, 1, 1, .35)
+                c.set_line_width(1)
+                c.stroke()
+        a.connect("draw", pintar)
+        return a
+
+    def marcar_tema(self):
+        for c, b in self.b_tema.items():
+            marcar(b, c == self.tema)
+        for c, b in self.b_paleta.items():
+            marcar(b, self.tema == "auto" and c == self.paleta)
+
+    def poner_tema(self, tema, paleta=None):
+        if (tema, paleta or self.paleta) == (self.tema, self.paleta):
+            return
+        self.tema, self.paleta = tema, paleta or self.paleta
+        TEMA.parent.mkdir(parents=True, exist_ok=True)
+        TEMA.write_text(f"{self.tema}\n{self.paleta}\n")
+        self.marcar_tema()
+        # si se prueban varios seguidos, solo se aplica el ultimo
+        if getattr(self, "espera_tema", 0):
+            GLib.source_remove(self.espera_tema)
+        self.espera_tema = GLib.timeout_add(350, self.aplicar_tema)
+
+    def aplicar_tema(self):
+        self.espera_tema = 0
+        subprocess.Popen(["bash", "-c", '"$0/WallustSwww.sh"; sleep 1; "$0/Refresh.sh"', str(Fondos.GUIONES)],
+                         start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return False
+
+    def abrir_fondos(self):
+        subprocess.Popen([str(Path(Fondos.__file__))], start_new_session=True)
+        self.quit()
+
+    # ---------------- Vidrio y ventanas ----------------
+    def hoja_ventanas(self):
+        self.hoja_v = columna(sep=12, margin_end=8)
+        self.pintar_ventanas()
+        return self.hoja_v
+
+    def pintar_ventanas(self):
+        for h in self.hoja_v.get_children():
+            h.destroy()
+        tres = Gtk.Box(spacing=10, homogeneous=True)
+        for clave, glifo, nombre in INTERRUPTORES:
+            b = boton(f"{glifo}  {nombre}", lambda: None)
+            marcar(b, bool(opcion(clave)))
+
+            def alternar(b, clave=clave):
+                si = not b.get_style_context().has_class("si")
+                marcar(b, si)
+                self.cambiar(clave, si)
+            b.connect("clicked", alternar)
+            tres.pack_start(b, True, True, 0)
+        self.hoja_v.pack_start(tres, False, False, 0)
+        acomodo = {}
+
+        def acomodar(cual):
+            self.marcar_uno(acomodo, cual)
+            self.cambiar("general:layout", cual)
+        self.hoja_v.pack_start(texto("Cómo se acomodan", "seccion"), False, False, 0)
+        self.hoja_v.pack_start(self.malla([("󰕰  Repartidas", lambda: acomodar("dwindle"), acomodo, "dwindle"),
+                                           ("󰕴  Una principal y las demás al lado", lambda: acomodar("master"), acomodo, "master")], 2), False, False, 0)
+        self.marcar_uno(acomodo, opcion("general:layout"))
+        tarjeta = clase(columna(sep=2), "tarjeta")
+        for clave, nombre, minimo, maximo, unidad in VENTANAS:
+            v = opcion(clave)
+            v = round(v * 100) if "opacity" in clave else round(v)
+            cifra = texto(f"{v}{unidad}", "tenue", x=1.0)
+
+            def mover(n, clave=clave, cifra=cifra, unidad=unidad):
+                cifra.set_text(f"{n}{unidad}")
+                self.cambiar(clave, n / 100 if "opacity" in clave else n)
+            cab = Gtk.Box()
+            cab.pack_start(texto(nombre), True, True, 0)
+            cab.pack_end(cifra, False, False, 0)
+            tarjeta.pack_start(cab, False, False, 0)
+            tarjeta.pack_start(deslizador(v, minimo, maximo, mover), False, False, 0)
+        self.hoja_v.pack_start(tarjeta, False, False, 0)
+        self.hoja_v.pack_start(fila(boton("󰦛  Dejar como estaba al principio", self.restaurar)), False, False, 0)
+        self.hoja_v.show_all()
+
+    def cambiar(self, clave, valor):
+        self.valores[clave] = valor
+        if not self.espera:
+            self.espera = GLib.timeout_add(90, self.guardar_ventanas)
+
+    def guardar_ventanas(self):
+        self.espera = 0
+        orden = lua(self.valores)
+        AJUSTES.write_text(json.dumps(self.valores, indent=1))
+        AJUSTES_LUA.write_text("-- Lo escribe UserScripts/Ajustes.py (panel de configuracion)\n" + orden + "\n")
+        subprocess.Popen(["hyprctl", "eval", orden], stdout=subprocess.DEVNULL)
+        return False
+
+    def restaurar(self):
+        if self.espera:
+            GLib.source_remove(self.espera)
+            self.espera = 0
+        self.valores = {}
+        AJUSTES.unlink(missing_ok=True)
+        AJUSTES_LUA.unlink(missing_ok=True)
+        subprocess.run(["hyprctl", "reload"], stdout=subprocess.DEVNULL)
+        GLib.timeout_add(400, lambda: self.pintar_ventanas() or False)
+
+    # ---------------- Animaciones ----------------
+    def hoja_animaciones(self):
+        hoja = columna(texto("Cómo entran, salen y se mueven las ventanas. Elige uno y abre algo para verlo.", "tenue"), sep=12, margin_end=8)
+        estilos = {f.stem: f for f in sorted(ANIMACIONES.glob("*.conf")) if "Disable" not in f.name}
+        ahora = ANIMACION.read_bytes() if ANIMACION.exists() else b""
+        actual = next((n for n, f in estilos.items() if f.read_bytes() == ahora), "")
+        if ahora and not actual:             # unas hechas a mano: se guardan para poder volver
+            actual = "Mis animaciones"
+            estilos[actual] = ANIMACIONES / "Mis animaciones.conf"
+            estilos[actual].write_bytes(ahora)
+        self.b_anim = {}
+
+        def poner(nombre):
+            shutil.copyfile(estilos[nombre], ANIMACION)
+            self.marcar_uno(self.b_anim, nombre)
+            if self.valores.get("animations:enabled") is False:
+                self.valores.pop("animations:enabled")
+                self.guardar_ventanas()
+            subprocess.run(["hyprctl", "reload"], stdout=subprocess.DEVNULL)
+            self.pintar_ventanas()
+
+        def bonito(n):
+            n = re.sub(r"^\d+-\s*", "", n).replace(" - ", " · ").replace("me-", "")
+            n = {"default": "Normal", "default · v2": "Normal 2", "END-4": "End 4"}.get(n, n)
+            n = n.replace("HYDE", "HyDE").replace("Vertical", "vertical").replace("-", " ")
+            icono = next((i for k, i in ICONOS_ANIM if k in n), "󰜎")
+            return f"{icono}  {n}"
+        hoja.pack_start(self.malla([(bonito(n), lambda n=n: poner(n), self.b_anim, n) for n in estilos], 3), False, False, 0)
+        self.marcar_uno(self.b_anim, actual)
+        return hoja
+
+    # ---------------- Barra ----------------
+    def hoja_barra(self):
+        hoja = columna(texto("Pulsa para mostrar u ocultar. Lo iluminado se ve.", "tenue"), sep=12, margin_end=8)
+        self.b_barra, self.espera_barra = {}, 0
+        t = BARRA.read_text()
+        for titulo, modulos in MODULOS:
+            hay = [(n, f"{glifo}  {nombre}") for n, glifo, nombre in modulos if linea_modulo(n.split()[0]).search(t)]
+            hoja.pack_start(texto(titulo, "seccion"), False, False, 0)
+            hoja.pack_start(self.malla([(nombre, lambda n=n: self.alternar_modulo(n), self.b_barra, n) for n, nombre in hay], 4), False, False, 0)
+            for n, _ in hay:
+                marcar(self.b_barra[n], modulo_visible(t, n))
+        hoja.pack_start(fila(boton("󰦛  Mostrar todo", self.mostrar_todo)), False, False, 0)
+        return hoja
+
+    def alternar_modulo(self, nombres, si=None):
+        si = not modulo_visible(BARRA.read_text(), nombres) if si is None else si
+        cambiar_modulo(nombres, si)
+        marcar(self.b_barra[nombres], si)
+        if self.espera_barra:                # varios seguidos: la barra se rehace una sola vez
+            GLib.source_remove(self.espera_barra)
+        self.espera_barra = GLib.timeout_add(900, self.recargar_barra)
+
+    def recargar_barra(self):
+        self.espera_barra = 0
+        lanzar("pkill", "-USR2", "-x", "waybar")
+        return False
+
+    def mostrar_todo(self):
+        for n in self.b_barra:
+            self.alternar_modulo(n, True)
+
+    # ---------------- Escritorio ----------------
+    def interruptor(self, glifo, nombre, detalle, encendido, accion):
+        """Fila ancha con su interruptor; accion(si) al cambiar."""
+        b = boton(fila(texto(glifo, "glifo"), columna(texto(nombre), texto(detalle, "tenue"), sep=0), sep=14), lambda: None)
+        marcar(b, encendido)
+
+        def alternar(*_):
+            si = not b.get_style_context().has_class("si")
+            marcar(b, si)
+            accion(si)
+        b.connect("clicked", alternar)
+        return b
+
+    def hoja_escritorio(self):
+        try:
+            ocultos = set(WIDGETS.read_text().split())
+        except OSError:
+            ocultos = set()
+
+        def widget(nombre):
+            def cambiar(si):
+                (ocultos.discard if si else ocultos.add)(nombre)
+                WIDGETS.write_text("\n".join(sorted(ocultos)) + "\n")
+            return cambiar
+        mascota = HYPR / "UserScripts/Mascota.sh"
+        return columna(
+            self.interruptor("󰥔", "Reloj", "La hora grande en el centro", "reloj" not in ocultos, widget("reloj")),
+            self.interruptor("󰓅", "Medidores", "CPU, RAM, disco y batería", "anillos" not in ocultos, widget("anillos")),
+            self.interruptor("󰄛", "Gatico suelto", "Sale de la barra a perseguir el ratón",
+                             "activa" in salida(mascota, "estado"), lambda _si: lanzar(mascota, "alternar")),
+            sep=12, margin_end=8)
+
+    # ---------------- Pantalla ----------------
+    def hoja_pantalla(self):
+        hoja = columna(sep=12, margin_end=8)
+        luces = [l.split(",") for l in salida("brightnessctl", "-m", "-l", "-c", "backlight").split("\n") if l.count(",") >= 4]
+        luz = next((l for l in luces if "nvidia" not in l[0]), None)
+        if luz:
+            hoja.pack_start(texto("Brillo del portátil", "seccion"), False, False, 0)
+            hoja.pack_start(self.barra_valor("󰃠", int(luz[3].rstrip("%")), 5, 100, " %",
+                                             lambda n: lanzar("brightnessctl", "-q", "-d", luz[0], "set", f"{n}%")), False, False, 0)
+        guion = HYPR / "scripts/Hyprsunset.sh"
+        encendida = bool(salida("pgrep", "-x", "hyprsunset"))
+        hoja.pack_start(texto("Luz nocturna", "seccion"), False, False, 0)
+        hoja.pack_start(self.interruptor("󰖔", "Luz nocturna", "Colores cálidos para descansar la vista", encendida,
+                                         lambda _si: lanzar(guion, "toggle")), False, False, 0)
+        try:
+            grados = int(TEMPERATURA.read_text())
+        except (OSError, ValueError):
+            grados = 4500
+
+        def temperatura(n):
+            TEMPERATURA.write_text(f"{n * 100}\n")
+            if salida("pgrep", "-x", "hyprsunset"):
+                lanzar("hyprctl", "hyprsunset", "temperature", n * 100)
+        hoja.pack_start(self.barra_valor("󰔏", grados // 100, 25, 60, "00 K", temperatura), False, False, 0)
+        hoja.pack_start(texto("Hacia la izquierda, más cálida. Se guarda para la próxima vez.", "tenue"), False, False, 0)
+        monitores = shutil.which("nwg-displays") or shutil.which("nwg-displays", path=Path.home() / ".local/bin")
+        if monitores:                       # es opcional: no viene en los repositorios de Mint
+            hoja.pack_start(texto("Monitores", "seccion"), False, False, 0)
+            hoja.pack_start(fila(boton("󰍺  Posición y resolución", lambda: self.abrir_y_cerrar(monitores))), False, False, 0)
+        return hoja
+
+    def barra_valor(self, glifo, valor, minimo, maximo, unidad, accion):
+        cifra = texto(f"{valor}{unidad}", "tenue", x=1.0)
+        cifra.set_size_request(56, -1)
+        espera = [0]
+
+        def mover(n):
+            cifra.set_text(f"{n}{unidad}")
+            if espera[0]:
+                GLib.source_remove(espera[0])
+
+            def ya():
+                espera[0] = 0
+                accion(n)
+                return False
+            espera[0] = GLib.timeout_add(60, ya)
+        f = clase(Gtk.Box(spacing=12), "tarjeta")
+        f.pack_start(texto(glifo, "glifo"), False, False, 0)
+        f.pack_start(deslizador(valor, minimo, maximo, mover), True, True, 0)
+        f.pack_start(cifra, False, False, 0)
+        return f
+
+    # ---------------- Herramientas ----------------
+    def abrir_y_cerrar(self, *orden):
+        lanzar(*orden)
+        self.quit()
+
+    def hoja_herramientas(self):
+        g, u = HYPR / "scripts", HYPR / "UserScripts"
+        hoja = columna(self.interruptor("󰊴", "Modo juego", "Sin efectos ni fondo, para que todo vaya más rápido",
+                                        salida(g / "GameMode.sh", "estado") == "si", lambda _si: lanzar(g / "GameMode.sh")), sep=12, margin_end=8)
+        cosas = [("󰌌", "Buscar atajos", "Super + Alt + K", g / "KeyBinds.sh"), ("󰋖", "Hoja de ayuda", "Super + Alt + H", g / "KeyHints.sh"),
+                 ("󰅍", "Portapapeles", "Super + Alt + V", g / "ClipManager.sh"), ("󰃬", "Calculadora", "Super + Alt + C", u / "RofiCalc.sh"),
+                 ("󰞅", "Emojis", "Super + Alt + E", g / "RofiEmoji.sh"), ("󰑐", "Recargar la barra", "Super + Alt + R", g / "Refresh.sh"),
+                 ("󰌾", "Bloquear", "Ctrl + Alt + L", g / "LockScreen.sh"), ("󰐥", "Apagar o salir", "Ctrl + Alt + P", g / "Wlogout.sh")]
+        malla = Gtk.Grid(row_spacing=10, column_spacing=10, column_homogeneous=True)
+        for i, (glifo, nombre, atajo, guion) in enumerate(c for c in cosas if c[3].exists()):
+            malla.attach(boton(fila(texto(glifo, "glifo"), columna(texto(nombre), texto(atajo, "tenue"), sep=0), sep=14),
+                               lambda r=guion: self.abrir_y_cerrar(r)), i % 2, i // 2, 1, 1)
+        hoja.pack_start(malla, False, False, 0)
+        return hoja
+
+    # ---------------- Ecualizador ----------------
+    def hoja_ecualizador(self):
+        E = Ecualizador
+        _, self.bandas = E.leer()
+        self.eq_vivo, self.eq_toma, self.eq_espera = bool(E.vivo()), None, 0
+        hoja = columna(sep=12, margin_end=8)
+
+        def prender(si):
+            self.eq_vivo = si
+            E.guardar(si, self.bandas)
+            E.encender() if si else E.apagar()
+            self.lienzo.queue_draw()
+        self.b_eq = self.interruptor("󰺢", "Ecualizador", "Para todo lo que suena, en cualquier salida", self.eq_vivo, prender)
+        hoja.pack_start(self.b_eq, False, False, 0)
+        a = self.lienzo = Gtk.DrawingArea(height_request=300)
+        a.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK | Gdk.EventMask.POINTER_MOTION_MASK
+                     | Gdk.EventMask.SCROLL_MASK)
+        a.connect("draw", self.dibujar_eq)
+        a.connect("button-press-event", self.tocar_eq)
+        a.connect("button-release-event", lambda *_: setattr(self, "eq_toma", None))
+        a.connect("motion-notify-event", lambda _a, e: self.eq_toma is not None and self.mover_banda(self.eq_toma, e.y))
+        a.connect("scroll-event", self.rueda_eq)
+        marco = clase(Gtk.Box(), "tarjeta")
+        marco.pack_start(a, True, True, 0)
+        hoja.pack_start(marco, False, False, 0)
+        self.b_estilo = {}
+        hoja.pack_start(self.malla([(f"{ICONOS_EQ[n]}  {n}", lambda n=n: self.poner_bandas(E.ESTILOS[n]), self.b_estilo, n) for n in E.ESTILOS], 4), False, False, 0)
+        hoja.pack_start(texto("Arrastra o usa la rueda. Doble clic deja una banda en 0.", "tenue"), False, False, 0)
+        self.marcar_estilo()
+        return hoja
+
+    ARRIBA, ABAJO = 26, 24                       # sitio para las cifras y las frecuencias
+
+    def x_banda(self, i):
+        w = self.lienzo.get_allocated_width()
+        return 46 + (w - 72) * i / 9
+
+    def y_banda(self, g):
+        h = self.lienzo.get_allocated_height() - self.ARRIBA - self.ABAJO
+        return self.ARRIBA + h * (.5 - g / (2 * Ecualizador.TOPE) * .94)
+
+    def banda_en(self, x):
+        return min(range(10), key=lambda i: abs(self.x_banda(i) - x))
+
+    def tocar_eq(self, _a, e):
+        i = self.banda_en(e.x)
+        if e.type == Gdk.EventType._2BUTTON_PRESS:
+            self.eq_toma = None
+            self.poner_bandas([0 if k == i else g for k, g in enumerate(self.bandas)])
+        elif e.type == Gdk.EventType.BUTTON_PRESS:
+            self.eq_toma = i
+            self.mover_banda(i, e.y)
+        return True
+
+    def mover_banda(self, i, y):
+        h = self.lienzo.get_allocated_height() - self.ARRIBA - self.ABAJO
+        g = (.5 - (y - self.ARRIBA) / h) * 2 * Ecualizador.TOPE / .94
+        self.cambiar_banda(i, 0 if abs(g) < .4 else g)
+
+    def rueda_eq(self, _a, e):
+        paso = {Gdk.ScrollDirection.UP: .5, Gdk.ScrollDirection.DOWN: -.5}.get(e.direction, 0)
+        if paso:
+            i = self.banda_en(e.x)
+            self.cambiar_banda(i, self.bandas[i] + paso)
+        return True
+
+    def cambiar_banda(self, i, g):
+        g = max(-Ecualizador.TOPE, min(Ecualizador.TOPE, round(g * 2) / 2))
+        if g != self.bandas[i]:
+            self.poner_bandas([g if k == i else v for k, v in enumerate(self.bandas)])
+
+    def poner_bandas(self, bandas):
+        self.bandas = [float(g) for g in bandas]
+        self.marcar_estilo()
+        self.lienzo.queue_draw()
+        if not self.eq_espera:
+            self.eq_espera = GLib.timeout_add(70, self.mandar_bandas)
+
+    def mandar_bandas(self):
+        self.eq_espera = 0
+        Ecualizador.guardar(self.eq_vivo, self.bandas)
+        if self.eq_vivo:
+            threading.Thread(target=self.oir_bandas, daemon=True).start()
+        return False
+
+    TURNO = threading.Lock()
+
+    def oir_bandas(self):
+        with self.TURNO:                         # en orden, y siempre lo ultimo que se eligio
+            Ecualizador.aplicar(self.bandas)
+
+    def marcar_estilo(self):
+        self.marcar_uno(self.b_estilo, next((n for n, g in Ecualizador.ESTILOS.items() if g == self.bandas), ""))
+
+    def dibujar_eq(self, a, c):
+        p = Fondos.paleta()
+        w, h = a.get_allocated_width(), a.get_allocated_height()
+        fuerza = 1 if self.eq_vivo else .38      # apagado se ve tenue
+        blanco = p["texto"]
+
+        def letra(t, x, y, al, peso=cairo.FONT_WEIGHT_NORMAL):
+            c.select_font_face("Noto Sans", cairo.FONT_SLANT_NORMAL, peso)
+            c.set_font_size(11)
+            e = c.text_extents(t)
+            c.set_source_rgba(*blanco, al)
+            c.move_to(x - e.width / 2 - e.x_bearing, y)
+            c.show_text(t)
+            c.new_path()
+        c.set_line_width(1)
+        for g in (12, 6, 0, -6, -12):
+            y = round(self.y_banda(g)) + .5
+            c.set_source_rgba(*blanco, .22 if g == 0 else .07)
+            c.move_to(32, y)
+            c.line_to(w - 8, y)
+            c.stroke()
+            if g in (12, 0, -12):
+                letra(f"{g:+d}" if g else "0", 14, y + 4, .5)
+        for i in range(10):                      # carriles
+            x = self.x_banda(i)
+            c.set_line_cap(cairo.LINE_CAP_ROUND)
+            c.set_source_rgba(*blanco, .10)
+            c.set_line_width(5)
+            c.move_to(x, self.y_banda(12))
+            c.line_to(x, self.y_banda(-12))
+            c.stroke()
+        puntos = []
+        for k in range(181):                     # curva real del sonido, no una union de puntos
+            t = k / 20
+            i = min(8, int(t))
+            f = Ecualizador.BANDAS[i] * (Ecualizador.BANDAS[i + 1] / Ecualizador.BANDAS[i]) ** (t - i)
+            puntos.append((self.x_banda(t), self.y_banda(max(-13, min(13, Ecualizador.respuesta(self.bandas, f))))))
+        luz = cairo.LinearGradient(self.x_banda(0), 0, self.x_banda(9), 0)
+        luz.add_color_stop_rgba(0, *p["vivo"], fuerza)
+        luz.add_color_stop_rgba(1, *p["otro"], fuerza)
+        relleno = cairo.LinearGradient(self.x_banda(0), 0, self.x_banda(9), 0)
+        relleno.add_color_stop_rgba(0, *p["vivo"], .22 * fuerza)
+        relleno.add_color_stop_rgba(1, *p["otro"], .22 * fuerza)
+        cero = self.y_banda(0)
+        c.move_to(puntos[0][0], cero)
+        for q in puntos:
+            c.line_to(*q)
+        c.line_to(puntos[-1][0], cero)
+        c.close_path()
+        c.set_source(relleno)
+        c.fill()
+        for grosor, al in ((9, .18), (2.5, 1)):
+            c.move_to(*puntos[0])
+            for q in puntos[1:]:
+                c.line_to(*q)
+            c.set_source(luz)
+            c.set_line_width(grosor)
+            if al < 1:
+                c.push_group()
+                c.set_source(luz)
+                c.stroke()
+                c.pop_group_to_source()
+                c.paint_with_alpha(al)
+            else:
+                c.stroke()
+        for i, g in enumerate(self.bandas):
+            x, y = self.x_banda(i), self.y_banda(g)
+            c.arc(x, y, 8.5, 0, 6.2832)
+            c.set_source_rgba(1, 1, 1, 1 if self.eq_vivo else .6)
+            c.fill_preserve()
+            c.set_source_rgba(*Fondos.mezcla(p["vivo"], p["otro"], i / 9), fuerza)
+            c.set_line_width(3)
+            c.stroke()
+            f = Ecualizador.BANDAS[i]
+            letra(f"{g:+g}" if g else "0", x, 13, .9 if g else .5, cairo.FONT_WEIGHT_BOLD)
+            letra(f"{f // 1000}k" if f >= 1000 else str(f), x, h - 4, .65)
+
+    # ---------------- Sonido ----------------
+    def hoja_sonido(self):
+        self.hoja_s = columna(sep=12, margin_end=8)
+        return self.hoja_s
+
+    def pintar_sonido(self):
+        self.pendiente = 0
+        if not self.oir:
+            try:
+                self.oir = Gio.Subprocess.new(["pactl", "subscribe"], Gio.SubprocessFlags.STDOUT_PIPE)
+                self.escuchar(Gio.DataInputStream.new(self.oir.get_stdout_pipe()))
+            except GLib.Error:
+                pass
+        for h in self.hoja_s.get_children():
+            h.destroy()
+        try:
+            e = Volumen.estado()
+        except Exception as error:
+            print(error, file=sys.stderr)
+            self.hoja_s.pack_start(texto("No pude leer el sonido", "tenue"), False, False, 0)
+            return self.hoja_s.show_all()
+        for tipo, titulo, glifo, mudo in (("sink", "Salida", "󰕾", "󰝟"), ("source", "Micrófono", "󰍬", "󰍭")):
+            self.hoja_s.pack_start(texto(titulo, "seccion"), False, False, 0)
+            tarjeta = clase(columna(sep=8), "tarjeta")
+            usado = next((d for d in e[tipo] if d["name"] == e["def"][tipo]), None)
+            if usado:
+                tarjeta.pack_start(self.volumen(tipo, usado["name"], usado, None, glifo, mudo), False, False, 0)
+            if len(e[tipo]) > 1:
+                opciones = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, column_spacing=8, row_spacing=8, max_children_per_line=3)
+                for d in e[tipo]:
+                    n = Volumen.nombre(d)
+                    glifo = "󰍬" if tipo == "source" else "󰋋" if "udífono" in n or "eadset" in n else "󰍹" if "antalla" in n else "󰓃"
+                    b = boton(f"{glifo}  {n}", lambda n=d["name"], t=tipo: Volumen.pactl(f"set-default-{t}", n))
+                    marcar(b, d is usado)
+                    opciones.add(b)
+                tarjeta.pack_start(opciones, False, False, 0)
+            elif usado:
+                tarjeta.pack_start(texto(Volumen.nombre(usado), "tenue"), False, False, 0)
+            self.hoja_s.pack_start(tarjeta, False, False, 0)
+        self.hoja_s.pack_start(texto("Programas", "seccion"), False, False, 0)
+        tarjeta = clase(columna(sep=4), "tarjeta")
+        for p in e["sink-input"]:
+            q = p["properties"]
+            tarjeta.pack_start(self.volumen("sink-input", p["index"], p, q.get("application.name") or q.get("media.name") or "Programa",
+                                            "󰕾", "󰝟"), False, False, 0)
+        if not e["sink-input"]:
+            tarjeta.pack_start(texto("Nada está sonando", "tenue"), False, False, 0)
+        self.hoja_s.pack_start(tarjeta, False, False, 0)
+        self.hoja_s.show_all()
+
+    def volumen(self, tipo, quien, d, nombre, glifo, mudo):
+        antes = Volumen.canales(d)
+        cifra = texto(f"{max(antes)} %", "tenue", x=1.0)
+        cifra.set_size_request(48, -1)
+
+        def mover(n):
+            cifra.set_text(f"{n} %")
+            self.tocado = time.monotonic()
+            Volumen.poner_volumen(tipo, quien, antes, n)
+        s = deslizador(max(antes), 0, max(100, *antes), mover)
+        if d["mute"]:
+            clase(s, "mudo")
+        b = boton(texto(mudo if d["mute"] else glifo, "glifo", x=0.5), lambda: Volumen.pactl(f"set-{tipo}-mute", quien, "toggle"), "redondo")
+        f = Gtk.Box(spacing=12)
+        f.pack_start(b, False, False, 0)
+        if nombre:
+            t = texto(nombre)
+            t.set_size_request(130, -1)
+            t.set_max_width_chars(16)
+            f.pack_start(t, False, False, 0)
+        f.pack_start(s, True, True, 0)
+        f.pack_start(cifra, False, False, 0)
+        return f
+
+    def escuchar(self, flujo):
+        def listo(f, res):
+            linea = f.read_line_finish_utf8(res)[0]
+            if linea is None:
+                return
+            if "client" not in linea and not self.pendiente:
+                self.pendiente = GLib.timeout_add(200, self.al_cambiar)
+            self.escuchar(flujo)
+        flujo.read_line_async(GLib.PRIORITY_DEFAULT, None, listo)
+
+    def al_cambiar(self):
+        if self.hojas.get_visible_child_name() != "sonido":
+            self.pendiente = 0
+            return False
+        if time.monotonic() - self.tocado < .8:      # se esta moviendo una barra: esperar a que la suelten
+            return True
+        self.pintar_sonido()
+        return False
+
+
+if __name__ == "__main__":
+    App(application_id="local.Ajustes").run([])

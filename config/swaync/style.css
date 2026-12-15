@@ -7,7 +7,7 @@
 @define-color noti-bg rgba(0, 0, 0, 0.92);
 @define-color noti-bg-alt @background-alt;
 @define-color noti-bg-hover @background;
-@define-color text-color @foreground;
+@define-color text-color mix(@foreground, #ffffff, 0.35);
 
 * {
     /* Noto Sans para leer; JetBrainsMono solo pone los iconos */
@@ -16,82 +16,128 @@
     font-size: 1rem;
 }
 
-.control-center .notification-row:focus,
-.control-center .notification-row:hover {
-    opacity: 1;
-    background: @noti-bg;
-    border-radius: 10px
+/* ---------- Tarjetas: vidrio oscuro con un toque de neon y una linea de luz que marca el tiempo ---------- */
+/* el tono sale del fondo de pantalla: su color oscuro con un poco del vivo */
+@define-color tono mix(mix(@background, #000000, 0.35), @color13, 0.12);
+@define-color vidrio alpha(@tono, 0.74);
+
+.notification-row, .notification-row:hover, .notification-row:focus {
+    outline: none;
+    background: transparent;
 }
 
-.notification-row {
-    outline: none;
+.notification-background {
+    padding: 6px 12px;
 }
 
 .notification {
-	/*color: @text-color;*/
-    background: @noti-bg;
-    padding: 8px 12px 8px 10px;
-    border-radius: 10px;
-    border: 0px solid @noti-border-color;
+    background-color: @vidrio;
+    background-image: linear-gradient(120deg, alpha(@color13, 0.22), alpha(@color14, 0.07) 50%, transparent);
+    border: 1px solid alpha(@color13, 0.45);
+    border-radius: 18px;
+    padding: 0;
+    margin: 0;
+    box-shadow: 0 1px 5px rgba(0, 0, 0, 0.4);
+}
+
+.notification-row:hover .notification {
+    border-color: @color13;
 }
 
 .notification-default-action {
     margin: 0;
     padding: 0;
-    border-radius: 10px;
-}
-
-.close-button {
-    background: @text-color;
-    color: @noti-bg;
-    text-shadow: none;
-    padding: 0;
-    border-radius: 10px;
-    margin-top: 5px;
-    margin-right: 5px;
-}
-
-.close-button:hover {
+    border: none;
+    border-radius: 18px;
+    background: transparent;
     box-shadow: none;
-    background: @text-color;
-    transition: all .15s ease-in-out;
-    border: none
-}
-
-
-.notification-action {
-    border: 1px solid @noti-border-color;
-    border-top: none;
-    border-radius: 10px;
-}
-
-
-.notification-default-action:hover,
-.notification-action:hover {
     color: @text-color;
-    background: @noti-bg
 }
 
-
-.notification-default-action {
-    border-radius: 10px;
-    margin: 5px;
+.notification-default-action:hover {
+    background: rgba(255, 255, 255, 0.05);
 }
 
 .notification-default-action:not(:only-child) {
-    border-bottom-left-radius: 7px;
-    border-bottom-right-radius: 7px
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
 }
 
-.notification-action:first-child {
-    border-bottom-left-radius: 10px;
-    background: @noti-bg
+.notification-content {
+    padding: 13px 16px 15px 14px;
+    border-radius: 18px;
 }
 
-.notification-action:last-child {
-    border-bottom-right-radius: 10px;
-    background: @noti-bg-alt
+/* la linea mengua en lo que dura el aviso ("timeout" en config.json) */
+@keyframes tiempo {
+    from { background-size: 88% 2px; }
+    to { background-size: 0% 2px; }
 }
+
+.floating-notifications .notification-content {
+    background-image: linear-gradient(to right, @color13, @color14);
+    background-repeat: no-repeat;
+    background-position: 50% 100%;
+    background-size: 88% 2px;
+    animation: tiempo 8s linear forwards;
+}
+
+.floating-notifications .low .notification-content {
+    animation-duration: 4s;
+}
+
+.floating-notifications .critical .notification-content {
+    background-image: linear-gradient(to right, #ff5c7a, #ff5c7a);
+    animation: none;
+}
+
+.critical .notification {
+    border-color: #ff5c7a;
+}
+
+/* icono en su cuadrito */
+.notification-content .image {
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 14px;
+    padding: 6px;
+}
+
+.close-button {
+    background: rgba(255, 255, 255, 0.14);
+    color: @text-color;
+    text-shadow: none;
+    box-shadow: none;
+    border: none;
+    padding: 0;
+    border-radius: 100%;
+    min-width: 24px;
+    min-height: 24px;
+    margin-top: 14px;
+    margin-right: 22px;
+}
+
+.close-button:hover {
+    background: #ff5c7a;
+    color: #ffffff;
+    transition: all .15s ease-in-out;
+}
+
+.notification-action {
+    color: @text-color;
+    background: rgba(255, 255, 255, 0.05);
+    border: none;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 0;
+    box-shadow: none;
+    padding: 5px;
+}
+
+.notification-action:hover {
+    background: alpha(@color13, 0.35);
+}
+
+.notification-action:first-child { border-bottom-left-radius: 18px; }
+.notification-action:last-child { border-bottom-right-radius: 18px; }
 
 .inline-reply {
     margin-top: 8px
@@ -142,7 +188,7 @@
     font-size: 0.85rem;
     font-weight: normal;
     background: transparent;
-    color: alpha(@text-color, 0.75);
+    color: alpha(@text-color, 0.6);
     text-shadow: none;
     margin-right: 18px
 }
@@ -152,15 +198,28 @@
     font-weight: normal;
     margin-top: 3px;
     background: transparent;
-    color: @text-color;
+    color: alpha(@text-color, 0.85);
     text-shadow: none
 }
 
 .control-center {
-    background: @noti-bg;
-    border: 1px solid @noti-border-color;
-	color: @text-color;
-    border-radius: 10px;
+    background-color: alpha(@tono, 0.82);
+    background-image: linear-gradient(160deg, alpha(@color13, 0.2), transparent 45%, alpha(@color14, 0.08));
+    border: 1px solid alpha(@color13, 0.4);
+    color: @text-color;
+    border-radius: 22px;
+    padding: 10px 6px;
+}
+
+.control-center .notification {
+    background-color: rgba(255, 255, 255, 0.05);
+    background-image: none;
+    border-color: rgba(255, 255, 255, 0.1);
+    box-shadow: none;
+}
+
+.control-center .notification-background {
+    padding: 4px 10px;
 }
 
 .control-center-list {
@@ -181,55 +240,66 @@
 
 .widget-title {
     color: @text-color;
-    background: @noti-bg-alt;
-    padding: 3px 6px;
-    margin: 5px;
-    font-size: 1rem;
-    border-radius: 10px;
+    background: transparent;
+    padding: 2px 4px;
+    margin: 6px 12px 2px 12px;
+}
+
+.widget-title>label {
+    font-size: 1.35rem;
+    font-weight: bold;
 }
 
 .widget-title>button {
-    font-size: 0.75rem;
+    font-size: 0.9rem;
     color: @text-color;
-    border-radius: 10px;
-	background: transparent;
-	border: 0.5px solid @noti-border-color;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.09);
+    border: none;
+    box-shadow: none;
+    text-shadow: none;
+    padding: 5px 14px;
 }
 
 /* clear button */
 .widget-title>button:hover {
-    background: @text-color;
-    color: black;
+    background: alpha(@color13, 0.5);
+    color: @text-color;
 }
 
 .widget-dnd {
-    background: @noti-bg-alt;
-    padding: 3px 6px;
-    margin: 5px;
-    border-radius: 10px;
-    font-size: 0.5rem;
-    color: @noti-border-color;
+    background: transparent;
+    padding: 4px;
+    margin: 0 12px 4px 12px;
+    font-size: 1rem;
+    color: alpha(@text-color, 0.9);
 }
 
 .widget-dnd>switch {
-    border-radius: 10px;
-    border: 1px solid #7aa2f7;
-    background: @noti-border-color;
+    border-radius: 14px;
+    border: 1px solid alpha(@text-color, 0.4);
+    background: transparent;
+    box-shadow: none;
+    font-size: 0;
 }
 
 .widget-dnd>switch:checked {
-    background: #f7768e;
-    border: 1px solid #f7768e;
+    background: @color13;
+    border-color: @color13;
 }
 
 .widget-dnd>switch slider {
-    background: @noti-bg;
-    border-radius: 10px
+    background: @text-color;
+    border: none;
+    box-shadow: none;
+    border-radius: 100%;
+    min-width: 16px;
+    min-height: 16px;
+    margin: 3px;
 }
 
 .widget-dnd>switch:checked slider {
-    background: @noti-bg;
-    border-radius: 10px
+    background: #ffffff;
 }
 
 .widget-label {
@@ -269,24 +339,28 @@
 
 .widget-buttons-grid {
     font-size: large;
-	color: @noti-border-color;
-    padding: 2px;
-    margin: 5px;
-    border-radius: 10px;
-    background: @noti-bg-alt;
+    padding: 4px;
+    margin: 4px 12px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.05);
 }
 
 .widget-buttons-grid>flowbox>flowboxchild>button {
     margin: 1px;
-    background: @noti-bg;
-    border-radius: 10px;
-    color: @text-color
+    padding: 5px 0;
+    min-width: 56px;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    text-shadow: none;
+    border-radius: 12px;
+    color: @text-color;
 }
 
 /* individual buttons */
 .widget-buttons-grid>flowbox>flowboxchild>button:hover {
-    background: @text-color;
-    color: @noti-bg-hover
+    background: alpha(@color13, 0.45);
+    color: #ffffff;
 }
 
 .widget-menubar>box>.menu-button-bar>button {
@@ -300,12 +374,12 @@
 }
 
 .widget-volume {
-    background: @noti-bg-alt;
-    padding: 2px;
-    margin: 10px 10px 5px 10px;
-    border-radius: 10px;
-    font-size: x-large;
-    color: @text-color
+    background: rgba(255, 255, 255, 0.05);
+    padding: 4px 12px;
+    margin: 4px 12px;
+    border-radius: 16px;
+    font-size: large;
+    color: @text-color;
 }
 
 .widget-volume>box>button {
@@ -322,10 +396,46 @@
 }
 
 .widget-backlight {
-    background: @noti-bg-alt;
-    padding: 5px;
-    margin: 10px 10px 5px 10px;
-    border-radius: 10px;
-    font-size: x-large;
-    color: @text-color
+    background: rgba(255, 255, 255, 0.05);
+    padding: 4px 12px;
+    margin: 4px 12px;
+    border-radius: 16px;
+    font-size: large;
+    color: @text-color;
+}
+
+.control-center scale trough {
+    background: rgba(255, 255, 255, 0.14);
+    border: none;
+    border-radius: 6px;
+    min-height: 6px;
+}
+
+.control-center scale highlight {
+    background: linear-gradient(to right, @color13, @color14);
+    border: none;
+    border-radius: 6px;
+    min-height: 6px;
+}
+
+.control-center scale slider {
+    background: #ffffff;
+    border: none;
+    box-shadow: none;
+    border-radius: 100%;
+    min-width: 14px;
+    min-height: 14px;
+}
+
+.control-center scale {
+    margin-left: 10px;
+    padding: 8px 4px;
+}
+
+.widget-buttons-grid label {
+    font-size: 1.35rem;
+}
+
+.widget-volume label, .widget-backlight label {
+    font-size: 1.2rem;
 }

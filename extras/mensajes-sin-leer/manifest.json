@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "Mensajes sin leer en la barra",
+  "description": "Pone en el título cuántos mensajes hay sin leer en Gmail y WhatsApp. No lee los mensajes ni envía nada.",
+  "version": "1.0",
+  "minimum_chrome_version": "111",
+  "content_scripts": [
+    {
+      "matches": [
+        "https://mail.google.com/mail/*",
+        "https://web.whatsapp.com/*"
+      ],
+      "js": [
+        "sin-leer.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    }
+  ]
+}

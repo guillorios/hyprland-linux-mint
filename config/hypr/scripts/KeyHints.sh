@@ -30,6 +30,7 @@ GDK_BACKEND=$BACKEND yad \
 " SHIFT H J K L" "Swap windows" "left, down, up, right" \
 " CTRL arrows" "Move window" "floating: 50 px; tiled: changes position" \
 " SHIFT arrows" "Resize window" "50 px steps" \
+" C" "Desktop settings" "colors, windows and sound" \
 " N" "Night light" "toggle on / off" \
 " ALT C" "Calculator" "rofi" \
 " 1 to 5" "Workspaces 1 to 5" " SHIFT number: move window there" \
@@ -59,7 +60,7 @@ GDK_BACKEND=$BACKEND yad \
 " Shift Q " "kills an active window" "(kill)" \
 " ALT mouse scroll up/down   " "Desktop Zoom" "Desktop Magnifier" \
 " Alt V" "Clipboard Manager" "(cliphist)" \
-" W" "Choose wallpaper" "(Wallpaper Menu)" \
+" W" "Wallpaper carousel" "arrows or wheel; type to search" \
 " Shift W" "Choose wallpaper effects" "(imagemagick + swww)" \
 "CTRL ALT W" "Random wallpaper" "(via swww)" \
 " CTRL ALT B" "Hide/UnHide Waybar" "waybar" \

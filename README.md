@@ -18,6 +18,7 @@ Cinnamon no se toca: eliges uno u otro al iniciar sesión.
 - [Instalación](#instalación)
 - [Atajos de teclado](#atajos-de-teclado)
 - [Fondos de pantalla](#fondos-de-pantalla)
+- [El panel de configuración, a fondo](#el-panel-de-configuración-a-fondo)
 - [El texto del gatico, a fondo](#el-texto-del-gatico-a-fondo)
 - [Las ventanitas, a fondo](#las-ventanitas-a-fondo)
 - [Conectar el calendario de Google](#conectar-el-calendario-de-google)
@@ -34,10 +35,32 @@ Cinnamon no se toca: eliges uno u otro al iniciar sesión.
 | ![Terminal, archivos y btop](capturas/ventanas.webp) | ![Bloqueo con reloj analógico](capturas/bloqueo.webp) |
 | **Clima** | **Calendario, citas y tareas** |
 | ![Panel del clima](capturas/clima.webp) | ![Panel del calendario](capturas/calendario.webp) |
-| **Selector de fondos** | **Vista general de escritorios** |
-| ![Selector de fondos](capturas/fondos.webp) | ![Vista general](capturas/vista-general.webp) |
+| **Carrusel de fondos** | **Vista general de escritorios** |
+| ![Carrusel de fondos](capturas/fondos.webp) | ![Vista general](capturas/vista-general.webp) |
 | **Redes wifi** | **Dispositivos Bluetooth** |
 | ![Panel de redes wifi](capturas/wifi.webp) | ![Panel de dispositivos Bluetooth](capturas/dispositivos.webp) |
+
+### Panel de configuración
+
+Con **Super+C** se cambia casi todo sin editar archivos: colores, vidrio, animaciones, qué sale en la barra, brillo y sonido.
+
+![Panel de configuración, en la sección de colores](capturas/ajustes.webp)
+
+| Qué se ve en la barra | Sonido |
+|---|---|
+| ![Botones para mostrar u ocultar partes de la barra](capturas/ajustes-barra.webp) | ![Salidas, micrófono y programas](capturas/ajustes-sonido.webp) |
+| **Vidrio y ventanas** | **Ecualizador** |
+| ![Desenfoque, opacidad, esquinas y espacios](capturas/ajustes-ventanas.webp) | ![Ecualizador de diez bandas](capturas/ecualizador.webp) |
+
+[Qué hace cada sección](#el-panel-de-configuración-a-fondo)
+
+### Notificaciones
+
+Tarjetas de vidrio que toman el color del fondo. **Super+Shift+N** abre el centro de notificaciones.
+
+| Al llegar | Centro de notificaciones |
+|---|---|
+| ![Cuatro notificaciones](capturas/notificaciones.webp) | ![Centro de notificaciones](capturas/notificaciones-panel.webp) |
 
 ### La música, en el centro de la barra
 
@@ -106,6 +129,9 @@ WhatsApp, Discord, Gmail y Spotify son maquetas; en tu equipo se abren las aplic
 
 - **Configuración en Lua** (`hyprland.lua`), el formato que lee Hyprland 0.57.
 - **Buscador con categorías** (Super+D), con las mismas del menú de Cinnamon.
+- **Panel de configuración** (Super+C) con nueve secciones, entre ellas un **ecualizador** para todo lo que suena.
+- **Carrusel de fondos** (Super+W), con buscador.
+- **Notificaciones de vidrio** que cambian con el fondo.
 - **Iconos en el escritorio y barra lateral** que aparece al llevar el ratón al borde izquierdo.
 - **Paneles desde la barra**: wifi, Bluetooth, volumen por aplicación, música, clima y calendario.
 - **Música en el centro de la barra**, con visualizadores, y medidores y clima plegables.
@@ -206,6 +232,7 @@ Después puedes pedirle cambios con tus palabras: otros colores, otros iconos en
 | `Super` + `A` | Vista general de escritorios |
 | `Super` + `Alt` + `H` | Ayuda rápida |
 | `Super` + `Alt` + `K` | Buscar atajos |
+| `Super` + `C` | Panel de configuración |
 | `Super` + `Shift` + `E` | Menú de ajustes |
 | `Ctrl` + `Alt` + `L` | Bloquear la pantalla |
 | `Ctrl` + `Alt` + `P` | Apagar, reiniciar o suspender |
@@ -244,7 +271,7 @@ Después puedes pedirle cambios con tus palabras: otros colores, otros iconos en
 
 | Atajo | Acción |
 |---|---|
-| `Super` + `W` | Elegir fondo de pantalla |
+| `Super` + `W` | Carrusel de fondos |
 | `Super` + `Shift` + `W` | Efectos para el fondo |
 | `Ctrl` + `Alt` + `W` | Fondo al azar |
 | `Super` + `N` | Luz nocturna |
@@ -276,6 +303,9 @@ Después puedes pedirle cambios con tus palabras: otros colores, otros iconos en
 Pon tus imágenes en `~/Wallpapers` (las subcarpetas también cuentan) y elige con **Super+W**. La barra, los bordes y la
 terminal toman los colores del fondo. Si la carpeta está vacía, se usa el fondo de Linux Mint.
 
+En el carrusel, pasa con las flechas o la rueda, escribe para buscar, pulsa `Intro` para poner el fondo y `Esc` para salir.
+Con varias pantallas, cambia la activa.
+
 Este repositorio no incluye fondos, porque cada uno tiene su autor. Algunos sitios donde encontrarlos:
 
 | Sitio | Qué tiene |
@@ -294,6 +324,27 @@ Por ejemplo, para bajar la colección original:
 ```bash
 git clone --depth 1 https://github.com/JaKooLit/Wallpaper-Bank.git ~/Wallpapers/Wallpaper-Bank
 ```
+
+## El panel de configuración, a fondo
+
+Se abre con **Super+C**. Los cambios se ven al momento y se conservan al reiniciar.
+
+| Sección | Qué cambia |
+|---|---|
+| Colores | Automáticos según el fondo, más o menos intensos, o uno de los temas fijos. También los efectos del fondo |
+| Vidrio y ventanas | Desenfoque, opacidad, esquinas, espacios, bordes y cómo se acomodan |
+| Animaciones | Cómo entran, salen y se mueven las ventanas |
+| Barra | Qué iconos se ven arriba y abajo |
+| Escritorio | El reloj, los medidores y el gatico suelto |
+| Pantalla | Brillo del portátil y luz nocturna. Con `nwg-displays` instalado, también la posición de los monitores |
+| Sonido | Salida, micrófono y volumen de cada programa |
+| Ecualizador | Diez bandas y ocho estilos, de *Graves* a *Noche* |
+| Herramientas | Modo juego, atajos, portapapeles, calculadora y más |
+
+- **Vidrio y ventanas** se guarda en `~/.config/hypr/ajustes.lua`. Para volver al principio, usa el botón *Dejar como estaba*.
+  Si `personal.lua` cambia lo mismo, manda `personal.lua`.
+- **El ecualizador** viene apagado. Funciona con PipeWire, el sonido que ya trae Mint 22, y no instala nada. Encendido gasta unos
+  30 MB de memoria; apagado, nada. Baja un poco el volumen general para que los realces no distorsionen.
 
 ## El texto del gatico, a fondo
 
@@ -341,9 +392,21 @@ Para quitarlos, usa `quitar` en lugar de `instalar`.
 - **WhatsApp y Gmail** son páginas web. Necesitan Edge, Chrome, Brave, Chromium o Vivaldi; con Firefox se abren como una
   pestaña normal. Si las instalas como aplicación desde el menú del navegador, se usa esa.
 - **Discord y Spotify** deben estar instalados, con su paquete o por Flatpak.
-- El número sale del título de la ventana, así que solo aparece con la aplicación abierta. El de Gmail se actualiza en la
-  bandeja de entrada.
+- El número sale del título de la ventana, así que solo aparece con la aplicación abierta. Discord enseña un número si te
+  nombran o te escriben, y un punto si solo hay algo nuevo.
 - Para cambiar tamaños o aplicaciones, edita `APPS` en `~/.config/hypr/UserScripts/Ventanita.py`.
+
+### Números de WhatsApp y Gmail
+
+Como aplicaciones instaladas, WhatsApp y Gmail no siempre ponen el número en el título. Este repositorio trae una extensión
+pequeña que lo añade:
+
+1. Abre `edge://extensions` (o `chrome://extensions`) y activa el **modo de desarrollador**.
+2. Pulsa **Cargar desempaquetada** y elige la carpeta `extras/mensajes-sin-leer` de este repositorio. No la borres después.
+3. Cierra del todo WhatsApp y Gmail y vuelve a abrirlos.
+
+Solo actúa en esas dos páginas. Mira los globitos de sin leer, no los mensajes; no guarda nada ni se conecta a ningún sitio.
+En WhatsApp cuenta los chats con mensajes nuevos que estén a la vista en la lista. Si alguna de las dos páginas cambia por dentro, puede dejar de contar.
 
 ## Conectar el calendario de Google
 
@@ -362,6 +425,7 @@ instala los que quieras.
 | Programa | Para qué | Dónde |
 |---|---|---|
 | Flameshot | Capturas con flechas, texto y recortes | [flameshot.org](https://flameshot.org) · [Flathub](https://flathub.org/apps/org.flameshot.Flameshot) |
+| nwg-displays | Colocar los monitores con el ratón; el panel lo abre si está instalado | [github.com/nwg-piotr/nwg-displays](https://github.com/nwg-piotr/nwg-displays) |
 | Deskflow | Un solo teclado y ratón para varios equipos | [github.com/deskflow/deskflow](https://github.com/deskflow/deskflow) |
 | Discord | Chat y voz | [discord.com/download](https://discord.com/download) |
 | Spotify | Música; aparece en el centro de la barra y en su ventanita | [spotify.com/download/linux](https://www.spotify.com/download/linux/) |
@@ -377,6 +441,7 @@ hyprctl reload
 
 | Quiero cambiar… | Dónde |
 |---|---|
+| Colores, ventanas, barra y sonido | El panel: **Super+C** |
 | Teclado, pantallas, atajos, inicio | `~/.config/hypr/personal.lua` |
 | Ciudad del clima | `~/.config/hypr/UserScripts/Clima.py ciudad "Quito, Ecuador"` |
 | Qué muestra la barra | `~/.config/waybar/configs/[TOP & BOT] SummitSplit` |
@@ -467,9 +532,11 @@ salida de `hyprctl version`.
   [runcat-text](https://github.com/bzglve/runcat-text). Cuando sale a pasear usa los dibujos del *oneko* clásico.
 - Las barritas de música son bloques de [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), recortados, con su
   licencia [OFL](docs/fuentes/OFL.txt). En `docs/fuentes` está cómo se hicieron las dos letras.
+- La idea del panel de configuración y de las tarjetas de vidrio se inspira en [Vitrum](https://github.com/kalugz/Vitrum), de
+  [kalugz](https://github.com/kalugz). Es una inspiración: el código de aquí es propio.
 - El clima viene de [Open-Meteo](https://open-meteo.com).
 - Hecho por [guillorios](https://github.com/guillorios) con ayuda de **[Claude](https://claude.com/claude-code)**, de Anthropic:
-  los paneles, el gatico y sus avisos, la música en la barra, las ventanitas, la agenda, el instalador y esta guía salieron de conversaciones con Claude Code.
+  los paneles, el carrusel, el ecualizador, el gatico y sus avisos, la música en la barra, las ventanitas, la agenda, el instalador y esta guía salieron de conversaciones con Claude Code.
 - El fondo de neón de las capturas es `Anime-Room.png`, de
   [wallpaper-archive](https://github.com/santoshxshrestha/wallpaper-archive). No conozco a su autor ni su licencia, y no se
   incluye aquí: si es tuyo, abre un *issue* y pongo tu nombre o lo retiro. Los demás del selector vienen con Linux Mint y Ubuntu.

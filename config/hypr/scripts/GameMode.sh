@@ -1,32 +1,25 @@
 #!/usr/bin/env bash
-# /* ---- 💫 https://github.com/JaKooLit 💫 ---- */  ##
-# Game Mode. Turning off all animations
-
+# Basado en el GameMode.sh de JaKooLit (https://github.com/JaKooLit)
+# Modo juego: quita animaciones, desenfoque, espacios y fondo. Otra vez lo devuelve todo.
+# GameMode.sh [estado]    (estado: dice si o no)
 notif="$HOME/.config/swaync/images/ja.png"
-SCRIPTSDIR="$HOME/.config/hypr/scripts"
+marca="${XDG_RUNTIME_DIR:-/tmp}/modo-juego"
+if [ "$1" = estado ]; then [ -e "$marca" ] && echo si || echo no; exit; fi
 
-
-HYPRGAMEMODE=$(hyprctl -j getoption animations:enabled | jq -r 'if (.bool // .int) == true or .int == 1 then 1 else 0 end')
-if [ "$HYPRGAMEMODE" = 1 ] ; then
+if [ ! -e "$marca" ]; then
+    touch "$marca"
     hyprctl eval 'hl.config({
         animations = { enabled = false },
         decoration = { shadow = { enabled = false }, blur = { enabled = false }, rounding = 0 },
         general = { gaps_in = 0, gaps_out = 0, border_size = 1 },
     })'
-	
-	hyprctl eval 'hl.window_rule({ match = { class = ".*" }, opacity = "1 override 1 override 1 override" })'
-    swww kill 
+    hyprctl eval 'hl.window_rule({ match = { class = ".*" }, opacity = "1 override 1 override 1 override" })'
+    swww kill
     notify-send -e -u low -i "$notif" " Gamemode:" " enabled"
-    sleep 0.1
-    exit
 else
-	swww-daemon --format xrgb && swww img "$HOME/.config/rofi/.current_wallpaper" &
-	sleep 0.1
-	${SCRIPTSDIR}/WallustSwww.sh
-	sleep 0.5
-  hyprctl reload
-	${SCRIPTSDIR}/Refresh.sh	 
-    notify-send -e -u normal -i "$notif" " Gamemode:" " disabled"
-    exit
+    rm -f "$marca"
+    hyprctl reload
+    setsid -f swww-daemon --format xrgb >/dev/null 2>&1
+    "$HOME/.config/hypr/UserScripts/Fondo.sh" restaurar      # cada pantalla con el suyo
+    notify-send -e -u low -i "$notif" " Gamemode:" " disabled"
 fi
-hyprctl reload

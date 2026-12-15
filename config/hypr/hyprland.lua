@@ -93,6 +93,7 @@ local startup = {
     "wl-paste --type image --watch cliphist store",
     "hypridle",
     scripts .. "/Hyprsunset.sh init",
+    userScripts .. "/Ecualizador.py iniciar",   -- solo si quedo encendido en el panel
     "blueman-applet",
     "ags",
     "ags -b widgets -c " .. os.getenv("HOME") .. "/.config/ags-widgets/config.js",
@@ -167,6 +168,7 @@ hl.config({
 })
 
 ---------------- ANIMACIONES ----------------
+local function tope(v) return math.max(-1, math.min(2, tonumber(v) or 0)) end   -- Hyprland no admite curvas mas alla
 for _, line in ipairs(readLines(hypr .. "/UserConfigs/UserAnimations.conf")) do
     local key, value = line:match("^(%w+)%s*=%s*(.+)$")
     local p = {}
@@ -174,7 +176,7 @@ for _, line in ipairs(readLines(hypr .. "/UserConfigs/UserAnimations.conf")) do
     if key == "enabled" then
         hl.config({ animations = { enabled = value == "yes" or value == "true" or value == "1" or value == "on" } })
     elseif key == "bezier" and #p >= 5 then
-        hl.curve(p[1], { type = "bezier", points = { { tonumber(p[2]), tonumber(p[3]) }, { tonumber(p[4]), tonumber(p[5]) } } })
+        hl.curve(p[1], { type = "bezier", points = { { tope(p[2]), tope(p[3]) }, { tope(p[4]), tope(p[5]) } } })
     elseif key == "animation" and #p >= 2 then
         local on = p[2] == "1" or p[2] == "yes" or p[2] == "true" or p[2] == "on"
         hl.animation({
@@ -183,6 +185,9 @@ for _, line in ipairs(readLines(hypr .. "/UserConfigs/UserAnimations.conf")) do
         })
     end
 end
+
+-- Cambios hechos en el panel de configuracion (UserScripts/Ajustes.py)
+if #readLines(hypr .. "/ajustes.lua") > 0 then pcall(dofile, hypr .. "/ajustes.lua") end
 
 ---------------- GESTOS ----------------
 local function zoom(mult)
@@ -245,7 +250,8 @@ bind(MC .. "B", "waybar styles menu", scripts .. "/WaybarStyles.sh")
 bind(MA .. "B", "waybar layout menu", scripts .. "/WaybarLayout.sh")
 bind(M .. "N", "toggle night light", scripts .. "/Hyprsunset.sh toggle")
 bind(MS .. "M", "online music", userScripts .. "/RofiBeats.sh")
-bind(M .. "W", "select wallpaper", userScripts .. "/WallpaperSelect.sh")
+bind(M .. "C", "desktop settings (colors, windows, sound)", userScripts .. "/Ajustes.py")
+bind(M .. "W", "wallpaper carousel", userScripts .. "/Fondos.py")
 bind(MS .. "W", "wallpaper effects", userScripts .. "/WallpaperEffects.sh")
 bind(CA .. "W", "random wallpaper", userScripts .. "/WallpaperRandom.sh")
 bind(MC .. "O", "toggle active window opacity", d.window.set_prop({ prop = "opaque", value = "toggle" }))
@@ -456,6 +462,10 @@ rule({ class = "^(Brave-browser(-beta|-dev|-unstable)?)$" }, { tag = "+browser" 
 rule({ class = "^([Tt]horium-browser|[Cc]achy-browser)$" }, { tag = "+browser" })
 rule({ class = "^(zen-alpha|zen)$" }, { tag = "+browser" })
 rule({ class = "^(swaync-control-center|swaync-notification-window|swaync-client|class)$" }, { tag = "+notif" })
+-- Vidrio de las notificaciones: desenfoca lo que hay detras de las tarjetas, no su sombra
+hl.layer_rule({ match = { namespace = "^swaync-.*" }, blur = true, ignore_alpha = 0.55 })
+hl.layer_rule({ match = { namespace = "^fondos$" }, blur = true, ignore_alpha = 0.5 })   -- carrusel de fondos
+hl.layer_rule({ match = { namespace = "^ajustes$" }, blur = true, ignore_alpha = 0.5 })  -- panel de configuracion
 rule({ title = "^(KooL Quick Cheat Sheet)$" }, { tag = "+KooL_Cheat" })
 rule({ title = "^(KooL Hyprland Settings)$" }, { tag = "+KooL_Settings" })
 rule({ class = "^(nwg-displays|nwg-look)$" }, { tag = "+KooL-Settings" })

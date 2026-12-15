@@ -67,7 +67,7 @@ APPS = {
                  "orden": lambda: web(WHATSAPP, "https://web.whatsapp.com/"), "icono": "󰖣", "sin_leer": r"\((\d+)\)"},
     "discord": {"nombre": "Discord", "clase": r"discord", "tam": (1060, 680),
                 "orden": lambda: [programa("discord", "com.discordapp.Discord")],
-                "icono": "\uf1ff", "sin_leer": r"^\((\d+)\)"},
+                "icono": "\uf1ff", "sin_leer": r"^(?:\((\d+)\)|•)"},
     "gmail": {"nombre": "Gmail", "clase": clase_web(GMAIL, "mail.google.com"), "tam": (1100, 700),
               "orden": lambda: web(GMAIL, "https://mail.google.com/mail/u/0/"),
               "icono": "<span alpha='1'>󰊫</span>",      # hueco: el logo lo pone el estilo de waybar
@@ -169,14 +169,17 @@ def escribir_avisos(carpeta, ventanas, guardados):
         v = buscar(app, ventanas)
         n = ""
         if v:
-            m = re.search(a["sin_leer"], v["title"])
-            if m:
-                n = m[1]
+            # la extension "mensajes-sin-leer" lo deja al final del titulo, este donde este la pagina
+            m = re.search(r" · (\d+) sin leer\b", v["title"]) or re.search(a["sin_leer"], v["title"])
+            if m and m[1] == "0":
+                n = ""
+            elif m:
+                n = m[1] or "•"          # Discord: numero si te nombran, punto si solo hay algo nuevo
             elif app == "gmail" and not re.search(r"Recibidos|Inbox", v["title"]):
                 # Gmail solo lo dice en la bandeja: al leer un correo queda el ultimo numero
                 n = guardados.get(app, {}).get("n") or leer_numero(f"{carpeta}/app-{app}")
         texto = a["icono"] + (f"<span color='#ff6b81' size='80%'>{'  ' if app == 'discord' else ' '}{n}</span>" if n else "")
-        ayuda = f"{a['nombre']}" + (f": {n} sin leer" if n else "" if v else " (cerrado)")
+        ayuda = f"{a['nombre']}" + (": hay algo nuevo" if n == "•" else f": {n} sin leer" if n else "" if v else " (cerrado)")
         datos = {"text": texto, "class": ["abierta"] if v else ["cerrada"], "tooltip": ayuda, "n": n}
         if guardados.get(app, {}).get("datos") != datos:
             guardados[app] = {"datos": datos, "n": n}
