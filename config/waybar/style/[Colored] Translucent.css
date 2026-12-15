@@ -366,14 +366,14 @@ label:focus {
 #custom-oneko {
     font-family: "Gato CPU", "JetBrainsMono Nerd Font";
     font-weight: normal;
-    font-size: 21px;
+    font-size: 27px;
     color: #ffffff;
-    min-width: 22px;
-    padding: 0 6px;
-    margin: 9px 2px;
+    min-width: 28px;
+    padding: 0 7px;
+    margin: 3px 2px;
     background-color: rgba(255,122,147,.22);
     border: 1px solid @accent1;
-    border-radius: 11px;
+    border-radius: 14px;
 }
 #custom-oneko.dormido { color: rgba(255,255,255,.75); }
 #custom-oneko.fuerte { color: #ff5555; }
@@ -425,3 +425,7 @@ label:focus {
 #custom-texto.suave { color: #dcd6f5; }
 @keyframes texto-aviso { to { opacity: 0.6; } }
 #custom-texto.aviso { animation: texto-aviso 1.2s ease-in-out 6 alternate; }
+
+/* Barra de abajo un poco mas delgada */
+#taskbar, #workspaces.pacman, #tray { padding-top: 2px; padding-bottom: 2px; }
+#taskbar button, #workspaces.pacman button { padding-top: 3px; padding-bottom: 3px; }
