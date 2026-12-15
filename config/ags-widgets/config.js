@@ -1,4 +1,4 @@
-// Widgets del escritorio: reloj en la primera pantalla y anillos de sistema en la última.
+// Widgets del escritorio: reloj al centro y anillos de sistema arriba a la derecha, en la primera pantalla.
 // Iniciar: ags -b widgets -c ~/.config/ags-widgets/config.js    Cerrar: ags -b widgets -q
 import GLib from 'gi://GLib';
 import Gdk from 'gi://Gdk?version=3.0';
@@ -13,13 +13,13 @@ const css = () => {
 @define-color bg #${pal.background}; @define-color fg #${pal.foreground}; @define-color ac #${pal.color14};
 * { font-family: "JetBrainsMono Nerd Font"; color: @fg; }
 window { background: transparent; }
-.card { background: alpha(@bg, .78); border-radius: 18px; padding: 22px; }
-.txt { font-size: 15px; }
+.card { background: alpha(@bg, .78); border-radius: 14px; padding: 13px; }
+.txt { font-size: 12px; }
 .dig-h, .dig-f { text-shadow: 0 2px 8px alpha(black, .8); }
 .dig-h { font-size: 112px; font-weight: 200; }
 .dig-f { font-size: 22px; }
-.ring { min-width: 92px; min-height: 92px; font-size: 8px; color: @ac; background: alpha(@fg, .15); }
-.ring-v { font-size: 17px; font-weight: bold; }
+.ring { min-width: 68px; min-height: 68px; font-size: 6px; color: @ac; background: alpha(@fg, .15); }
+.ring-v { font-size: 14px; font-weight: bold; }
 `;
 };
 
@@ -31,9 +31,9 @@ const p2 = n => String(n).padStart(2, '0');
 const now = Variable(new Date(), { poll: [1000, () => new Date()] });
 // Ancho fijo: si la ventana tiene que crecer justo al crearse, se atasca y no aparece
 const digital = () => Widget.Box({ vertical: true, widthRequest: 400, children: [
-    Widget.Label({ class_name: 'dig-h', xalign: 1,
+    Widget.Label({ class_name: 'dig-h', xalign: 0.5,
         label: now.bind().as(d => `${p2(d.getHours())}:${p2(d.getMinutes())}`) }),
-    Widget.Label({ class_name: 'dig-f', xalign: 1,
+    Widget.Label({ class_name: 'dig-f', xalign: 0.5,
         label: now.bind().as(d => `${DIAS[d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()]}`) }),
 ]});
 
@@ -58,8 +58,8 @@ function readStats() {
 }
 const stats = Variable(readStats(), { poll: [2000, readStats] });
 const ITEMS = [['cpu', 'CPU'], ['ram', 'RAM'], ['disco', 'Disco'], ...(BATERIA ? [['bat', 'Batería']] : [])];
-const anillos = () => Widget.Box({ class_name: 'card', spacing: 18, children: ITEMS.map(([k, n]) =>
-    Widget.Box({ vertical: true, spacing: 8, children: [
+const anillos = () => Widget.Box({ class_name: 'card', vertical: true, spacing: 11, children: ITEMS.map(([k, n]) =>
+    Widget.Box({ vertical: true, spacing: 4, children: [
         Widget.CircularProgress({ class_name: 'ring', rounded: true, start_at: 0.75,
             value: stats.bind().as(s => s[k]),
             child: Widget.Label({ class_name: 'ring-v',
@@ -67,15 +67,15 @@ const anillos = () => Widget.Box({ class_name: 'card', spacing: 18, children: IT
         Widget.Label({ class_name: 'txt', label: n }),
     ]})) });
 
-// ---- Ventanas: una por pantalla, solo si está conectada ----
+// ---- Ventanas: (nombre, pantalla, contenido, posición). La pantalla 0 es la primera ----
 const disp = Gdk.Display.get_default();
 const ventana = (name, monitor, child, pos) => {
     return disp.get_monitor(monitor) === null ? [] : [Widget.Window({ name, monitor, layer: 'bottom', exclusivity: 'normal',
         keymode: 'none', click_through: true, child: child(), ...pos })];
 };
 const ventanas = () => [
-    ...ventana('reloj', 0, digital, { anchor: ['top', 'right'], margins: [30, 50] }),
-    ...ventana('anillos', disp.get_n_monitors() - 1, anillos, {}), // sin anchor = centrado
+    ...ventana('reloj', 0, digital, {}), // sin anchor = centrado
+    ...ventana('anillos', 0, anillos, { anchor: ['top', 'right'], margins: [14, 14] }),
 ];
 
 // Los estilos van antes que las ventanas, para que nazcan con su tamaño final
