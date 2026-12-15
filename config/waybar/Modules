@@ -83,30 +83,19 @@
 	"on-click-right": "blueman-manager",
 },
 
+// Al pasar el raton se despliega la fecha (group/hora, en UserModules); clic: horas del mundo
 "clock": {
 	"interval": 60,
-    "format": " {:%I:%M %p}", // AM PM format
-    //"format": " {:%H:%M:%S}",// 24H
-	"format-alt": " {:L%H:%M   %Y, %d %B, %A}",
-	"tooltip-format": "<tt>{calendar}</tt>",
-	"calendar": {
-		"mode": "month",
-		"mode-mon-col": 3,
-		"iso8601": true,
-		"on-scroll": 1,
-		"format": {
-			"months": "<span color='#ffead3'><b>{}</b></span>",
-			"days": "<span color='#ecc6d9'><b>{}</b></span>",
-			"weekdays": "<span color='#ffcc66'><b>{}</b></span>",
-			"today": "<span color='#ff6699'><b><u>{}</u></b></span>"
-		}
-	},
-	// Rueda: cambia de mes. Clic derecho: mes o anio completo
-	"actions": {
-		"on-click-right": "mode",
-		"on-scroll-down": "shift_up",
-		"on-scroll-up": "shift_down"
-	}
+	"format": " {:%I:%M %p}", // AM PM format
+	"on-click": "$HOME/.config/hypr/UserScripts/Horas.py",
+	"tooltip": false,
+},
+
+"clock#fecha": {
+	"interval": 60,
+	"format": "{:L%A, %d de %B de %Y}",
+	"on-click": "$HOME/.config/hypr/UserScripts/Horas.py",
+	"tooltip": false,
 },
 
 "clock#2": {

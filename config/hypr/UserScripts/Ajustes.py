@@ -37,7 +37,7 @@ EFECTOS_DIR = HYPR / "wallpaper_effects/efectos"
 EFECTOS = [("original", "󰋩  Original"), ("gris", "󰌁  Blanco y negro"), ("vivo", "󰃠  Más vivo"), ("oscuro", "󰖔  Oscuro"),
            ("suave", "󰂵  Desenfocado"), ("sepia", "󰄀  Sepia"), ("vineta", "󰝥  Viñeta"), ("neon", "󱐋  Noche neón")]
 MODULOS = [("Barra de arriba", [
-    ("group/medidores", "󰓅", "Medidores"), ("clock", "󰥔", "Hora"), ("custom/calendario", "󰃰", "Agenda"), ("custom/hint", "󰌵", "Bombillo"),
+    ("group/medidores", "󰓅", "Medidores"), ("group/hora", "󰥔", "Hora"), ("custom/calendario", "󰃰", "Agenda"), ("custom/hint", "󰌵", "Bombillo"), ("custom/ajustes", "󰒓", "Configuración"),
     ("custom/onda_izq custom/nota group/musica custom/onda_der", "󰝚", "Música"), ("group/clima", "󰖕", "Clima"), ("battery", "󰁹", "Batería"),
     ("backlight", "󰃠", "Brillo"), ("bluetooth", "󰂯", "Bluetooth"), ("network", "󰖩", "Wifi"), ("custom/impresoras", "󰐪", "Impresoras"),
     ("custom/cycle_wall", "󰸉", "Fondos"), ("custom/lock", "󰌾", "Bloquear"), ("custom/captura", "󰹑", "Capturas"), ("idle_inhibitor", "󰈈", "No dormir")]),

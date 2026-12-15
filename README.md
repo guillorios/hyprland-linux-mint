@@ -42,7 +42,7 @@ Cinnamon no se toca: eliges uno u otro al iniciar sesión.
 
 ### Panel de configuración
 
-Con **Super+C** se cambia casi todo sin editar archivos: colores, vidrio, animaciones, qué sale en la barra, brillo y sonido.
+Con **Super+C**, o con el engranaje de la barra, se cambia casi todo sin editar archivos: colores, vidrio, animaciones, qué sale en la barra, brillo y sonido.
 
 ![Panel de configuración, en la sección de colores](capturas/ajustes.webp)
 
@@ -115,6 +115,13 @@ Con un clic te lleva a lo que avisa. Sin avisos, o con clic derecho, abre el tem
 
 [Cómo usarlo y ajustarlo](#el-texto-del-gatico-a-fondo)
 
+### La hora en otros países
+
+Un clic en la hora abre las horas del mundo. La franja de cada ciudad es su día completo, con el amanecer y el atardecer de hoy,
+y la bolita marca qué hora es allá. Al pasar el ratón por la hora se despliega la fecha.
+
+![Horas de siete ciudades, con su franja de día y noche](capturas/horas.webp)
+
 ### Lo que se despliega
 
 Para que la barra quede limpia, los medidores salen al pasar el ratón por la temperatura, y el detalle del clima, al pasarlo
@@ -134,6 +141,7 @@ WhatsApp, Discord, Gmail y Spotify son maquetas; en tu equipo se abren las aplic
 - **Notificaciones de vidrio** que cambian con el fondo.
 - **Iconos en el escritorio y barra lateral** que aparece al llevar el ratón al borde izquierdo.
 - **Paneles desde la barra**: wifi, Bluetooth, volumen por aplicación, música, clima y calendario.
+- **Horas del mundo** con un clic en la hora.
 - **Música en el centro de la barra**, con visualizadores, y medidores y clima plegables.
 - **WhatsApp, Discord, Gmail y Spotify en ventanitas**, con los mensajes sin leer en la barra.
 - **Citas y tareas en el calendario de la barra**, con Google si conectas tu cuenta.
@@ -443,6 +451,7 @@ hyprctl reload
 |---|---|
 | Colores, ventanas, barra y sonido | El panel: **Super+C** |
 | Teclado, pantallas, atajos, inicio | `~/.config/hypr/personal.lua` |
+| Ciudades de las horas del mundo | `CIUDADES`, en `~/.config/hypr/UserScripts/Horas.py` |
 | Ciudad del clima | `~/.config/hypr/UserScripts/Clima.py ciudad "Quito, Ecuador"` |
 | Qué muestra la barra | `~/.config/waybar/configs/[TOP & BOT] SummitSplit` |
 | Aspecto de la barra | `~/.config/waybar/style/[Colored] Translucent.css` |

@@ -26,9 +26,10 @@
 	"power-profiles-daemon",
 	"group/medidores",
 	"idle_inhibitor",
-	"clock",
+	"group/hora",
 	"custom/calendario",
 	"custom/hint",
+	"custom/ajustes",
 	],
   
 "modules-center": [

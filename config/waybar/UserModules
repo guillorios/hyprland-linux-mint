@@ -203,6 +203,20 @@
 	"tooltip": false,
 },
 
+// La hora; al pasar el raton sale la fecha hacia la derecha
+"group/hora": {
+	"orientation": "inherit",
+	"drawer": {
+		"transition-duration": 500,
+		"children-class": "detalle",
+		"transition-left-to-right": true,
+	},
+	"modules": [
+		"clock",
+		"clock#fecha",
+	],
+},
+
 "group/clima": {
 	"orientation": "inherit",
 	"drawer": {

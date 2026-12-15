@@ -131,6 +131,7 @@ tooltip {
 #custom-light_dark,
 #custom-lock,
 #custom-hint,
+#custom-ajustes,
 #custom-hypridle,
 #custom-menu,
 #custom-playerctl,
@@ -449,6 +450,8 @@ label:focus {
 #custom-app_gmail:hover { background-color: rgba(255,255,255,.15); border-radius: 9px; }
 #custom-app_discord:hover { color: #8c9eff; }
 #custom-hint { color: #ffe135; padding: 4px 8px; }
+#custom-ajustes { color: #ff9ecb; padding: 4px 8px; }
+#clock.fecha { color: #ffc95c; padding: 4px 8px 4px 2px; }
 /* Separa los medidores del ojo, el reloj y lo demas */
 #idle_inhibitor { margin-left: 8px; }
 /* Medidores plegables: mismo tamaño de letra que fuera del grupo (el 97% de * se acumula) */

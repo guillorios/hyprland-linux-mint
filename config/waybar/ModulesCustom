@@ -49,6 +49,13 @@
 	"tooltip-format": "Left Click: Wallpaper Menu\nMiddle Click: Random wallpaper\nRight Click: Waybar Styles Menu",
 },
 
+"custom/ajustes": {
+	"format": "󰒓",
+	"on-click": "$HOME/.config/hypr/UserScripts/Ajustes.py",
+	"tooltip": true,
+	"tooltip-format": "Configuración del escritorio (Super+C)",
+},
+
 "custom/hint": {
 	"format": "󰌵",
 	"on-click": "$HOME/.config/hypr/scripts/KeyHints.sh",
