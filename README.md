@@ -1,0 +1,298 @@
+# Hyprland en Linux Mint
+
+Un escritorio [Hyprland](https://hypr.land) completo para **Linux Mint 22.x**, en español y con instalador.
+Cinnamon no se toca: eliges uno u otro al iniciar sesión.
+
+![Escritorio con el buscador de aplicaciones](capturas/colores.webp)
+
+> [!IMPORTANT]
+> **Basado en el trabajo de [JaKooLit](https://github.com/JaKooLit).** Este repositorio parte de sus
+> [Hyprland-Dots](https://github.com/JaKooLit/Hyprland-Dots) y de sus guiones
+> [Ubuntu-Hyprland](https://github.com/JaKooLit/Ubuntu-Hyprland). Ese proyecto está archivado y lo continúa
+> [LinuxBeginnings](https://github.com/LinuxBeginnings/Hyprland-Dots). Si esto te sirve, pasa a darles una estrella.
+
+## Contenido
+
+- [Capturas](#capturas)
+- [Qué cambia respecto al original](#qué-cambia-respecto-al-original)
+- [Instalación](#instalación)
+- [Atajos de teclado](#atajos-de-teclado)
+- [Fondos de pantalla](#fondos-de-pantalla)
+- [Ajustes a tu gusto](#ajustes-a-tu-gusto)
+- [Problemas frecuentes](#problemas-frecuentes)
+- [Volver atrás](#volver-atrás)
+- [Créditos y licencia](#créditos-y-licencia)
+
+## Capturas
+
+| Ventanas en mosaico | Pantalla de bloqueo |
+|---|---|
+| ![Terminal, archivos y btop](capturas/ventanas.webp) | ![Bloqueo con reloj analógico](capturas/bloqueo.webp) |
+| **Clima** | **Calendario con festivos de Colombia** |
+| ![Panel del clima](capturas/clima.webp) | ![Panel del calendario](capturas/calendario.webp) |
+| **Selector de fondos** | **Vista general de escritorios** |
+| ![Selector de fondos](capturas/fondos.webp) | ![Vista general](capturas/vista-general.webp) |
+
+## Qué cambia respecto al original
+
+- **Configuración en Lua** (`hyprland.lua`), el formato que lee Hyprland 0.57.
+- **Buscador con categorías** (Super+D), con las mismas del menú de Cinnamon.
+- **Iconos en el escritorio y barra lateral** que aparece al llevar el ratón al borde izquierdo.
+- **Paneles desde la barra**: wifi, Bluetooth, volumen por aplicación, música, clima y calendario.
+- **Pantalla de bloqueo** con reloj analógico y avisos de mayúsculas e idioma del teclado.
+- **Avisos de actualizaciones de Linux Mint** en la barra.
+- **Escritorios de Pac-Man**, y un gatito (oneko) que persigue el ratón.
+- **Colores automáticos** según el fondo de pantalla (esto ya venía en el original, con wallust).
+
+Los paneles están en español. La lista de atajos y varios menús heredados siguen en inglés.
+
+## Instalación
+
+### Requisitos
+
+- Linux Mint 22, 22.1, 22.2 o 22.3 de 64 bits.
+- Unos 5 GB libres e internet. Se compilan algunos programas, así que tarda un buen rato.
+- Gráfica Intel, AMD o NVIDIA. Con NVIDIA, instala antes el controlador recomendado en *Gestor de controladores*.
+
+Antes de empezar conviene crear una instantánea con **Timeshift**, que ya viene en Mint.
+
+### Instalar
+
+```bash
+sudo apt install git
+git clone https://github.com/guillorios/hyprland-linux-mint.git
+cd hyprland-linux-mint
+./instalar.sh
+```
+
+Ejecútalo con tu usuario, **sin** `sudo`; pedirá la contraseña cuando la necesite. Después:
+
+1. Cierra la sesión.
+2. En la pantalla de entrada pulsa el icono de sesión, junto a tu nombre, y elige **Hyprland**.
+3. Pulsa **Super+Alt+H** para ver la ayuda.
+
+### Opciones
+
+| Orden | Qué hace |
+|---|---|
+| `./instalar.sh` | Programas y configuración |
+| `./instalar.sh --solo-config` | Solo la configuración (si ya tienes Hyprland 0.57 o posterior) |
+| `./instalar.sh --solo-programas` | Solo los programas |
+| `./instalar.sh --sin-ags` | Sin vista general (Super+A) ni widgets de reloj y sistema |
+| `./instalar.sh --ciudad "Lima, Perú"` | Deja elegida la ciudad del clima |
+
+### Qué hace el instalador
+
+1. Añade el PPA [`cppiber/hyprland`](https://launchpad.net/~cppiber/+archive/ubuntu/hyprland), que empaqueta
+   Hyprland para Ubuntu 24.04, la base de Mint 22. Es un repositorio de terceros, no oficial.
+2. Instala con `apt` Hyprland, Waybar, kitty, las notificaciones y demás herramientas.
+3. Compila lo que no está en los repositorios: [swww](https://github.com/LGFae/swww) 0.11.2,
+   [wallust](https://codeberg.org/explosion-mental/wallust) 3.4.0, [rofi](https://github.com/lbonn/rofi) 1.7.8 para Wayland,
+   [swappy](https://github.com/jtheoof/swappy) y [AGS](https://github.com/JaKooLit/ags_v1.9.0) 1.9.0.
+   Para ello instala Rust con rustup en `~/.cargo`.
+4. Descarga la letra [JetBrainsMono Nerd Font](https://github.com/ryanoasis/nerd-fonts).
+5. Guarda tu configuración anterior en `~/hyprland-copia-FECHA` y copia la nueva.
+
+## Atajos de teclado
+
+**Super** es la tecla de Windows. Con **Super+Alt+K** buscas entre todos los atajos activos.
+
+### Lo esencial
+
+| Atajo | Acción |
+|---|---|
+| `Super` + `D` | Buscador de aplicaciones |
+| `Super` + `Enter` | Terminal |
+| `Super` + `Shift` + `Enter` | Terminal desplegable |
+| `Super` + `E` | Archivos |
+| `Super` + `B` | Navegador |
+| `Super` + `Q` | Cerrar la ventana |
+| `Super` + `Shift` + `Q` | Forzar el cierre del programa |
+| `Super` + `A` | Vista general de escritorios |
+| `Super` + `Alt` + `H` | Ayuda rápida |
+| `Super` + `Alt` + `K` | Buscar atajos |
+| `Super` + `Shift` + `E` | Menú de ajustes |
+| `Ctrl` + `Alt` + `L` | Bloquear la pantalla |
+| `Ctrl` + `Alt` + `P` | Apagar, reiniciar o suspender |
+| `Ctrl` + `Alt` + `Supr` | Salir de Hyprland (inmediato) |
+
+### Ventanas
+
+| Atajo | Acción |
+|---|---|
+| `Super` + flechas o `H` `J` `K` `L` | Cambiar el foco |
+| `Super` + `Shift` + `H` `J` `K` `L` | Intercambiar ventanas |
+| `Super` + `Ctrl` + flechas | Mover la ventana |
+| `Super` + `Shift` + flechas | Cambiar el tamaño |
+| `Super` + arrastrar (clic izquierdo / derecho) | Mover / cambiar el tamaño |
+| `Super` + `Espacio` | Flotante o en mosaico |
+| `Super` + `Alt` + `Espacio` | Todas flotantes o en mosaico |
+| `Super` + `Shift` + `F` | Pantalla completa |
+| `Super` + `Ctrl` + `F` | Maximizar |
+| `Super` + `G` | Agrupar ventanas en pestañas |
+| `Alt` + `Tab` | Siguiente ventana |
+| `Super` + `R` | Modo ventana: `WASD` mueve, `HJKL` cambia el tamaño, `Esc` sale |
+
+### Escritorios
+
+| Atajo | Acción |
+|---|---|
+| `Super` + `1` … `0` | Ir al escritorio 1 … 10 |
+| `Super` + `Shift` + `1` … `0` | Llevar la ventana y seguirla |
+| `Super` + `Ctrl` + `1` … `0` | Llevar la ventana sin cambiar de escritorio |
+| `Super` + rueda del ratón | Escritorio anterior o siguiente |
+| `Super` + `U` | Mostrar u ocultar el escritorio especial |
+| `Super` + `Shift` + `U` | Enviar la ventana al escritorio especial |
+| Tres dedos a los lados en el touchpad | Cambiar de escritorio |
+
+### Aspecto
+
+| Atajo | Acción |
+|---|---|
+| `Super` + `W` | Elegir fondo de pantalla |
+| `Super` + `Shift` + `W` | Efectos para el fondo |
+| `Ctrl` + `Alt` + `W` | Fondo al azar |
+| `Super` + `N` | Luz nocturna |
+| `Super` + `Ctrl` + `B` | Estilo de la barra |
+| `Super` + `Alt` + `B` | Disposición de la barra |
+| `Super` + `Shift` + `A` | Animaciones |
+| `Super` + `Alt` + `O` | Más o menos desenfoque |
+| `Super` + `Shift` + `G` | Modo juego (sin animaciones) |
+| `Super` + `Alt` + `R` | Reiniciar la barra y las notificaciones |
+
+### Utilidades
+
+| Atajo | Acción |
+|---|---|
+| `Super` + `Impr` | Captura de pantalla |
+| `Super` + `Shift` + `Impr` | Captura de una zona |
+| `Super` + `Shift` + `S` | Captura de una zona y editarla |
+| `Alt` + `Impr` | Captura de la ventana activa |
+| `Super` + `Alt` + `V` | Historial del portapapeles |
+| `Super` + `Alt` + `C` | Calculadora |
+| `Super` + `Alt` + `E` | Emojis |
+| `Super` + `S` | Buscar en internet |
+| `Super` + `Shift` + `N` | Panel de notificaciones |
+| `Super` + `Alt` + rueda | Lupa |
+| `Alt` + `Shift` | Cambiar el idioma del teclado (si configuras varios) |
+
+## Fondos de pantalla
+
+Pon tus imágenes en `~/Wallpapers` (las subcarpetas también cuentan) y elige con **Super+W**. La barra, los bordes y la
+terminal toman los colores del fondo. Si la carpeta está vacía, se usa el fondo de Linux Mint.
+
+Este repositorio no incluye fondos, porque cada uno tiene su autor. Algunos sitios donde encontrarlos:
+
+| Sitio | Qué tiene |
+|---|---|
+| [JaKooLit/Wallpaper-Bank](https://github.com/JaKooLit/Wallpaper-Bank) | La colección del proyecto original (cerca de 1 GB) |
+| [LinuxBeginnings/Wallpaper-Bank](https://github.com/LinuxBeginnings/Wallpaper-Bank) | La misma colección en el proyecto que lo continúa |
+| [mylinuxforwork/wallpaper](https://github.com/mylinuxforwork/wallpaper) | Fondos de ML4W |
+| [D3Ext/aesthetic-wallpapers](https://github.com/D3Ext/aesthetic-wallpapers) | Estética minimalista y anime |
+| [orangci/walls](https://github.com/orangci/walls) | Colección variada |
+| [dharmx/walls](https://github.com/dharmx/walls) | Colección ordenada por temas |
+| [Wallhaven](https://wallhaven.cc) | Buscador enorme, filtra por resolución y color |
+| [MoeWalls](https://moewalls.com) | Fondos animados (necesitan `mpvpaper`, que no se instala aquí) |
+
+Por ejemplo, para bajar la colección original:
+
+```bash
+git clone --depth 1 https://github.com/JaKooLit/Wallpaper-Bank.git ~/Wallpapers/Wallpaper-Bank
+```
+
+## Ajustes a tu gusto
+
+Tus cambios van en **`~/.config/hypr/personal.lua`**. Se lee al final, manda sobre lo demás y el instalador nunca lo pisa.
+Trae ejemplos comentados de teclado, pantallas, programas al inicio y atajos propios. Para aplicar los cambios:
+
+```bash
+hyprctl reload
+```
+
+| Quiero cambiar… | Dónde |
+|---|---|
+| Teclado, pantallas, atajos, inicio | `~/.config/hypr/personal.lua` |
+| Ciudad del clima | `~/.config/hypr/UserScripts/Clima.py ciudad "Quito, Ecuador"` |
+| Qué muestra la barra | `~/.config/waybar/configs/[TOP & BOT] SummitSplit` |
+| Aspecto de la barra | `~/.config/waybar/style/[Colored] Translucent.css` |
+| Notificaciones | `~/.config/swaync/style.css` |
+| Pantalla de bloqueo | `~/.config/hypr/hyprlock.conf` |
+| Minutos hasta el bloqueo | `~/.config/hypr/hypridle.conf` |
+| Aplicaciones de la barra lateral | Botón `+`; clic derecho para ordenar o quitar |
+
+## Problemas frecuentes
+
+<details>
+<summary><b>No aparece Hyprland en la pantalla de entrada</b></summary>
+
+Comprueba que existe `/usr/share/wayland-sessions/hyprland.desktop`. Si no, repite `./instalar.sh --solo-programas` y
+mira si `apt` mostró algún error.
+</details>
+
+<details>
+<summary><b>Pantalla negra con NVIDIA</b></summary>
+
+Instala el controlador recomendado en *Gestor de controladores* y reinicia. Comprueba también que
+`cat /sys/module/nvidia_drm/parameters/modeset` responde `Y`. La [wiki de Hyprland](https://wiki.hypr.land/Nvidia/)
+tiene una página dedicada.
+</details>
+
+<details>
+<summary><b>Las teclas de brillo no hacen nada en un portátil con dos gráficas</b></summary>
+
+Mira qué controles hay con `ls /sys/class/backlight`. Si no sale `intel_backlight` ni `amdgpu_bl…`, puede ayudar el
+parámetro `acpi_backlight=native` en GRUB. En un Acer Nitro 5 fue la solución.
+</details>
+
+<details>
+<summary><b>Se ven cuadritos en lugar de iconos</b></summary>
+
+Falta la letra JetBrainsMono Nerd Font. Ejecuta `fc-cache -f`, cierra la sesión y vuelve a entrar.
+</details>
+
+<details>
+<summary><b>Super+A no hace nada o no salen los widgets</b></summary>
+
+Dependen de AGS, que es opcional. Repite `./instalar.sh --solo-programas` y mira si falla al compilarlo.
+</details>
+
+<details>
+<summary><b>Una actualización de Hyprland rompió algo</b></summary>
+
+Hyprland cambia deprisa. `hyprctl configerrors` dice qué línea falla. Abre un *issue* con ese texto y la salida de
+`hyprctl version`.
+</details>
+
+## Volver atrás
+
+Para usar Cinnamon basta con elegirlo al iniciar sesión. Para recuperar tu configuración anterior:
+
+```bash
+cp -a ~/hyprland-copia-FECHA/.config/. ~/.config/
+```
+
+Para quitar Hyprland y su repositorio:
+
+```bash
+sudo apt remove hyprland hyprlock hypridle hyprsunset
+sudo add-apt-repository --remove ppa:cppiber/hyprland
+```
+
+## Colaborar
+
+Se agradecen los *issues* y los *pull requests*. Si informas de un fallo, incluye tu versión de Mint, tu gráfica y la
+salida de `hyprctl version`.
+
+## Créditos y licencia
+
+- **[JaKooLit](https://github.com/JaKooLit)**: autor de [Hyprland-Dots](https://github.com/JaKooLit/Hyprland-Dots) y
+  [Ubuntu-Hyprland](https://github.com/JaKooLit/Ubuntu-Hyprland), la base de todo esto.
+- **[LinuxBeginnings](https://github.com/LinuxBeginnings)**: continúa ese proyecto.
+- **[Constantin Piber](https://launchpad.net/~cppiber)**: mantiene el PPA de Hyprland.
+- **[Hyprland](https://github.com/hyprwm/Hyprland)** y los autores de Waybar, rofi, swww, wallust, AGS, kitty y swaync.
+- Animaciones de [ML4W](https://github.com/mylinuxforwork/dotfiles), [HyDE](https://github.com/HyDE-Project/HyDE),
+  [end-4](https://github.com/end-4/dots-hyprland) y Mahaveer, incluidas en el original.
+- El gatito usa los dibujos del *oneko* clásico. El clima viene de [Open-Meteo](https://open-meteo.com).
+- Los fondos de las capturas son los que traen Linux Mint y Ubuntu: *Monument valley* (orbitelambda) y *Curves* (jpanchal).
+
+Se distribuye con la licencia [GPL-3.0](LICENSE), la misma del proyecto original.

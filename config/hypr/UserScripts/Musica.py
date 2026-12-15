@@ -1,0 +1,265 @@
+#!/usr/bin/python3
+"""Musica y videos en la barra.  Musica.py barra | panel | pausa
+
+barra: icono para waybar; sale al sonar algo y se esconde 2 min despues de pausar.
+panel: ventanita con caratula y botones (si ya esta abierta, la cierra).
+"""
+import json, os, subprocess, sys
+from gi.repository import Gio, GLib
+
+BASE, RUTA = "org.mpris.MediaPlayer2.", "/org/mpris/MediaPlayer2"
+JUGADOR = "org.mpris.MediaPlayer2.Player"
+ESPERA = 120            # segundos visible tras pausar
+bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+
+
+def llamar(nombre, ruta, iface, metodo, args=None):
+    return bus.call_sync(nombre, ruta, iface, metodo, args, None, Gio.DBusCallFlags.NO_AUTO_START, 500, None).unpack()
+
+
+def reproductores():
+    """Los que suenan o estan en pausa; primero los que suenan."""
+    lista = []
+    for n in llamar("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "ListNames")[0]:
+        if not n.startswith(BASE) or n == BASE + "playerctld":
+            continue
+        try:
+            p = llamar(n, RUTA, "org.freedesktop.DBus.Properties", "GetAll", GLib.Variant("(s)", (JUGADOR,)))[0]
+        except GLib.Error:
+            continue
+        if p.get("PlaybackStatus") not in ("Playing", "Paused"):
+            continue
+        m = p.get("Metadata", {})
+        artista = m.get("xesam:artist") or ""
+        lista.append({"bus": n, "app": n[len(BASE):].split(".")[0].capitalize(),
+                      "suena": p["PlaybackStatus"] == "Playing",
+                      "titulo": m.get("xesam:title") or "Sin título",
+                      "artista": ", ".join(artista) if isinstance(artista, list) else str(artista),
+                      "arte": m.get("mpris:artUrl") or "",
+                      "ant": p.get("CanGoPrevious", False), "sig": p.get("CanGoNext", False)})
+    return sorted(lista, key=lambda x: not x["suena"])
+
+
+def mandar(nombre, metodo):
+    bus.call(nombre, RUTA, JUGADOR, metodo, None, None, Gio.DBusCallFlags.NO_AUTO_START, 2000, None, None)
+
+
+def vigilar(aviso):
+    """Llama a aviso() cuando cambia algo en cualquier reproductor."""
+    pendiente = [0]
+
+    def ya():
+        pendiente[0] = 0
+        aviso()
+        return False
+
+    def cambio(*_):
+        if not pendiente[0]:
+            pendiente[0] = GLib.timeout_add(150, ya)
+    bus.signal_subscribe(None, "org.freedesktop.DBus.Properties", "PropertiesChanged", RUTA, None,
+                         Gio.DBusSignalFlags.NONE, cambio)
+    bus.signal_subscribe("org.freedesktop.DBus", "org.freedesktop.DBus", "NameOwnerChanged", None,
+                         BASE[:-1], Gio.DBusSignalFlags.MATCH_ARG0_NAMESPACE, cambio)
+
+
+# ---------------- icono ----------------
+def barra():
+    bucle = GLib.MainLoop()
+    estado = {"visible": False, "reloj": 0, "antes": None}
+
+    def escribir(texto, clase, ayuda):
+        salida = json.dumps({"text": texto, "class": clase, "tooltip": ayuda})
+        if salida != estado["antes"]:
+            estado["antes"] = salida
+            print(salida, flush=True)
+
+    def esconder():
+        estado["reloj"], estado["visible"] = 0, False
+        escribir("", "", "")
+        return False
+
+    def pintar():
+        r = reproductores()
+        if r and r[0]["suena"]:
+            estado["visible"] = True
+        if estado["reloj"] and (not r or r[0]["suena"]):
+            GLib.source_remove(estado["reloj"])
+            estado["reloj"] = 0
+        if not r or not estado["visible"]:
+            return esconder()
+        p = r[0]
+        if not p["suena"] and not estado["reloj"]:
+            estado["reloj"] = GLib.timeout_add_seconds(ESPERA, esconder)
+        ayuda = p["titulo"] + (f"\n{p['artista']}" if p["artista"] else "")
+        escribir("󰝚" if p["suena"] else "󰏤", "suena" if p["suena"] else "pausa",
+                 GLib.markup_escape_text(ayuda) + "\n\nClic: abrir   Clic derecho: pausar o seguir")
+
+    vigilar(pintar)
+    pintar()
+    # avisa si waybar se cierra
+    GLib.io_add_watch(sys.stdout.fileno(), GLib.IOCondition.ERR | GLib.IOCondition.HUP, lambda *_: bucle.quit())
+    bucle.run()
+
+
+# ---------------- panel ----------------
+def panel():
+    os.environ["GDK_BACKEND"] = "wayland"
+    import gi
+    gi.require_version("Gtk", "3.0")
+    gi.require_version("Gdk", "3.0")
+    gi.require_version("GtkLayerShell", "0.1")
+    from gi.repository import Gdk, GdkPixbuf, Gtk, GtkLayerShell as Layer, Pango
+    ANCHO, ARTE = 360, 72
+    CSS = b"""
+    * { font-family: "JetBrainsMono Nerd Font"; font-size: 13px; text-shadow: none; box-shadow: none; }
+    window { background: transparent; }
+    .panel { background: linear-gradient(135deg, rgba(91,44,160,0.97), rgba(45,22,92,0.97)); color: #fff;
+             border: 1px solid rgba(201,160,255,0.55);
+             border-radius: 14px; padding: 12px; }
+    .panel label { color: #fff; }
+    .panel .titulo { font-size: 14px; font-weight: bold; }
+    .panel .dim { color: #d9c8f7; font-size: 11px; }
+    .panel .arte { font-size: 40px; color: #e2ccff; }
+    .panel button { background: transparent; border: none; border-radius: 10px; padding: 4px 16px; }
+    .panel button label { font-size: 22px; }
+    .panel button:hover { background: rgba(255,255,255,0.16); }
+    .panel button:disabled label { color: rgba(255,255,255,0.25); }
+    .panel button.centro { background: #c9a0ff; }
+    .panel button.centro:hover { background: #dcc2ff; }
+    .panel button.centro label { color: #2d165c; }
+    """
+    caratulas = {}
+
+    def texto(t, clase):
+        w = Gtk.Label(label=t, xalign=0, ellipsize=Pango.EllipsizeMode.END)
+        w.get_style_context().add_class(clase)
+        return w
+
+    def boton(glifo, activo, accion, ayuda, clase=None):
+        b = Gtk.Button(label=glifo, sensitive=activo, tooltip_text=ayuda)
+        b.connect("clicked", lambda *_: accion())
+        if clase:
+            b.get_style_context().add_class(clase)
+        return b
+
+    def caratula(url, pintar):
+        if caratulas.get(url):
+            return Gtk.Image.new_from_pixbuf(caratulas[url])
+        if url and url not in caratulas:
+            caratulas[url] = None
+
+            def listo(f, res):
+                try:
+                    datos = f.load_contents_finish(res)[1]
+                    c = GdkPixbuf.PixbufLoader()
+                    c.write(datos)
+                    c.close()
+                    i = c.get_pixbuf()
+                    k = ARTE / max(i.get_width(), i.get_height())
+                    caratulas[url] = i.scale_simple(max(1, int(i.get_width() * k)), max(1, int(i.get_height() * k)),
+                                                    GdkPixbuf.InterpType.BILINEAR)
+                except GLib.Error:
+                    return
+                pintar()
+            Gio.File.new_for_uri(url).load_contents_async(None, listo)
+        w = Gtk.Label(label="󰝚")
+        w.get_style_context().add_class("arte")
+        return w
+
+    class App(Gtk.Application):
+        caja = None
+
+        def do_activate(self):
+            if self.caja:
+                return self.quit()
+            css = Gtk.CssProvider()
+            css.load_from_data(CSS)
+            Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), css,
+                                                     Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
+            self.caja = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
+            self.caja.get_style_context().add_class("panel")
+            self.caja.set_size_request(ANCHO, -1)
+            self.pintar()
+            vigilar(self.pintar)
+            self.ventanas()
+
+        def pintar(self):
+            for h in self.caja.get_children():
+                h.destroy()
+            r = reproductores()
+            if not r:
+                self.caja.pack_start(texto("No hay nada sonando", "dim"), False, False, 6)
+            for p in r:
+                fila = Gtk.Box(spacing=12)
+                marco = Gtk.Box(valign=Gtk.Align.CENTER)
+                marco.pack_start(caratula(p["arte"], self.pintar), True, False, 0)
+                marco.set_size_request(ARTE, -1)
+                fila.pack_start(marco, False, False, 0)
+                col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, valign=Gtk.Align.CENTER)
+                col.pack_start(texto(p["titulo"], "titulo"), False, False, 0)
+                col.pack_start(texto(" · ".join(x for x in (p["artista"], p["app"]) if x), "dim"), False, False, 0)
+                bot = Gtk.Box(spacing=6, margin_top=4)
+
+                def orden(metodo, n=p["bus"]):
+                    return lambda: mandar(n, metodo)
+                bot.pack_start(boton("󰒮", p["ant"], orden("Previous"), "Anterior"), False, False, 0)
+                bot.pack_start(boton("󰏤" if p["suena"] else "󰐊", True, orden("PlayPause"),
+                                     "Pausar" if p["suena"] else "Seguir", "centro"), False, False, 0)
+                bot.pack_start(boton("󰒭", p["sig"], orden("Next"), "Siguiente"), False, False, 0)
+                col.pack_start(bot, False, False, 0)
+                fila.pack_start(col, True, True, 0)
+                self.caja.pack_start(fila, False, False, 0)
+            self.caja.show_all()
+
+        def ventanas(self):
+            """Una capa transparente por monitor: pulsar fuera del panel lo cierra."""
+            def hypr(q):
+                return json.loads(subprocess.check_output(["hyprctl", q, "-j"], timeout=2))
+            cur, mons = hypr("cursorpos"), hypr("monitors")
+            mon = next((m for m in mons if 0 <= cur["x"] - m["x"] < m["width"] / m["scale"]
+                        and 0 <= cur["y"] - m["y"] < m["height"] / m["scale"]), mons[0])
+            ancho = int(mon["width"] / mon["scale"])
+            izq = max(8, min(int(cur["x"] - mon["x"] - ANCHO / 2), ancho - ANCHO - 34))
+            marco = Gtk.EventBox(halign=Gtk.Align.START, valign=Gtk.Align.END, margin_start=izq, margin_bottom=6)
+            marco.connect("button-press-event", lambda *_: True)
+            marco.add(self.caja)
+            pantalla = Gdk.Display.get_default()
+            principal = pantalla.get_monitor_at_point(mon["x"] + 1, mon["y"] + 1)
+            for m in (pantalla.get_monitor(i) for i in range(pantalla.get_n_monitors())):
+                v = Gtk.ApplicationWindow(application=self, title="Música")
+                v.set_app_paintable(True)
+                visual = v.get_screen().get_rgba_visual()
+                if visual:
+                    v.set_visual(visual)
+                Layer.init_for_window(v)
+                Layer.set_namespace(v, "musica-panel")
+                Layer.set_layer(v, Layer.Layer.OVERLAY)
+                Layer.set_monitor(v, m)
+                for lado in (Layer.Edge.TOP, Layer.Edge.BOTTOM, Layer.Edge.LEFT, Layer.Edge.RIGHT):
+                    Layer.set_anchor(v, lado, True)
+                v.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
+                v.connect("button-press-event", lambda *_: self.quit())
+                v.connect("key-press-event", self.tecla)
+                if m == principal:
+                    Layer.set_keyboard_mode(v, Layer.KeyboardMode.EXCLUSIVE)
+                    v.add(marco)
+                v.show_all()
+
+        def tecla(self, _v, e):
+            if e.keyval == Gdk.KEY_Escape:
+                self.quit()
+                return True
+            return False
+
+    App(application_id="local.MusicaPanel").run()
+
+
+orden = sys.argv[1] if len(sys.argv) > 1 else "barra"
+if orden == "panel":
+    panel()
+elif orden == "pausa":
+    for p in reproductores()[:1]:
+        mandar(p["bus"], "PlayPause")
+        bus.flush_sync(None)
+else:
+    barra()

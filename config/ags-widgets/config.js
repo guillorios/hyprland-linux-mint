@@ -1,0 +1,102 @@
+// Widgets del escritorio: reloj en la primera pantalla y anillos de sistema en la última.
+// Iniciar: ags -b widgets -c ~/.config/ags-widgets/config.js    Cerrar: ags -b widgets -q
+import GLib from 'gi://GLib';
+import Gdk from 'gi://Gdk?version=3.0';
+
+
+// ---- Colores del fondo (wallust) ----
+const WALLUST = `${GLib.get_user_config_dir()}/hypr/wallust/wallust-hyprland.conf`;
+const css = () => {
+    const pal = { background: '2B2523', foreground: 'EEDAC4', color14: 'CF9657' };
+    for (const m of Utils.readFile(WALLUST).matchAll(/^\$(\w+)\s*=\s*rgb\((\w{6})\)/gm)) pal[m[1]] = m[2];
+    return `
+@define-color bg #${pal.background}; @define-color fg #${pal.foreground}; @define-color ac #${pal.color14};
+* { font-family: "JetBrainsMono Nerd Font"; color: @fg; }
+window { background: transparent; }
+.card { background: alpha(@bg, .78); border-radius: 18px; padding: 22px; }
+.txt { font-size: 15px; }
+.dig-h, .dig-f { text-shadow: 0 2px 8px alpha(black, .8); }
+.dig-h { font-size: 112px; font-weight: 200; }
+.dig-f { font-size: 22px; }
+.ring { min-width: 92px; min-height: 92px; font-size: 8px; color: @ac; background: alpha(@fg, .15); }
+.ring-v { font-size: 17px; font-weight: bold; }
+`;
+};
+
+// ---- Reloj ----
+const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto',
+    'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const p2 = n => String(n).padStart(2, '0');
+const now = Variable(new Date(), { poll: [1000, () => new Date()] });
+// Ancho fijo: si la ventana tiene que crecer justo al crearse, se atasca y no aparece
+const digital = () => Widget.Box({ vertical: true, widthRequest: 400, children: [
+    Widget.Label({ class_name: 'dig-h', xalign: 1,
+        label: now.bind().as(d => `${p2(d.getHours())}:${p2(d.getMinutes())}`) }),
+    Widget.Label({ class_name: 'dig-f', xalign: 1,
+        label: now.bind().as(d => `${DIAS[d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()]}`) }),
+]});
+
+// ---- Sistema (valores de 0 a 1) ----
+const BATERIA = ['BAT0', 'BAT1', 'BAT2'].map(b => `/sys/class/power_supply/${b}/capacity`)
+    .find(r => GLib.file_test(r, GLib.FileTest.EXISTS));
+let prev = [0, 0];
+function readStats() {
+    const c = Utils.readFile('/proc/stat').split('\n')[0].trim().split(/\s+/).slice(1, 9).map(Number);
+    const total = c.reduce((a, b) => a + b, 0), idle = c[3] + c[4];
+    const cpu = 1 - (idle - prev[1]) / Math.max(1, total - prev[0]);
+    prev = [total, idle];
+    const mi = Utils.readFile('/proc/meminfo');
+    const g = k => Number(mi.match(new RegExp(`${k}:\\s+(\\d+)`))[1]);
+    const df = Utils.exec('df --output=pcent /').match(/(\d+)%/);
+    return {
+        cpu: Math.min(1, Math.max(0, cpu)),
+        ram: 1 - g('MemAvailable') / g('MemTotal'),
+        disco: df ? Number(df[1]) / 100 : 0,
+        bat: Number(BATERIA && Utils.readFile(BATERIA) || 0) / 100,
+    };
+}
+const stats = Variable(readStats(), { poll: [2000, readStats] });
+const ITEMS = [['cpu', 'CPU'], ['ram', 'RAM'], ['disco', 'Disco'], ...(BATERIA ? [['bat', 'Batería']] : [])];
+const anillos = () => Widget.Box({ class_name: 'card', spacing: 18, children: ITEMS.map(([k, n]) =>
+    Widget.Box({ vertical: true, spacing: 8, children: [
+        Widget.CircularProgress({ class_name: 'ring', rounded: true, start_at: 0.75,
+            value: stats.bind().as(s => s[k]),
+            child: Widget.Label({ class_name: 'ring-v',
+                label: stats.bind().as(s => `${Math.round(s[k] * 100)}%`) }) }),
+        Widget.Label({ class_name: 'txt', label: n }),
+    ]})) });
+
+// ---- Ventanas: una por pantalla, solo si está conectada ----
+const disp = Gdk.Display.get_default();
+const ventana = (name, monitor, child, pos) => {
+    return disp.get_monitor(monitor) === null ? [] : [Widget.Window({ name, monitor, layer: 'bottom', exclusivity: 'normal',
+        keymode: 'none', click_through: true, child: child(), ...pos })];
+};
+const ventanas = () => [
+    ...ventana('reloj', 0, digital, { anchor: ['top', 'right'], margins: [30, 50] }),
+    ...ventana('anillos', disp.get_n_monitors() - 1, anillos, {}), // sin anchor = centrado
+];
+
+// Los estilos van antes que las ventanas, para que nazcan con su tamaño final
+App.applyCss(css());
+App.config({ windows: ventanas() });
+
+// Al conectar o desconectar una pantalla, rehacer las ventanas
+let pend = 0;
+const rehacer = () => {
+    if (pend) GLib.source_remove(pend);
+    pend = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1000, () => {
+        pend = 0;
+        for (const n of ['reloj', 'anillos'])
+            if (App.windows.some(w => w.name === n)) App.removeWindow(n);
+        ventanas().forEach(w => App.addWindow(w));
+        return GLib.SOURCE_REMOVE;
+    });
+};
+disp.connect('monitor-added', rehacer);
+disp.connect('monitor-removed', rehacer);
+globalThis.rehacer = rehacer;
+
+// Al cambiar el fondo, actualizar los colores
+Utils.monitorFile(WALLUST, () => { App.resetCss(); App.applyCss(css()); });

@@ -1,0 +1,94 @@
+/* Buscador de aplicaciones con categorías (Super+D)
+   Lo abre ~/.config/hypr/UserScripts/Aplicaciones.sh */
+
+@import "~/.config/rofi/0-shared-fonts.rasi"
+
+configuration {
+    sidebar-mode:           true;
+    matching:               "normal";
+    /* Tab cambia de categoría; las flechas se mueven por las aplicaciones */
+    kb-mode-next:           "Tab,Control+Tab";
+    kb-mode-previous:       "ISO_Left_Tab,Shift+Tab,Control+ISO_Left_Tab,Control+Shift+Tab";
+    kb-element-next:        "";
+    kb-element-prev:        "";
+    kb-row-left:            "Left";
+    kb-row-right:           "Right";
+    kb-move-char-back:      "Control+b";
+    kb-move-char-forward:   "Control+f";
+}
+
+@theme "~/.config/rofi/themes/KooL_LonerOrZ.rasi"
+
+configuration {
+    display-drun:           "󰕰  Todas";
+    display-window:         "󰖯  Ventanas";
+    display-filebrowser:    "󰉋  Archivos";
+    display-run:            "󰆍  Comandos";
+    drun-display-format:    "{name}";
+}
+
+window {
+    width:                  900px;
+}
+
+mainbox {
+    children:               [ inputbar, cuerpo ];
+}
+
+entry {
+    placeholder:            "Buscar aplicaciones…   (Tab: cambiar de categoría)";
+    placeholder-color:      #8F93AAff;
+}
+
+cuerpo {
+    orientation:            horizontal;
+    background-color:       @BG;
+    spacing:                15px;
+    children:               [ mode-switcher, derecha ];
+}
+
+derecha {
+    orientation:            vertical;
+    background-color:       @BG;
+    children:               [ message, listview ];
+}
+
+mode-switcher {
+    orientation:            vertical;
+    expand:                 false;
+    width:                  200px;
+    spacing:                2px;
+    background-color:       @BG;
+    border:                 0px 1px 0px 0px;
+    border-color:           @OFF;
+    padding:                0px 12px 0px 0px;
+}
+
+button {
+    font:                   "JetBrainsMono Nerd Font SemiBold 11";
+    background-color:       @BG;
+    text-color:             @FG;
+    horizontal-align:       0;
+    vertical-align:         0.5;
+    padding:                6px 10px;
+    border-radius:          8px;
+    cursor:                 pointer;
+}
+
+button selected {
+    background-color:       @BGA;
+    text-color:             @SEL;
+}
+
+listview {
+    columns:                2;
+    lines:                  10;
+    fixed-height:           true;
+    dynamic:                false;
+    scrollbar:              true;
+}
+
+element {
+    padding:                9px;
+    cursor:                 pointer;
+}

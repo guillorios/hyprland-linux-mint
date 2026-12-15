@@ -1,0 +1,17 @@
+/* Solo para la ventana que pide la contraseña (ver scripts/Polkit.sh) */
+@import url("file:///usr/share/themes/Mint-Y-Dark-Aqua/gtk-3.0/gtk.css");
+* { font-family: "JetBrainsMono Nerd Font", Ubuntu; }
+window, dialog, .background { background-color: #222436; color: #e6e9f5; }
+dialog .dialog-vbox, messagedialog .dialog-vbox { padding: 14px; }
+dialog box, dialog grid { background-color: transparent; }
+label { color: #e6e9f5; }
+entry { background-image: none; background-color: #1a1b2a; color: #ffffff; min-height: 36px;
+        padding: 0 12px; border: 1px solid #4a5078; border-radius: 10px; box-shadow: none; }
+entry:focus { border-color: #7da6ff; box-shadow: 0 0 0 2px alpha(#7da6ff, .30); }
+button { background-image: none; background-color: #353955; color: #e6e9f5; border: none; box-shadow: none;
+         text-shadow: none; border-radius: 10px; padding: 7px 18px; }
+button:hover { background-color: #454a6e; }
+button:focus { box-shadow: 0 0 0 2px alpha(#7da6ff, .45); }
+button.suggested-action, .dialog-action-area button:last-child { background-image: none; background-color: #7da6ff; color: #15172a; }
+button.suggested-action label, .dialog-action-area button:last-child label { color: #15172a; }
+button:disabled { opacity: .5; }

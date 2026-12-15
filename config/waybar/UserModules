@@ -1,0 +1,79 @@
+//* ---- 💫 https://github.com/JaKooLit 💫 ---- *//
+/* Waybar Modules Extras */
+
+/* This is where you can add Extra Modules you wish. copy.sh will try to restore*/
+/* this file along with the unique configs and styles. */
+/* IMPORTANT, be mindful with , or ". else waybar will not start */
+
+{
+
+"custom/captura": {
+	"format": "󰹑",
+	"on-click": "$HOME/.config/hypr/scripts/ScreenShot.sh --swappy",
+	"tooltip": true,
+	"tooltip-format": "Captura de pantalla: seleccionar área, copiar o guardar",
+},
+
+"custom/oneko": {
+	"format": "{}",
+	"return-type": "json",
+	"exec": "$HOME/.config/hypr/UserScripts/Mascota.sh estado",
+	"on-click": "$HOME/.config/hypr/UserScripts/Mascota.sh alternar",
+	"interval": 30,
+	"signal": 9,
+},
+
+"custom/nvidia": {
+	"format": "{}",
+	"return-type": "json",
+	"exec": "$HOME/.config/hypr/UserScripts/BarraInfo.sh nvidia",
+	"on-click": "nvidia-settings",
+	"on-click-right": "kitty nvtop",
+	"interval": 10,
+},
+
+"custom/impresoras": {
+	"format": "{}",
+	"return-type": "json",
+	"exec": "$HOME/.config/hypr/UserScripts/BarraInfo.sh impresoras",
+	"on-click": "system-config-printer",
+	"interval": 30,
+},
+
+"custom/bloqueos": {
+	"format": "{}",
+	"return-type": "json",
+	"exec": "$HOME/.config/hypr/UserScripts/Bloqueos.py",
+},
+
+"custom/idioma": {
+	"format": "{}",
+	"return-type": "json",
+	"exec": "$HOME/.config/hypr/UserScripts/Idioma.py",
+	"on-click": "$HOME/.config/hypr/UserScripts/Idioma.py alternar",
+},
+
+"custom/musica": {
+	"format": "{}",
+	"return-type": "json",
+	"exec": "$HOME/.config/hypr/UserScripts/Musica.py barra",
+	"on-click": "$HOME/.config/hypr/UserScripts/Musica.py panel",
+	"on-click-right": "$HOME/.config/hypr/UserScripts/Musica.py pausa",
+},
+
+"custom/clima": {
+	"format": "{}",
+	"return-type": "json",
+	"exec": "$HOME/.config/hypr/UserScripts/Clima.py barra",
+	"on-click": "$HOME/.config/hypr/UserScripts/Clima.sh",
+	"tooltip": false,
+	"interval": 300,
+},
+
+"custom/calendario": {
+	"format": "󰃭",
+	"on-click": "$HOME/.config/hypr/UserScripts/Calendario.py",
+	"tooltip": true,
+	"tooltip-format": "Abrir calendario",
+},
+}

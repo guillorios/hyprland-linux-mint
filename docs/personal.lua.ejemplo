@@ -1,0 +1,31 @@
+-- Tus ajustes. Se lee al final de hyprland.lua, así que lo de aquí manda.
+-- El instalador crea este archivo una sola vez y nunca lo vuelve a tocar.
+-- Para aplicar los cambios: hyprctl reload
+
+---------------- TECLADO ----------------
+-- Varias distribuciones: kb_layout = "latam,us", kb_variant = ",intl"
+-- (Alt+Shift cambia de una a otra)
+hl.config({ input = { kb_layout = "@DISTRIBUCION@", kb_variant = "@VARIANTE@" } })
+
+---------------- PANTALLAS ----------------
+-- Nombres y resoluciones: hyprctl monitors. También puedes usar nwg-displays.
+-- hl.monitor({ output = "DP-1",  mode = "1920x1080@60", position = "0x0",    scale = 1 })
+-- hl.monitor({ output = "eDP-1", mode = "1920x1080@60", position = "1920x0", scale = 1 })
+
+-- Escritorios 1-5 en una pantalla y 6-10 en la otra:
+-- for i = 1, 10 do
+--     hl.workspace_rule({ workspace = tostring(i), monitor = i <= 5 and "DP-1" or "eDP-1", default = (i == 1 or i == 6) })
+-- end
+
+---------------- PROGRAMAS AL INICIAR ----------------
+-- hl.on("hyprland.start", function()
+--     hl.exec_cmd("spotify")
+-- end)
+
+---------------- ATAJOS PROPIOS ----------------
+-- hl.bind("SUPER + F1", hl.dsp.exec_cmd("firefox"), { description = "abrir Firefox" })
+
+-- Botones de un ratón con teclas programables (aquí, un Logitech G502).
+-- mouse:274 es el clic de la rueda: si lo activas, deja de servir para pegar o abrir pestañas.
+-- hl.bind("mouse:275", hl.dsp.exec_cmd("playerctl previous"), { description = "canción anterior" })
+-- hl.bind("mouse:276", hl.dsp.exec_cmd("playerctl next"),     { description = "canción siguiente" })
