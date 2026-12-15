@@ -50,11 +50,11 @@
 },
 
 "custom/hint": {
-	"format": "󰺁 HINT!",
+	"format": "󰌵",
 	"on-click": "$HOME/.config/hypr/scripts/KeyHints.sh",
 	"on-click-right": "$HOME/.config/hypr/scripts/KeyBinds.sh",
 	"tooltip": true,
-	"tooltip-format": "Left Click: Quick Tips\nRight Click: Keybinds",
+	"tooltip-format": "Clic: atajos principales\nClic derecho: buscar entre todos los atajos",
 },
 
 // Hypridle inhibitor

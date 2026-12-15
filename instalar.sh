@@ -91,7 +91,7 @@ instalar_programas() {
         network-manager-gnome blueman imagemagick ffmpeg jq bc yad socat psmisc rsync unzip libnotify-bin \
         btop nvtop qalc gnome-calculator gnome-system-monitor loupe mousepad cups-client \
         qt5ct qt6ct qt5-style-kvantum qt5-style-kvantum-themes \
-        python3-gi python3-gi-cairo python3-cairo gir1.2-gtk-3.0 gir1.2-gtklayershell-0.1 \
+        python3-gi python3-gi-cairo python3-cairo python3-pil gir1.2-gtk-3.0 gir1.2-gtklayershell-0.1 \
         gir1.2-nm-1.0 gir1.2-gmenu-3.0 gir1.2-cmenu-3.0 gir1.2-gdkpixbuf-2.0 \
         fonts-noto-core fonts-noto-color-emoji fonts-font-awesome
 
@@ -167,6 +167,7 @@ instalar_config() {
     rsync -a "$AQUI/config/" ~/.config/
     rsync -a "$AQUI/local/share/" ~/.local/share/
     rsync -a "$AQUI/themes/" ~/.themes/
+    fc-cache -f ~/.local/share/fonts || true     # el gatito y las barritas de la musica son letras
     chmod +x ~/.config/hypr/{scripts,UserScripts}/*.{sh,py} ~/.config/hypr/initial-boot.sh \
         ~/.local/share/bluetooth-panel/panel.py 2>/dev/null || true
 

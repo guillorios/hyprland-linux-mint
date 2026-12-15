@@ -1,7 +1,8 @@
 #!/usr/bin/python3
-"""Musica y videos en la barra.  Musica.py barra | panel | pausa
+"""Musica y videos en la barra.  Musica.py barra | panel | pausa | anterior | siguiente
 
-barra: icono para waybar; sale al sonar algo y se esconde 2 min despues de pausar.
+barra: nombre de la cancion para waybar; sale al sonar algo y se esconde 2 min despues
+       de pausar. Deja en DATOS la caratula y los botones, que waybar relee con la señal.
 panel: ventanita con caratula y botones (si ya esta abierta, la cierra).
 """
 import json, os, subprocess, sys
@@ -10,6 +11,9 @@ from gi.repository import Gio, GLib
 BASE, RUTA = "org.mpris.MediaPlayer2.", "/org/mpris/MediaPlayer2"
 JUGADOR = "org.mpris.MediaPlayer2.Player"
 ESPERA = 120            # segundos visible tras pausar
+LARGO = 28              # letras del titulo que caben en la barra
+DATOS = os.environ["XDG_RUNTIME_DIR"] + "/musica-barra"
+SENAL = "-RTMIN+11"     # la misma ("signal": 11) en UserModules
 bus = Gio.bus_get_sync(Gio.BusType.SESSION)
 
 
@@ -18,7 +22,12 @@ def llamar(nombre, ruta, iface, metodo, args=None):
 
 
 def reproductores():
-    """Los que suenan o estan en pausa; primero los que suenan."""
+    """Los que suenan o estan en pausa; primero los que suenan y luego el ultimo que sono."""
+    try:
+        with open(DATOS + "/ultimo") as f:
+            ultimo = f.read()
+    except OSError:
+        ultimo = ""
     lista = []
     for n in llamar("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "ListNames")[0]:
         if not n.startswith(BASE) or n == BASE + "playerctld":
@@ -37,7 +46,7 @@ def reproductores():
                       "artista": ", ".join(artista) if isinstance(artista, list) else str(artista),
                       "arte": m.get("mpris:artUrl") or "",
                       "ant": p.get("CanGoPrevious", False), "sig": p.get("CanGoNext", False)})
-    return sorted(lista, key=lambda x: not x["suena"])
+    return sorted(lista, key=lambda x: (not x["suena"], x["bus"] != ultimo))
 
 
 def mandar(nombre, metodo):
@@ -62,26 +71,102 @@ def vigilar(aviso):
                          BASE[:-1], Gio.DBusSignalFlags.MATCH_ARG0_NAMESPACE, cambio)
 
 
-# ---------------- icono ----------------
-def barra():
-    bucle = GLib.MainLoop()
-    estado = {"visible": False, "reloj": 0, "antes": None}
+# ---------------- barra ----------------
+def miniatura(datos):
+    """Caratula cuadrada con esquinas redondas, en PNG."""
+    import io
+    from PIL import Image, ImageDraw
+    i = Image.open(io.BytesIO(datos)).convert("RGBA")
+    k = min(i.size)
+    x, y = (i.width - k) // 2, (i.height - k) // 2
+    i = i.crop((x, y, x + k, y + k)).resize((64, 64), Image.LANCZOS)
+    mascara = Image.new("L", (64, 64), 0)
+    ImageDraw.Draw(mascara).rounded_rectangle((0, 0, 63, 63), 14, fill=255)
+    i.putalpha(mascara)
+    s = io.BytesIO()
+    i.save(s, "PNG")
+    return s.getvalue()
 
-    def escribir(texto, clase, ayuda):
+
+def guardar(nombre, datos):
+    """Escribe (o borra, con None) un archivo de DATOS; dice si cambio."""
+    ruta = f"{DATOS}/{nombre}"
+    try:
+        with open(ruta, "rb") as f:
+            antes = f.read()
+    except OSError:
+        antes = None
+    if antes == datos:
+        return False
+    if datos is None:
+        try:
+            os.remove(ruta)
+        except FileNotFoundError:
+            pass
+    else:
+        with open(f"{ruta}.{os.getpid()}", "wb") as f:
+            f.write(datos)
+        os.replace(f"{ruta}.{os.getpid()}", ruta)
+    return True
+
+
+def barra():
+    os.makedirs(DATOS, exist_ok=True)
+    bucle = GLib.MainLoop()
+    estado = {"visible": False, "reloj": 0, "antes": None, "url": None, "arte": None}
+
+    def escribir(p):
+        """p = reproductor que se muestra, o None para esconder todo."""
+        def boton(glifo, clase, ayuda):
+            return json.dumps({"text": glifo if p else "", "class": clase, "tooltip": ayuda}).encode()
+        suena = bool(p and p["suena"])
+        cambios = [
+            guardar("caratula.png", estado["arte"] if p else None),
+            guardar("anterior", boton("󰒮", "" if p and p["ant"] else "apagado", "Anterior")),
+            guardar("pausa", boton("󰏤" if suena else "󰐊", "", "Pausar" if suena else "Seguir")),
+            guardar("siguiente", boton("󰒭", "" if p and p["sig"] else "apagado", "Siguiente")),
+            guardar("visible", b"" if p else None)]
+        if any(cambios) or estado["antes"] is None:
+            subprocess.run(["pkill", SENAL, "-x", "waybar"])
+        texto = ayuda = ""
+        if p:
+            t = " ".join(p["titulo"].split())
+            t = t if len(t) <= LARGO else t[:LARGO - 1].rstrip() + "…"
+            texto = GLib.markup_escape_text(t if estado["arte"] else "󰝚 " + t)
+            ayuda = GLib.markup_escape_text(p["titulo"] + (f"\n{p['artista']}" if p["artista"] else "")) \
+                + "\n\nClic: abrir   Clic derecho: pausar o seguir"
+        clase = [] if not p else ["suena" if suena else "pausa"] + ([] if estado["arte"] else ["sinarte"])
         salida = json.dumps({"text": texto, "class": clase, "tooltip": ayuda})
         if salida != estado["antes"]:
             estado["antes"] = salida
             print(salida, flush=True)
 
+    def caratula(url):
+        if url == estado["url"]:
+            return
+        estado["url"], estado["arte"] = url, None
+
+        def listo(f, res):
+            if estado["url"] != url:
+                return
+            try:
+                estado["arte"] = miniatura(f.load_contents_finish(res)[1])
+            except (GLib.Error, OSError, ValueError):
+                return
+            pintar()
+        if url:
+            Gio.File.new_for_uri(url).load_contents_async(None, listo)
+
     def esconder():
         estado["reloj"], estado["visible"] = 0, False
-        escribir("", "", "")
+        escribir(None)
         return False
 
     def pintar():
         r = reproductores()
         if r and r[0]["suena"]:
             estado["visible"] = True
+            guardar("ultimo", r[0]["bus"].encode())
         if estado["reloj"] and (not r or r[0]["suena"]):
             GLib.source_remove(estado["reloj"])
             estado["reloj"] = 0
@@ -90,9 +175,8 @@ def barra():
         p = r[0]
         if not p["suena"] and not estado["reloj"]:
             estado["reloj"] = GLib.timeout_add_seconds(ESPERA, esconder)
-        ayuda = p["titulo"] + (f"\n{p['artista']}" if p["artista"] else "")
-        escribir("󰝚" if p["suena"] else "󰏤", "suena" if p["suena"] else "pausa",
-                 GLib.markup_escape_text(ayuda) + "\n\nClic: abrir   Clic derecho: pausar o seguir")
+        caratula(p["arte"])
+        escribir(p)
 
     vigilar(pintar)
     pintar()
@@ -220,7 +304,7 @@ def panel():
                         and 0 <= cur["y"] - m["y"] < m["height"] / m["scale"]), mons[0])
             ancho = int(mon["width"] / mon["scale"])
             izq = max(8, min(int(cur["x"] - mon["x"] - ANCHO / 2), ancho - ANCHO - 34))
-            marco = Gtk.EventBox(halign=Gtk.Align.START, valign=Gtk.Align.END, margin_start=izq, margin_bottom=6)
+            marco = Gtk.EventBox(halign=Gtk.Align.START, valign=Gtk.Align.START, margin_start=izq, margin_top=6)
             marco.connect("button-press-event", lambda *_: True)
             marco.add(self.caja)
             pantalla = Gdk.Display.get_default()
@@ -257,9 +341,9 @@ def panel():
 orden = sys.argv[1] if len(sys.argv) > 1 else "barra"
 if orden == "panel":
     panel()
-elif orden == "pausa":
+elif orden in ("pausa", "anterior", "siguiente"):
     for p in reproductores()[:1]:
-        mandar(p["bus"], "PlayPause")
+        mandar(p["bus"], {"pausa": "PlayPause", "anterior": "Previous", "siguiente": "Next"}[orden])
         bus.flush_sync(None)
 else:
     barra()

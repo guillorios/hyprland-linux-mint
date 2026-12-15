@@ -361,12 +361,26 @@ label:focus {
 /* Iconos propios */
 #custom-oneko, #custom-nvidia, #custom-impresoras, #custom-bloqueos { padding: 0 7px; }
 #custom-oneko, #custom-impresoras, #custom-bloqueos { font-size: 15px; }
-#custom-oneko { color: @accent3; font-size: 19px; }
-#custom-oneko.guardada { color: rgba(255,255,255,.45); }
+/* Gatico de la CPU: corre, duerme o sale a pasear (UserScripts/GatoCPU.py) */
+#custom-oneko {
+    font-family: "Gato CPU", "JetBrainsMono Nerd Font";
+    font-weight: normal;
+    font-size: 21px;
+    color: #ffffff;
+    min-width: 22px;
+    padding: 0 6px;
+    margin: 9px 2px;
+    background-color: rgba(255,122,147,.22);
+    border: 1px solid @accent1;
+    border-radius: 11px;
+}
+#custom-oneko.dormido { color: rgba(255,255,255,.75); }
+#custom-oneko.fuerte { color: #ff5555; }
+#custom-oneko.fuera { font-family: "JetBrainsMono Nerd Font"; font-size: 13px; color: @accent3; }
 #custom-nvidia { color: #76b900; }
 #custom-impresoras { color: @accent6; }
 #custom-impresoras.ocupada { color: @warning; }
-#custom-clima { color: #a6e3c9; padding: 4px 8px; }
+#custom-clima, #custom-clima_detalle { color: #a6e3c9; padding: 4px 8px; }
 #custom-calendario { color: @accent5; padding: 4px 8px; }
 #custom-updater.al-dia { color: rgba(255,255,255,.55); }
 #custom-updater.pendiente { color: @accent3; }
@@ -374,5 +388,34 @@ label:focus {
 #custom-updater { padding: 0 7px; }
 #custom-idioma { color: @accent5; padding: 0 7px; }
 #custom-idioma.en { color: @accent3; }
-#custom-musica { color: @accent4; padding: 0 7px; font-size: 16px; }
-#custom-musica.pausa { color: rgba(255,255,255,.45); }
+/* Musica en el centro: visualizador | caratula, cancion y botones | visualizador.
+   La capsula se arma por piezas para que no quede hueco cuando todo se esconde. */
+#image.caratula, #custom-musica, #custom-musica_anterior, #custom-musica_pausa, #custom-musica_siguiente {
+    background-color: rgba(187,154,247,.2);
+    border: 0 solid rgba(187,154,247,.65);
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    margin: 1px 0;
+    padding: 0 4px;
+}
+#image.caratula { border-left-width: 1px; border-radius: 10px 0 0 10px; padding: 0 2px 0 4px; }
+#image.caratula.empty { border-width: 0; padding: 0; margin: 0; background-color: transparent; }
+#custom-musica { color: #ffffff; font-size: 12px; min-width: 202px; }
+#custom-musica.sinarte { border-left-width: 1px; border-radius: 10px 0 0 10px; padding-left: 8px; min-width: 220px; }
+#custom-musica.pausa { color: rgba(255,255,255,.6); }
+#custom-musica_anterior, #custom-musica_pausa, #custom-musica_siguiente { color: #d9c8f7; font-size: 14px; }
+#custom-musica_pausa, #custom-musica_anterior:hover, #custom-musica_siguiente:hover { color: @accent3; }
+#custom-musica_pausa:hover { color: #ffffff; }
+#custom-musica_anterior.apagado, #custom-musica_siguiente.apagado { color: rgba(255,255,255,.25); }
+#custom-musica_siguiente { border-right-width: 1px; border-radius: 0 10px 10px 0; padding-right: 8px; }
+#custom-onda_izq, #custom-onda_der { font-family: "Barritas", "JetBrainsMono Nerd Font"; padding: 4px 6px; }
+#custom-hint { color: #ffe135; padding: 4px 8px; }
+/* Separa los medidores del ojo, el reloj y lo demas */
+#idle_inhibitor { margin-left: 8px; }
+/* Medidores plegables: mismo tamaño de letra que fuera del grupo (el 97% de * se acumula) */
+#medidores, #clima { font-size: 97%; }
+#medidores *, #clima * { font-size: 100%; }
+#medidores label, #clima label { font-size: 97%; }
+/* La gotica y lo que despliega, del tamaño de los demas iconos de abajo */
+#custom-menu { font-size: 15px; padding: 0 2px 0 8px; }
+#custom-file_manager, #custom-tty, #custom-browser, #custom-settings { font-size: 14px; padding: 0 4px; }

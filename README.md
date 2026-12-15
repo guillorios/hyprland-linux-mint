@@ -18,6 +18,7 @@ Cinnamon no se toca: eliges uno u otro al iniciar sesión.
 - [Instalación](#instalación)
 - [Atajos de teclado](#atajos-de-teclado)
 - [Fondos de pantalla](#fondos-de-pantalla)
+- [Programas que combinan bien](#programas-que-combinan-bien)
 - [Ajustes a tu gusto](#ajustes-a-tu-gusto)
 - [Problemas frecuentes](#problemas-frecuentes)
 - [Volver atrás](#volver-atrás)
@@ -32,6 +33,31 @@ Cinnamon no se toca: eliges uno u otro al iniciar sesión.
 | ![Panel del clima](capturas/clima.webp) | ![Panel del calendario](capturas/calendario.webp) |
 | **Selector de fondos** | **Vista general de escritorios** |
 | ![Selector de fondos](capturas/fondos.webp) | ![Vista general](capturas/vista-general.webp) |
+| **Redes wifi** | **Dispositivos Bluetooth** |
+| ![Panel de redes wifi](capturas/wifi.webp) | ![Panel de dispositivos Bluetooth](capturas/dispositivos.webp) |
+
+### La música, en el centro de la barra
+
+Carátula, canción, botones y un visualizador a cada lado. Un clic en el nombre abre el panel grande.
+Sin música, se esconde sola.
+
+![Barritas de música en movimiento](capturas/musica.gif)
+
+### El gatico
+
+Vive en la barra de abajo. Corre más rápido cuanto más trabaja la CPU, se pone rojo si va muy cargada y se duerme cuando está
+tranquila. Con un clic sale a perseguir el ratón y deja su huella; otro clic y vuelve.
+
+![El gatico duerme, corre y sale a pasear](capturas/gatico.gif)
+
+### Lo que se despliega
+
+Para que la barra quede limpia, los medidores salen al pasar el ratón por la temperatura, y el detalle del clima, al pasarlo
+por los grados. La gota de abajo abre archivos, terminal, navegador y ajustes.
+
+![Medidores y clima, plegados y desplegados](capturas/plegables.webp)
+
+Las redes, los dispositivos y la canción de las capturas son inventados.
 
 ## Qué cambia respecto al original
 
@@ -39,9 +65,10 @@ Cinnamon no se toca: eliges uno u otro al iniciar sesión.
 - **Buscador con categorías** (Super+D), con las mismas del menú de Cinnamon.
 - **Iconos en el escritorio y barra lateral** que aparece al llevar el ratón al borde izquierdo.
 - **Paneles desde la barra**: wifi, Bluetooth, volumen por aplicación, música, clima y calendario.
+- **Música en el centro de la barra**, con visualizadores, y medidores y clima plegables.
 - **Pantalla de bloqueo** con reloj analógico y avisos de mayúsculas e idioma del teclado.
 - **Avisos de actualizaciones de Linux Mint** en la barra.
-- **Escritorios de Pac-Man**, y un gatito (oneko) que persigue el ratón.
+- **Escritorios de Pac-Man**, y un gatico que corre según la CPU, duerme y sale a perseguir el ratón.
 - **Colores automáticos** según el fondo de pantalla (esto ya venía en el original, con wallust).
 
 Los paneles están en español. La lista de atajos y varios menús heredados siguen en inglés.
@@ -80,6 +107,28 @@ Ejecútalo con tu usuario, **sin** `sudo`; pedirá la contraseña cuando la nece
 | `./instalar.sh --solo-programas` | Solo los programas |
 | `./instalar.sh --sin-ags` | Sin vista general (Super+A) ni widgets de reloj y sistema |
 | `./instalar.sh --ciudad "Lima, Perú"` | Deja elegida la ciudad del clima |
+
+### Instalarlo con ayuda de Claude
+
+Si usas [Claude Code](https://claude.com/claude-code), abre una terminal, escribe `claude` y pégale esto:
+
+```text
+Quiero instalar en mi Linux Mint este escritorio Hyprland:
+https://github.com/guillorios/hyprland-linux-mint
+
+1. Comprueba que tengo Linux Mint 22.x de 64 bits, al menos 5 GB libres e internet, y mira qué gráfica uso.
+   Si es NVIDIA, revisa que tenga el controlador recomendado.
+2. Clona el repositorio, lee el README y todo instalar.sh, y explícame en pocas palabras qué va a cambiar.
+3. Recuérdame crear una instantánea con Timeshift y pregúntame la ciudad para el clima.
+4. Espera mi visto bueno. El instalador pide mi contraseña de sudo: dame la orden exacta para ejecutarla yo
+   en otra terminal, y no me pidas la contraseña en el chat.
+5. Cuando termine, revisa que todo quedó instalado y ayúdame con lo que haya fallado.
+6. Dime cómo entrar a Hyprland, los atajos básicos y cómo volver a Cinnamon.
+
+No borres mi configuración actual ni toques Cinnamon. Háblame en español y sin tecnicismos.
+```
+
+Después puedes pedirle cambios con tus palabras: otros colores, otros iconos en la barra o un atajo nuevo.
 
 ### Qué hace el instalador
 
@@ -200,6 +249,18 @@ Por ejemplo, para bajar la colección original:
 git clone --depth 1 https://github.com/JaKooLit/Wallpaper-Bank.git ~/Wallpapers/Wallpaper-Bank
 ```
 
+## Programas que combinan bien
+
+Son opcionales. Los que se quedan en segundo plano dejan su icono en la barra de abajo. El instalador **no** los incluye:
+instala los que quieras.
+
+| Programa | Para qué | Dónde |
+|---|---|---|
+| Flameshot | Capturas con flechas, texto y recortes | [flameshot.org](https://flameshot.org) · [Flathub](https://flathub.org/apps/org.flameshot.Flameshot) |
+| Deskflow | Un solo teclado y ratón para varios equipos | [github.com/deskflow/deskflow](https://github.com/deskflow/deskflow) |
+| Discord | Chat y voz | [discord.com/download](https://discord.com/download) |
+| Spotify | Música; aparece en el centro de la barra | [spotify.com/download/linux](https://www.spotify.com/download/linux/) |
+
 ## Ajustes a tu gusto
 
 Tus cambios van en **`~/.config/hypr/personal.lua`**. Se lee al final, manda sobre lo demás y el instalador nunca lo pisa.
@@ -215,6 +276,8 @@ hyprctl reload
 | Ciudad del clima | `~/.config/hypr/UserScripts/Clima.py ciudad "Quito, Ecuador"` |
 | Qué muestra la barra | `~/.config/waybar/configs/[TOP & BOT] SummitSplit` |
 | Aspecto de la barra | `~/.config/waybar/style/[Colored] Translucent.css` |
+| Cuándo duerme o corre el gatico | `~/.config/hypr/UserScripts/GatoCPU.py` (primeras líneas) |
+| Sensibilidad de las barritas de música | `ALTURAS`, en `~/.config/hypr/UserScripts/Visualizador.py` |
 | Notificaciones | `~/.config/swaync/style.css` |
 | Pantalla de bloqueo | `~/.config/hypr/hyprlock.conf` |
 | Minutos hasta el bloqueo | `~/.config/hypr/hypridle.conf` |
@@ -292,7 +355,14 @@ salida de `hyprctl version`.
 - **[Hyprland](https://github.com/hyprwm/Hyprland)** y los autores de Waybar, rofi, swww, wallust, AGS, kitty y swaync.
 - Animaciones de [ML4W](https://github.com/mylinuxforwork/dotfiles), [HyDE](https://github.com/HyDE-Project/HyDE),
   [end-4](https://github.com/end-4/dots-hyprland) y Mahaveer, incluidas en el original.
-- El gatito usa los dibujos del *oneko* clásico. El clima viene de [Open-Meteo](https://open-meteo.com).
+- **Gatico de la CPU**: dibujos de RunCat, de [Kyome22](https://github.com/Kyome22), tomados de
+  [gnome-runcat](https://github.com/win0err/gnome-runcat) (GPL-3.0). La idea de llevarlo a Waybar con una letra propia es de
+  [runcat-text](https://github.com/bzglve/runcat-text). Cuando sale a pasear usa los dibujos del *oneko* clásico.
+- Las barritas de música son bloques de [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), recortados, con su
+  licencia [OFL](docs/fuentes/OFL.txt). En `docs/fuentes` está cómo se hicieron las dos letras.
+- El clima viene de [Open-Meteo](https://open-meteo.com).
+- Hecho por [guillorios](https://github.com/guillorios) con ayuda de **[Claude](https://claude.com/claude-code)**, de Anthropic:
+  los paneles, el gatico, la música en la barra, el instalador y esta guía salieron de conversaciones con Claude Code.
 - Los fondos de las capturas son los que traen Linux Mint y Ubuntu: *Monument valley* (orbitelambda) y *Curves* (jpanchal).
 
 Se distribuye con la licencia [GPL-3.0](LICENSE), la misma del proyecto original.

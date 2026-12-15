@@ -17,10 +17,9 @@
 "custom/oneko": {
 	"format": "{}",
 	"return-type": "json",
-	"exec": "$HOME/.config/hypr/UserScripts/Mascota.sh estado",
+	"exec": "$HOME/.config/hypr/UserScripts/GatoCPU.py",
 	"on-click": "$HOME/.config/hypr/UserScripts/Mascota.sh alternar",
-	"interval": 30,
-	"signal": 9,
+	"restart-interval": 5,
 },
 
 "custom/nvidia": {
@@ -57,8 +56,107 @@
 	"format": "{}",
 	"return-type": "json",
 	"exec": "$HOME/.config/hypr/UserScripts/Musica.py barra",
+	"align": 0,
 	"on-click": "$HOME/.config/hypr/UserScripts/Musica.py panel",
 	"on-click-right": "$HOME/.config/hypr/UserScripts/Musica.py pausa",
+},
+
+"group/medidores": {
+	"orientation": "inherit",
+	"drawer": {
+		"transition-duration": 500,
+		"children-class": "medidor",
+		"transition-left-to-right": true,
+	},
+	"modules": [
+		"temperature",
+		"cpu",
+		"custom/nvidia",
+		"memory",
+		"disk",
+	],
+},
+
+"group/musica": {
+	"orientation": "inherit",
+	"modules": [
+		"image#caratula",
+		"custom/musica",
+		"custom/musica_anterior",
+		"custom/musica_pausa",
+		"custom/musica_siguiente",
+	],
+},
+
+"image#caratula": {
+	"exec": "ls $XDG_RUNTIME_DIR/musica-barra/caratula.png 2>/dev/null",
+	"size": 16,
+	"signal": 11,
+	"tooltip": false,
+	"on-click": "$HOME/.config/hypr/UserScripts/Musica.py panel",
+},
+
+"custom/musica_anterior": {
+	"format": "{}",
+	"return-type": "json",
+	"exec": "cat $XDG_RUNTIME_DIR/musica-barra/anterior 2>/dev/null",
+	"on-click": "$HOME/.config/hypr/UserScripts/Musica.py anterior",
+	"interval": "once",
+	"signal": 11,
+},
+
+"custom/musica_pausa": {
+	"format": "{}",
+	"return-type": "json",
+	"exec": "cat $XDG_RUNTIME_DIR/musica-barra/pausa 2>/dev/null",
+	"on-click": "$HOME/.config/hypr/UserScripts/Musica.py pausa",
+	"interval": "once",
+	"signal": 11,
+},
+
+"custom/musica_siguiente": {
+	"format": "{}",
+	"return-type": "json",
+	"exec": "cat $XDG_RUNTIME_DIR/musica-barra/siguiente 2>/dev/null",
+	"on-click": "$HOME/.config/hypr/UserScripts/Musica.py siguiente",
+	"interval": "once",
+	"signal": 11,
+},
+
+"custom/onda_izq": {
+	"format": "{}",
+	"exec": "$HOME/.config/hypr/UserScripts/Visualizador.py izq",
+	"restart-interval": 5,
+	"tooltip": false,
+},
+
+"custom/onda_der": {
+	"format": "{}",
+	"exec": "$HOME/.config/hypr/UserScripts/Visualizador.py der",
+	"restart-interval": 5,
+	"tooltip": false,
+},
+
+"group/clima": {
+	"orientation": "inherit",
+	"drawer": {
+		"transition-duration": 500,
+		"children-class": "detalle",
+		"transition-left-to-right": false,
+	},
+	"modules": [
+		"custom/clima",
+		"custom/clima_detalle",
+	],
+},
+
+"custom/clima_detalle": {
+	"format": "{}",
+	"return-type": "json",
+	"exec": "$HOME/.config/hypr/UserScripts/Clima.py detalle",
+	"on-click": "$HOME/.config/hypr/UserScripts/Clima.sh",
+	"tooltip": false,
+	"interval": 300,
 },
 
 "custom/clima": {

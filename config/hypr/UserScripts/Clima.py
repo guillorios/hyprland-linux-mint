@@ -1,6 +1,7 @@
 #!/usr/bin/python3
 """Clima (Open-Meteo) para waybar.
-   Clima.py barra   texto para la barra     Clima.py panel   ventanita con el pronostico
+   Clima.py barra     icono y grados           Clima.py detalle   lo que se despliega al lado
+   Clima.py panel     ventanita con el pronostico
    Clima.py ciudad "Nombre, País"   elige el lugar (se guarda en ~/.config/escritorio/clima.json)
 """
 import json, os, sys, time, urllib.parse, urllib.request
@@ -96,16 +97,43 @@ def r(x):
     return "–" if x is None else round(x)
 
 
-def barra():
+# Colores de la barra y del panel
+COLOR = {SOL: "#ffd43b", LUNA: "#c4b5fd", SOL_NUBE: "#ffc95c", LUNA_NUBE: "#b4b8f0", NUBE: "#b8c4e0", NIEBLA: "#a9b4c8",
+         LLUVIA: "#5cb8ff", AGUACERO: "#3d9bff", NIEVE: "#e3f4ff", TORMENTA: "#c792ff"}
+
+
+def color(c, t):
+    return f"<span color='{c}'>{t}</span>"
+
+
+# Dibujo a todo color que acompaña al texto del detalle
+DIBUJO = {SOL: "☀️", LUNA: "🌙", SOL_NUBE: "🌤️", LUNA_NUBE: "☁️", NUBE: "☁️", NIEBLA: color(COLOR[NIEBLA], NIEBLA),
+          LLUVIA: "🌧️", AGUACERO: "🌧️", NIEVE: "❄️", TORMENTA: "⛈️"}
+
+
+def color_grados(t):
+    """De azul (frio) a rojo (mucho calor)."""
+    for tope, c in ((10, "#7da6ff"), (16, "#5fd7e8"), (22, "#a6e3a1"), (27, "#ffd166"), (32, "#ff9e64")):
+        if t is None or t < tope:
+            return c
+    return "#ff6b6b"
+
+
+def barra(detalle=False):
     d = datos()
     if not d:
-        print(json.dumps({"text": NUBE + " –", "tooltip": "Clima: sin conexión" if LUGAR else "Clima: falta elegir la ciudad"}))
+        print(json.dumps({"text": ("Sin conexión" if LUGAR else "Falta elegir la ciudad") if detalle else NUBE + " –"}))
         return
     c, dia = d["current"], d["daily"]
     ic, txt = estado(c["weather_code"], c["is_day"])
-    print(json.dumps({
-        "text": f"{ic} {r(c['temperature_2m'])}°C {txt}  ↑{r(dia['temperature_2m_max'][0])}° ↓{r(dia['temperature_2m_min'][0])}°  "
-                f"{GOTA} {r(c['relative_humidity_2m'])}%"}))
+    if not detalle:
+        print(json.dumps({"text": color(COLOR[ic], ic) + " " + color(color_grados(c["temperature_2m"]),
+                                                                              f"{r(c['temperature_2m'])}°C")}))
+        return
+    print(json.dumps({"text": "  ".join((
+        f"<span font_family='Noto Color Emoji' size='90%'>{DIBUJO[ic]}</span> " + color("#f1e9ff", txt),
+        color("#ff9e64", f"↑{r(dia['temperature_2m_max'][0])}°") + " " + color("#7da6ff", f"↓{r(dia['temperature_2m_min'][0])}°"),
+        color("#22d3ee", f"{GOTA} {r(c['relative_humidity_2m'])}%")))}))
 
 
 CSS = b"""
@@ -138,6 +166,16 @@ def panel():
             l.get_style_context().add_class(clase)
         return l
 
+    def icono(i, clase):
+        l = lab("", clase)
+        l.set_markup(color(COLOR[i], i))
+        return l
+
+    def grados(t, texto, clase=None, x=0.5):
+        l = lab("", clase, x)
+        l.set_markup(color(color_grados(t), texto))
+        return l
+
     def columna(*etiquetas):
         b = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         for e in etiquetas:
@@ -148,8 +186,8 @@ def panel():
     ic, txt = estado(c["weather_code"], c["is_day"])
     hora = lambda t: t[11:16]
     arriba = Gtk.Box(spacing=18)
-    arriba.pack_start(lab(ic, "enorme"), False, False, 0)
-    arriba.pack_start(columna(lab(f"{r(c['temperature_2m'])}°C", "grande", 0), lab(txt, None, 0),
+    arriba.pack_start(icono(ic, "enorme"), False, False, 0)
+    arriba.pack_start(columna(grados(c["temperature_2m"], f"{r(c['temperature_2m'])}°C", "grande", 0), lab(txt, None, 0),
                               lab(LUGAR, "gris", 0)), False, False, 0)
     det = Gtk.Grid(column_spacing=12, row_spacing=3, halign=Gtk.Align.END)
     for i, (k, v) in enumerate([
@@ -165,8 +203,8 @@ def panel():
 
     fh = Gtk.Box(homogeneous=True, spacing=6)
     for i in horas(d, 8):
-        fh.add(columna(lab(hora(h["time"][i]), "gris"), lab(estado(h["weather_code"][i], h["is_day"][i])[0], "ico"),
-                       lab(f"{r(h['temperature_2m'][i])}°"), lab(f"{r(h['precipitation_probability'][i])}%", "agua")))
+        fh.add(columna(lab(hora(h["time"][i]), "gris"), icono(estado(h["weather_code"][i], h["is_day"][i])[0], "ico"),
+                       grados(h["temperature_2m"][i], f"{r(h['temperature_2m'][i])}°"), lab(f"{r(h['precipitation_probability'][i])}%", "agua")))
     fd = Gtk.Box(homogeneous=True, spacing=6)
     for i, t in enumerate(dia["time"]):
         ic, txt = estado(dia["weather_code"][i])
@@ -174,7 +212,7 @@ def panel():
         tt = Gtk.Box(spacing=8, halign=Gtk.Align.CENTER)
         tt.add(lab(f"{r(dia['temperature_2m_max'][i])}°", "max"))
         tt.add(lab(f"{r(dia['temperature_2m_min'][i])}°", "min"))
-        col = columna(lab(nombre, "gris"), lab(ic, "ico"), tt,
+        col = columna(lab(nombre, "gris"), icono(ic, "ico"), tt,
                       lab(f"{PARAGUAS} {r(dia['precipitation_probability_max'][i])}%", "agua"))
         col.set_tooltip_text(txt)
         fd.add(col)
@@ -223,4 +261,4 @@ if sys.argv[1:2] == ["ciudad"] and len(sys.argv) > 2:
 elif sys.argv[1:] == ["panel"]:
     panel()
 else:
-    barra()
+    barra(sys.argv[1:] == ["detalle"])

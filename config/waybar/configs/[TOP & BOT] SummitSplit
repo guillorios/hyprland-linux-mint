@@ -23,26 +23,22 @@
 "margin-right": 4,
 
 "modules-left": [
-	"cpu",
-	"power-profiles-daemon", 
-	"temperature", 
-	"custom/nvidia",
-	"memory",
-	"disk", 
+	"power-profiles-daemon",
+	"group/medidores",
+	"idle_inhibitor",
+	"clock",
+	"custom/calendario",
+	"custom/hint",
 	],
   
 "modules-center": [
-        "group/app_drawer",
-	"idle_inhibitor",
-	"clock",  
-	"custom/calendario",
-        "custom/separator#dot-line",
-        "custom/hint",
-        "custom/cava_mviz",
+	"custom/onda_izq",
+	"group/musica",
+	"custom/onda_der",
 	], 
 
 "modules-right": [
-	"custom/clima",	  
+	"group/clima",	  
 	"battery", 
 	"backlight",
 	"bluetooth",
@@ -77,7 +73,7 @@
 //"margin-bottom": 0,
 
 "modules-left": [
-	"custom/menu",  
+	"group/app_drawer",  
 	"wlr/taskbar",
 	 ],
 
@@ -92,7 +88,6 @@
 	"tray",
 	"custom/updater",
 	"group/notify",
-	"custom/musica",
 	"custom/bloqueos",
 	"custom/idioma",
 	"pulseaudio",
