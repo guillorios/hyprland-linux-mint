@@ -170,7 +170,7 @@ def escribir_avisos(carpeta, ventanas, guardados):
         n = ""
         if v:
             # la extension "mensajes-sin-leer" lo deja al final del titulo, este donde este la pagina
-            m = re.search(r" · (\d+) sin leer\b", v["title"]) or re.search(a["sin_leer"], v["title"])
+            m = re.search(a["sin_leer"], v["title"]) or re.search(r" · (\d+) sin leer\b", v["title"])
             if m and m[1] == "0":
                 n = ""
             elif m:

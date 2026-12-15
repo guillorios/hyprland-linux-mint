@@ -15,7 +15,7 @@
 
   const contar = {
     "web.whatsapp.com": () => {
-      const lista = document.querySelector("#pane-side");
+      const lista = document.querySelector("#pane-side, #side") || document.body;
       if (!lista) return insignia;
       // un globito por chat con mensajes nuevos
       const globos = [...lista.querySelectorAll("[aria-label]")].filter(e => {
@@ -25,25 +25,32 @@
       return Math.max(globos.length, insignia || 0);
     },
     "mail.google.com": () => {
-      const a = document.querySelector('a[href$="#inbox"][aria-label], a[href$="#inbox"]');
+      // en la bandeja lo dice el titulo: "Recibidos (3) - ..."; al leer un correo, el menu de la izquierda
+      const titulo = document.title.match(/^(?:Recibidos|Inbox)(?: \(([\d.,]+)\))?(?: -|$)/);
+      if (titulo) return numero(titulo[1] || "");
+      const a = document.querySelector('a[href$="#inbox"]');
       if (!a) return null;
       const t = a.getAttribute("aria-label") || "";
-      return NO_LEIDO.test(t) ? numero(t) : 0;
+      if (NO_LEIDO.test(t)) return numero(t);
+      const fila = a.closest(".TO, [role='treeitem'], .aim") || a.parentElement.parentElement;
+      return numero((fila && fila.textContent) || "");
     },
   }[location.hostname];
   if (!contar) return;
 
+  const NOMBRE = location.hostname === "mail.google.com" ? "Gmail" : "WhatsApp";
   let espera = 0;
   function escribir() {
     espera = 0;
     const n = contar();
     const limpio = document.title.replace(MARCA, "");
-    const nuevo = n === null || !limpio ? limpio : `${limpio} · ${n} sin leer`;
+    // WhatsApp puede dejar el titulo vacio: se le pone uno para que el numero llegue a la ventana
+    const nuevo = n === null ? limpio : `${limpio || NOMBRE} · ${n} sin leer`;
     if (nuevo !== document.title) document.title = nuevo;
   }
   function pronto() { if (!espera) espera = setTimeout(escribir, 400); }
 
   new MutationObserver(pronto).observe(document, {
     subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["aria-label"] });
-  setInterval(escribir, 15000);
+  setInterval(escribir, 5000);
 })();
