@@ -12,7 +12,7 @@
 
 Ambos van en la pantalla de mas a la izquierda.
 """
-import json, os, subprocess, sys, urllib.parse
+import json, math, os, subprocess, sys, urllib.parse
 os.environ["GDK_BACKEND"] = "wayland"
 import gi
 gi.require_version("Gtk", "3.0")
@@ -28,12 +28,13 @@ ESCRITORIO = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DESKTOP)
 CELDA_W, CELDA_H, MARGEN = 88, 78, 14
 ICONO = 36
 ICONO_BARRA = 24
+LUPA, ALCANCE = 29, 2.0          # tamaño del icono bajo el raton, y a cuantos iconos llega el efecto
 
 CSS = b"""
 window, layout { background: transparent; }
 .barra { background: rgba(34,36,54,.90); border-radius: 0 14px 14px 0;
-         border: 1px solid rgba(255,255,255,.12); border-left: none; padding: 6px 4px; }
-.barra button { background: transparent; border: none; box-shadow: none; padding: 4px; min-width: 0; min-height: 0; border-radius: 8px; }
+         border: 1px solid rgba(255,255,255,.12); border-left: none; padding: 6px 3px; }
+.barra button { background: transparent; border: none; box-shadow: none; padding: 0; min-width: 34px; min-height: 34px; border-radius: 8px; }
 .barra button:hover { background: rgba(255,255,255,.16); }
 .barra separator { background: rgba(255,255,255,.18); margin: 5px 6px; }
 .tirador { background: rgba(125,166,255,.55); border-radius: 0 3px 3px 0; }
@@ -369,6 +370,7 @@ def repartir(grupos, guardadas, cols, filas):
 # ---------------- Iconos del escritorio ----------------
 INTERNO, URIS = 1, 2
 DESTINO_INTERNO = Gtk.TargetEntry.new("application/x-escritorio-icono", Gtk.TargetFlags.SAME_APP, INTERNO)
+DESTINO_APP = Gtk.TargetEntry.new("application/x-escritorio-app", Gtk.TargetFlags.SAME_APP, 2)     # ordenar la barra lateral
 DESTINO_URIS = Gtk.TargetEntry.new("text/uri-list", 0, URIS)
 ACCIONES = Gdk.DragAction.MOVE | Gdk.DragAction.COPY
 
@@ -593,6 +595,8 @@ class Barra(Gtk.Window):
         preparar(self, monitor, "barra-lateral", LS.Layer.TOP)
         self.apps = leer_apps()
         self.fija = False           # con un menu abierto no se esconde
+        self.lupa, self.lupa_y, self.lupa_anda = [], None, False      # [boton, imagen, tamaño]; altura del raton
+        self.llevada = None         # el boton que se esta arrastrando para cambiarlo de sitio
         self.reloj = 0
         fila = Gtk.Box()
         self.rev = Gtk.Revealer(transition_type=Gtk.RevealerTransitionType.SLIDE_RIGHT, transition_duration=180)
@@ -636,8 +640,39 @@ class Barra(Gtk.Window):
         self.rev.set_reveal_child(True)
         return False
 
+    # Lupa: el icono bajo el raton crece dentro de su boton y los vecinos un poco; la barra no se mueve
+    def mirar(self, b, e):
+        sitio = b.translate_coordinates(self.fila, 0, int(e.y))
+        self.enfocar(sitio[1] if sitio and not self.llevada else None)
+        return False
+
+    def enfocar(self, y):
+        self.lupa_y = y
+        if not self.lupa_anda:
+            self.lupa_anda = True
+            self.fila.add_tick_callback(self.crecer)
+
+    def crecer(self, *_):
+        quieto = True
+        for x in self.lupa:
+            b, img, ahora = x
+            meta = ICONO_BARRA
+            alto = b.get_allocated_height()
+            sitio = b.translate_coordinates(self.fila, 0, alto // 2) if self.lupa_y is not None else None
+            if sitio:
+                lejos = abs(sitio[1] - self.lupa_y) / max(1, alto) / ALCANCE
+                if lejos < 1:
+                    meta += (LUPA - ICONO_BARRA) * math.cos(lejos * math.pi / 2) ** 2
+            x[2] = meta if abs(meta - ahora) < .3 else ahora + (meta - ahora) * .28
+            quieto = quieto and x[2] == meta
+            if img.get_pixel_size() != round(x[2]):
+                img.set_pixel_size(round(x[2]))
+        self.lupa_anda = not quieto
+        return not quieto
+
     def salir(self, _w, e):
         if e.detail != Gdk.NotifyType.INFERIOR:
+            self.enfocar(None)
             self.esconder_luego()
 
     def esconder_luego(self):
@@ -656,7 +691,12 @@ class Barra(Gtk.Window):
 
     def boton(self, ic, nombre, accion, opciones=None):
         b = Gtk.Button(tooltip_text=nombre, can_focus=False)
-        b.add(icono(ic, ICONO_BARRA))
+        img = icono(ic, ICONO_BARRA)
+        b.add(img)
+        self.lupa.append([b, img, ICONO_BARRA])
+        b.add_events(Gdk.EventMask.POINTER_MOTION_MASK)
+        b.connect("motion-notify-event", self.mirar)
+        b.connect("enter-notify-event", self.mirar)
         b.connect("clicked", lambda _b: (accion(), self.esconder_luego()))
 
         def clic(_b, e):
@@ -671,6 +711,7 @@ class Barra(Gtk.Window):
     def llenar(self):
         if self.rev.get_child():
             self.rev.get_child().destroy()
+        self.lupa = []
         caja = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         caja.get_style_context().add_class("barra")
         lista = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
@@ -679,12 +720,21 @@ class Barra(Gtk.Window):
                 app = Gio.DesktopAppInfo.new(id_)
             except TypeError:
                 continue        # desinstalada; se conserva en la lista por si vuelve
-            lista.pack_start(self.boton(app.get_icon(), app.get_name(), lambda a=app: a.launch([], None), [
+            b = self.boton(app.get_icon(), app.get_name(), lambda a=app: a.launch([], None), [
                 (tr("Subir"), lambda i=id_: self.mover(i, -1)),
                 (tr("Bajar"), lambda i=id_: self.mover(i, 1)),
                 None,
                 (tr("Quitar de la barra"), lambda i=id_: self.quitar(i)),
-            ]), False, False, 0)
+            ])
+            b.id_ = id_
+            b.drag_source_set(Gdk.ModifierType.BUTTON1_MASK, [DESTINO_APP], Gdk.DragAction.MOVE)
+            b.connect("drag-begin", self.levantar, app.get_icon())
+            b.connect("drag-failed", self.cancelar)
+            b.connect("drag-end", self.asentar)
+            lista.pack_start(b, False, False, 0)
+        lista.drag_dest_set(0, [DESTINO_APP], Gdk.DragAction.MOVE)
+        lista.connect("drag-motion", self.llevar)
+        lista.connect("drag-drop", lambda _w, ctx, _x, _y, h: bool(self.llevada) and (Gtk.drag_finish(ctx, True, False, h) or True))
         sc = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, vscrollbar_policy=Gtk.PolicyType.EXTERNAL)
         sc.set_propagate_natural_width(True)
         sc.add(lista)
@@ -710,6 +760,40 @@ class Barra(Gtk.Window):
         j = min(max(i + paso, 0), len(a) - 1)
         a.insert(j, a.pop(i))
         self.cambiar(a)
+
+    # Arrastrar una aplicacion: las demas se van corriendo, y al soltarla se guarda el orden
+    def levantar(self, b, ctx, ic):
+        self.llevada, self.fija, self.anulado = b, True, False
+        self.enfocar(None)
+        Gtk.drag_set_icon_gicon(ctx, ic, ICONO_BARRA // 2, ICONO_BARRA // 2)
+        b.set_opacity(0.35)
+
+    def llevar(self, lista, ctx, _x, y, h):
+        if not self.llevada:
+            return False                # un archivo .desktop: lo atiende la ventana
+        botones = lista.get_children()
+        n = max(0, min(int(y // max(1, self.llevada.get_allocated_height())), len(botones) - 1))
+        if botones.index(self.llevada) != n:
+            lista.reorder_child(self.llevada, n)
+        Gdk.drag_status(ctx, Gdk.DragAction.MOVE, h)
+        return True
+
+    def cancelar(self, _b, _ctx, motivo):
+        self.anulado = motivo == Gtk.DragResult.USER_CANCELLED          # Esc: como estaba
+        return True
+
+    def asentar(self, b, _ctx):
+        b.set_opacity(1)
+        orden = iter([x.id_ for x in b.get_parent().get_children()])
+        visibles = {x.id_ for x in b.get_parent().get_children()}
+        nuevo = [next(orden) if i in visibles else i for i in self.apps]     # las desinstaladas no se mueven
+        self.llevada = None
+        if self.anulado:
+            GLib.idle_add(self.llenar)
+        elif nuevo != self.apps:
+            self.apps = nuevo
+            guardar_apps(nuevo)
+        self.liberar()
 
     def quitar(self, id_):
         self.cambiar([a for a in self.apps if a != id_])

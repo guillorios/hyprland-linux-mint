@@ -172,7 +172,7 @@ WhatsApp, Discord, Gmail y Spotify son maquetas; en tu equipo se abren las aplic
 - **Carrusel de fondos** (Super+W), con buscador.
 - **Luces de juego** en teclados compatibles: se iluminan WASD y las teclas que más se usan.
 - **Notificaciones de vidrio** que cambian con el fondo.
-- **Iconos en el escritorio y barra lateral** que aparece al llevar el ratón al borde izquierdo (al derecho, si pones una barra a la izquierda).
+- **Iconos en el escritorio y barra lateral** que aparece al llevar el ratón al borde izquierdo (al derecho, si pones una barra a la izquierda). Sus aplicaciones se ordenan arrastrándolas, y los iconos crecen un poco al pasar el ratón.
 - **Paneles desde la barra**: wifi, Bluetooth, volumen por aplicación, música, clima y calendario.
 - **Horas del mundo** con un clic en la hora.
 - **Música en el centro de la barra**, con visualizadores, y medidores y clima plegables.
