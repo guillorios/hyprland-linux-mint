@@ -20,6 +20,7 @@ hl.config({ input = { kb_layout = "@DISTRIBUCION@", kb_variant = "@VARIANTE@" } 
 ---------------- PROGRAMAS AL INICIAR ----------------
 -- hl.on("hyprland.start", function()
 --     hl.exec_cmd("spotify")
+--     hl.exec_cmd(os.getenv("HOME") .. "/.config/hypr/UserScripts/LucesJuego.py normal")   -- colores de los teclados compatibles
 -- end)
 
 ---------------- ATAJOS PROPIOS ----------------

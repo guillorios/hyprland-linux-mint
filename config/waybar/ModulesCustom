@@ -14,14 +14,14 @@
 
 "custom/file_manager": {
 	"format": " ",
-	"on-click": "$HOME/.config/hypr/scripts/WaybarScripts.sh --files",
+	"on-click": "setsid -f $HOME/.config/hypr/scripts/WaybarScripts.sh --files",
 	"tooltip": true,
 	"tooltip-format": "File Manager",
 },
 
 "custom/tty": {
 	"format": " ",
-	"on-click": "$HOME/.config/hypr/scripts/WaybarScripts.sh --term",
+	"on-click": "setsid -f $HOME/.config/hypr/scripts/WaybarScripts.sh --term",
 	"tooltip": true,
 	"tooltip-format": "Launch Terminal",
 },
@@ -51,7 +51,7 @@
 
 "custom/ajustes": {
 	"format": "󰒓",
-	"on-click": "$HOME/.config/hypr/UserScripts/Ajustes.py",
+	"on-click": "setsid -f $HOME/.config/hypr/UserScripts/Ajustes.py",
 	"tooltip": true,
 	"tooltip-format": "Configuración del escritorio (Super+C)",
 },
@@ -73,7 +73,7 @@
 	"interval": 60,
 	"exec": "$HOME/.config/hypr/scripts/Hypridle.sh status",
 	"on-click": "$HOME/.config/hypr/scripts/Hypridle.sh toggle",
-	"on-click-right": "hyprlock"
+	"on-click-right": "setsid -f hyprlock"
 },
 
 "custom/light_dark": {
@@ -184,7 +184,7 @@
 	"exec": "$HOME/.config/hypr/UserScripts/Actualizaciones.sh",
 	"interval": 600,
 	"signal": 10,
-	"on-click": "mintupdate",
+	"on-click": "setsid -f mintupdate",
 	"on-click-right": "pkill -RTMIN+10 -x waybar",
 },
 // Separators

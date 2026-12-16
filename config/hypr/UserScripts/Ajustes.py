@@ -28,6 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cairo
 import Ecualizador
 import Fondos
+import LucesJuego
 import Musica
 import Traduccion
 import Volumen
@@ -297,6 +298,9 @@ def estado_rapido():
     if shutil.which("hypridle"):
         quieto = bool(salida("pgrep", "-x", "hypridle")) and not salida("pgrep", "-f", DESPIERTO)
         r["despierto"] = (not quieto, tr("Se bloquea solo") if quieto else tr("No se bloquea"))
+    if LucesJuego.hay():
+        juego = LucesJuego.MARCA.exists()
+        r["juego"] = (juego, tr("Teclas de juego") if juego else tr("Normales"))
     perfil = salida("powerprofilesctl", "get")
     if perfil in PERFILES:
         r["energia"] = (perfil == "performance", PERFILES[perfil][1])
@@ -560,13 +564,13 @@ class App(Gtk.Application):
         malla = Gtk.Grid(row_spacing=12, column_spacing=12, column_homogeneous=True, row_homogeneous=True)
         hay = estado_rapido()
         botones = [x for x in (("wifi", "󰖩", "Wifi"), ("bluetooth", "󰂯", "Bluetooth"), ("despierto", "󰅶", tr("No dormir")), ("noche", "󰖔", tr("Luz nocturna")),
-                               ("molestar", "󰂛", tr("No molestar")), ("energia", "󰓅", tr("Energía"))) if x[0] in hay]
+                               ("molestar", "󰂛", tr("No molestar")), ("energia", "󰓅", tr("Energía")), ("juego", "󰊴", tr("Luces de juego"))) if x[0] in hay]
         for i, (clave, glifo, n) in enumerate(botones):
             g, detalle = texto(glifo, "glifo", x=0.5), texto("", "tenue", x=0.5)
             detalle.set_max_width_chars(13)
             b = boton(columna(g, texto(n, x=0.5), detalle, sep=1, valign=Gtk.Align.CENTER), lambda c=clave: self.tocar_azulejo(c), "azulejo")
             self.azulejo[clave] = (b, g, detalle)
-            malla.attach(b, i % 2, i // 2, 1, 1)
+            malla.attach(b, i % 2, i // 2, 2 if i == len(botones) - 1 and i % 2 == 0 else 1, 1)     # el ultimo impar, a lo ancho
         abajo = Gtk.Box(spacing=12)
         abajo.pack_start(izquierda, False, False, 0)
         abajo.pack_start(malla, True, True, 0)
@@ -718,6 +722,8 @@ class App(Gtk.Application):
         elif clave == "noche":
             marcar(self.b_noche, si)
             lanzar(HYPR / "scripts/Hyprsunset.sh", "toggle")
+        elif clave == "juego":
+            lanzar(LucesJuego.__file__, "juego" if si else "normal")
         elif clave == "despierto":
             if si:
                 lanzar(*DESPIERTO[1:].split(), "--why=Panel de configuracion", "sleep", "infinity")
@@ -1068,7 +1074,21 @@ class App(Gtk.Application):
         if monitores:                       # es opcional: no viene en los repositorios de Mint
             hoja.pack_start(texto(tr("Monitores"), "seccion"), False, False, 0)
             hoja.pack_start(fila(boton(tr("󰍺  Posición y resolución"), lambda: self.abrir_y_cerrar(monitores))), False, False, 0)
+        if LucesJuego.usb_conectado():
+            hoja.pack_start(texto(tr("Teclado USB"), "seccion"), False, False, 0)
+            self.l_grabado = texto(tr("Pon un efecto con las teclas del teclado y grábalo: será el del modo normal."), "tenue")
+            hoja.pack_start(fila(boton(tr("󰆓  Grabar efecto actual"), self.grabar_luces)), False, False, 0)
+            hoja.pack_start(self.l_grabado, False, False, 0)
         return hoja
+
+    def grabar_luces(self):
+        if LucesJuego.MARCA.exists():
+            return self.l_grabado.set_text(tr("Apaga primero las luces de juego, en Inicio."))
+        try:
+            bien = not subprocess.run([LucesJuego.__file__, "grabar"], capture_output=True, timeout=4).returncode
+        except (OSError, subprocess.SubprocessError):
+            bien = False
+        self.l_grabado.set_text(tr("󰄬  Grabado. Es el que vuelve al salir del modo juego.") if bien else tr("No se pudo leer el teclado. Desconéctalo, conéctalo y prueba otra vez."))
 
     def barra_valor(self, glifo, valor, minimo, maximo, unidad, accion):
         cifra = texto(f"{valor}{unidad}", "tenue", x=1.0)

@@ -15,7 +15,7 @@
 	"format-icons": [
 		"󰈸"
 	],
-	"on-click-right": "$HOME/.config/hypr/scripts/WaybarScripts.sh --nvtop"
+	"on-click-right": "setsid -f $HOME/.config/hypr/scripts/WaybarScripts.sh --nvtop"
 },
 
 "backlight": {
@@ -80,7 +80,7 @@
 	"tooltip-format-enumerate-connected": " {device_alias} 󰂄{device_battery_percentage}%",
 	"tooltip": true,
 	"on-click": "$HOME/.local/share/bluetooth-panel/panel.py",
-	"on-click-right": "blueman-manager",
+	"on-click-right": "setsid -f blueman-manager",
 },
 
 // Al pasar el raton se despliega la fecha (group/hora, en UserModules); clic: horas del mundo
@@ -135,7 +135,7 @@
 	"format-icons": [
 		"▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"
 	],
-	"on-click-right": "gnome-system-monitor",
+	"on-click-right": "setsid -f gnome-system-monitor",
 },
 
 "disk": {
@@ -206,7 +206,7 @@
 	"format-alt-click": "click",
 	"tooltip": true,
 	"tooltip-format": "{used:0.1f}GB/{total:0.1f}G",
-	"on-click-right": "$HOME/.config/hypr/scripts/WaybarScripts.sh --btop"
+	"on-click-right": "setsid -f $HOME/.config/hypr/scripts/WaybarScripts.sh --btop"
 },
 
 "mpris": {
@@ -256,7 +256,7 @@
 		"󰤯", "󰤟", "󰤢", "󰤥", "󰤨"
 	],
 	"on-click": "$HOME/.config/hypr/UserScripts/WifiPanel.py",
-	"on-click-right": "$HOME/.config/hypr/scripts/WaybarScripts.sh --nmtui"
+	"on-click-right": "setsid -f $HOME/.config/hypr/scripts/WaybarScripts.sh --nmtui"
 },
 
 "network#speed": {
@@ -332,7 +332,7 @@
       "default": ["", "", ""]
     },
   "on-click": "pamixer --toggle-mute",
-  "on-click-right": "pavucontrol -t 3",
+  "on-click-right": "setsid -f pavucontrol -t 3",
   "tooltip": true,
   "tooltip-format": "{icon} {desc} | {volume}%",
 },
@@ -359,7 +359,7 @@
 	"format": "{icon} {volume} %",
 	"format-muted": " Mute",
 	"on-click": "$HOME/.config/hypr/scripts/Volume.sh --toggle",
-	"on-click-right": "pavucontrol -t 3",
+	"on-click-right": "setsid -f pavucontrol -t 3",
 	"on-scroll-up": "$HOME/.config/hypr/scripts/Volume.sh --inc",
 	"on-scroll-down": "$HOME/.config/hypr/scripts/Volume.sh --dec",
 	"format-icons": [

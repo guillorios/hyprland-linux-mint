@@ -164,6 +164,7 @@ WhatsApp, Discord, Gmail y Spotify son maquetas; en tu equipo se abren las aplic
 - **Buscador con categorías** (Super+D), con las mismas del menú de Cinnamon.
 - **Panel de configuración** (Super+C) con diez secciones, entre ellas un **inicio** con botones rápidos y un **ecualizador** para todo lo que suena.
 - **Carrusel de fondos** (Super+W), con buscador.
+- **Luces de juego** en teclados compatibles: se iluminan WASD y las teclas que más se usan.
 - **Notificaciones de vidrio** que cambian con el fondo.
 - **Iconos en el escritorio y barra lateral** que aparece al llevar el ratón al borde izquierdo.
 - **Paneles desde la barra**: wifi, Bluetooth, volumen por aplicación, música, clima y calendario.
@@ -313,7 +314,7 @@ Después puedes pedirle cambios con tus palabras: otros colores, otros iconos en
 | `Super` + `Alt` + `B` | Disposición de la barra |
 | `Super` + `Shift` + `A` | Animaciones |
 | `Super` + `Alt` + `O` | Más o menos desenfoque |
-| `Super` + `Shift` + `G` | Modo juego (sin animaciones) |
+| `Super` + `Shift` + `G` | Modo juego (sin animaciones; enciende las luces de juego si tu teclado es compatible) |
 | `Super` + `Alt` + `R` | Reiniciar la barra y las notificaciones |
 
 ### Utilidades
@@ -365,13 +366,13 @@ Se abre con **Super+C**. Los cambios se ven al momento y se conservan al reinici
 
 | Sección | Qué cambia |
 |---|---|
-| Inicio | Wifi, Bluetooth, bloqueo automático, luz nocturna, avisos y modo de energía. También la música y cómo va el equipo |
+| Inicio | Wifi, Bluetooth, bloqueo automático, luz nocturna, avisos, modo de energía y luces de juego. También la música y cómo va el equipo |
 | Colores | Automáticos según el fondo, más o menos intensos, o uno de los temas fijos. También los efectos del fondo |
 | Vidrio y ventanas | Desenfoque, opacidad, esquinas, espacios, bordes y cómo se acomodan |
 | Animaciones | Cómo entran, salen y se mueven las ventanas |
 | Barra | Qué iconos se ven arriba y abajo |
 | Escritorio | El reloj, los medidores y el gatico suelto |
-| Pantalla | Brillo del portátil y luz nocturna. Con `nwg-displays` instalado, también la posición de los monitores |
+| Pantalla | Brillo del portátil y luz nocturna. Con `nwg-displays` instalado, también la posición de los monitores. Con el teclado USB compatible, grabar su efecto |
 | Sonido | Salida, micrófono y volumen de cada programa |
 | Ecualizador | Diez bandas y ocho estilos, de *Graves* a *Noche* |
 | Herramientas | Modo juego, atajos, portapapeles, calculadora y más |
@@ -383,6 +384,27 @@ Se abre con **Super+C**. Los cambios se ven al momento y se conservan al reinici
   Si `personal.lua` cambia lo mismo, manda `personal.lua`.
 - **El ecualizador** viene apagado. Funciona con PipeWire, el sonido que ya trae Mint 22, y no instala nada. Encendido gasta unos
   30 MB de memoria; apagado, nada. Baja un poco el volumen general para que los realces no distorsionen.
+
+## Luces de juego
+
+Es opcional: si tu teclado no es compatible, el botón no aparece. Se encienden en **Super+C → Inicio** o con el modo juego (Super+Shift+G).
+
+| Teclado | Jugando | Normal | Qué necesita |
+|---|---|---|---|
+| Portátiles Acer con teclado de 4 zonas. Probado en un Nitro AN515-58 | Solo la zona de WASD y la de las flechas | Un color fijo por zona | El módulo [facer](https://github.com/JafarAkhondali/acer-predator-turbo-and-rgb-keyboard-linux-module), con permiso de escritura en `/dev/acer-gkbbl-0` y `/dev/acer-gkbbl-static-0` |
+| USB EVision `320f:5000`. Probado en uno de 60 % | Esc, WASD, Shift, Enter y espacio | El efecto que tenía | [OpenRGB](https://openrgb.org) 1.1 y sus reglas udev |
+
+El instalador no trae ni el módulo ni OpenRGB. Para OpenRGB, baja el AppImage de su página y descomprímelo aquí:
+
+```bash
+mkdir -p ~/.local/share/openrgb/home/.config/OpenRGB/logs && cd ~/.local/share/openrgb
+chmod +x ~/Descargas/OpenRGB_*.AppImage && ~/Descargas/OpenRGB_*.AppImage --appimage-extract
+```
+
+- La primera vez se guarda el efecto que tenga el teclado USB, para devolvérselo. Para cambiarlo, pon otro y pulsa
+  **Super+C → Pantalla → Grabar efecto actual**. Los colores pintados tecla por tecla no se pueden guardar: se pierden.
+- Los colores y las teclas están en las primeras líneas de `~/.config/hypr/UserScripts/LucesJuego.py`.
+- Las luces no cambian solas al iniciar sesión. Si lo quieres, hay un ejemplo en `personal.lua`.
 
 ## El texto del gatico, a fondo
 
@@ -490,6 +512,7 @@ hyprctl reload
 | Avisos del gatico | `~/.config/hypr/UserScripts/TextoGatico.py` (primeras líneas) |
 | Tamaño y lista de las ventanitas | `APPS`, en `~/.config/hypr/UserScripts/Ventanita.py` |
 | Sensibilidad de las barritas de música | `ALTURAS`, en `~/.config/hypr/UserScripts/Visualizador.py` |
+| Colores y teclas de las luces de juego | `~/.config/hypr/UserScripts/LucesJuego.py` (primeras líneas) |
 | Notificaciones | `~/.config/swaync/style.css` |
 | Pantalla de bloqueo | `~/.config/hypr/hyprlock.conf` |
 | Minutos hasta el bloqueo | `~/.config/hypr/hypridle.conf` |

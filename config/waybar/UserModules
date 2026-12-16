@@ -35,8 +35,8 @@
 	"format": "{}",
 	"return-type": "json",
 	"exec": "$HOME/.config/hypr/UserScripts/BarraInfo.sh nvidia",
-	"on-click": "nvidia-settings",
-	"on-click-right": "kitty nvtop",
+	"on-click": "setsid -f nvidia-settings",
+	"on-click-right": "setsid -f kitty nvtop",
 	"interval": 10,
 },
 
@@ -44,7 +44,7 @@
 	"format": "{}",
 	"return-type": "json",
 	"exec": "$HOME/.config/hypr/UserScripts/BarraInfo.sh impresoras",
-	"on-click": "system-config-printer",
+	"on-click": "setsid -f system-config-printer",
 	"interval": 30,
 },
 

@@ -8,6 +8,7 @@ if [ "$1" = estado ]; then [ -e "$marca" ] && echo si || echo no; exit; fi
 
 if [ ! -e "$marca" ]; then
     touch "$marca"
+    setsid -f "$HOME/.config/hypr/UserScripts/LucesJuego.py" juego >/dev/null 2>&1
     hyprctl eval 'hl.config({
         animations = { enabled = false },
         decoration = { shadow = { enabled = false }, blur = { enabled = false }, rounding = 0 },
@@ -18,6 +19,7 @@ if [ ! -e "$marca" ]; then
     notify-send -e -u low -i "$notif" " Gamemode:" " enabled"
 else
     rm -f "$marca"
+    setsid -f "$HOME/.config/hypr/UserScripts/LucesJuego.py" normal >/dev/null 2>&1
     hyprctl reload
     setsid -f swww-daemon --format xrgb >/dev/null 2>&1
     "$HOME/.config/hypr/UserScripts/Fondo.sh" restaurar      # cada pantalla con el suyo
