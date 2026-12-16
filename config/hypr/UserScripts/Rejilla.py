@@ -256,6 +256,14 @@ class Rejilla(Gtk.Application):
         a.connect("motion-notify-event", self.mover)
         self.abrir_ventana()
         self.animar()
+        self.raya = True                                # el cursor del buscador
+        GLib.timeout_add(550, self.parpadear)
+
+    def parpadear(self):
+        self.raya = not self.raya
+        if not self.nombrando and not self.lleva:
+            self.area.queue_draw_area(0, 0, self.area.get_allocated_width(), 90)
+        return True
 
     def armar(self):
         self.todas, self.inicio, self.ocultas = aplicaciones()
@@ -480,7 +488,7 @@ class Rejilla(Gtk.Application):
         self.area.queue_draw()
 
     def filtrar(self, texto):
-        self.busca = texto
+        self.busca, self.raya = texto, True
         partes = llano(texto).split()
         if not partes:
             return self.cambiar(self.carpeta.apps if self.carpeta else self.categorias[self.cat][2])
@@ -653,7 +661,7 @@ class Rejilla(Gtk.Application):
             elif z and self.menu and nombre[0] == "m" and nombre[1:].isdigit():
                 self.menu["sel"] = int(nombre[1:])
             v = self.area.get_window()
-            v and v.set_cursor(Gdk.Cursor.new_from_name(Gdk.Display.get_default(), "pointer" if z and z[5] else "default"))
+            v and v.set_cursor(Gdk.Cursor.new_from_name(Gdk.Display.get_default(), "text" if nombre == "buscar" else "pointer" if z and z[5] else "default"))
             self.area.queue_draw()
 
     def clic(self, _a, e):
@@ -714,11 +722,18 @@ class Rejilla(Gtk.Application):
         redondo(c, x, y, w, h, h / 2)
         c.set_source_rgba(1, 1, 1, .13)
         c.fill_preserve()
-        c.set_source_rgba(*(self.col["vivo"] if self.busca else (1, 1, 1)), .8 if self.busca else .12)
-        c.set_line_width(1.2)
+        activo = not self.nombrando and not self.menu   # lo que se escriba cae aqui
+        c.set_source_rgba(*(self.col["vivo"] if activo else (1, 1, 1)), .8 if activo else .12)
+        c.set_line_width(1.4)
         c.stroke()
         self.letra(c, "󰍉", x + 18, y + h / 2, 13, a=.8)
-        self.letra(c, self.busca + "▏" if self.busca else tr("Escribe para buscar"), x + 46, y + h / 2, 11.5, a=1 if self.busca else .6, ancho=w - 80)
+        ancho = self.letra(c, self.busca, x + 46, y + h / 2, 11.5, ancho=w - 80) if self.busca else 0
+        if not self.busca:
+            self.letra(c, tr("Escribe para buscar"), x + 51, y + h / 2, 11.5, a=.6, ancho=w - 80)
+        if activo and self.raya:
+            redondo(c, x + 46 + min(ancho, w - 80) + (1 if ancho else 0), y + 12, 2, h - 24, 1)
+            c.set_source_rgba(*self.col["texto"], 1)
+            c.fill()
         self.zonas.append((x, y, w, h, "buscar", None))
 
     def miniaturas(self, c, W):
