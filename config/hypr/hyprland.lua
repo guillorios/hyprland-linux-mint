@@ -92,6 +92,7 @@ local startup = {
     "test -f " .. hypr .. "/apariencia.dconf && dconf load /org/gnome/desktop/interface/ < " .. hypr .. "/apariencia.dconf",   -- iconos y letra elegidos en Super+C, aunque otro escritorio los cambie
     "swww-daemon --format xrgb",
     userScripts .. "/Fondo.sh restaurar",
+    userScripts .. "/FondoVivo.py",          -- lluvia y luces en los fondos de FondosVivos.json
     userScripts .. "/Escritorio.py",         -- iconos del escritorio y barra lateral
     userScripts .. "/Mascota.sh iniciar",     -- oneko, si quedo activado
     "dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP",

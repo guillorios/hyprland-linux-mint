@@ -218,7 +218,8 @@ WhatsApp, Discord, Gmail y Spotify son maquetas; en tu equipo se abren las aplic
 - **Panel de configuración** (Super+C) con diez secciones, entre ellas un **inicio** con botones rápidos y un **ecualizador** para todo lo que suena.
 - **Chuleta de atajos que se puede pulsar** (Super+Alt+H): cada tarjeta hace lo que dice.
 - **Barras donde quieras**: cada una arriba, abajo, a la izquierda o a la derecha, desde el panel.
-- **Carrusel de fondos** (Super+W), con buscador.
+- **Carrusel de fondos** (Super+W), con buscador y filtro de estáticos y con movimiento.
+- **Fondos con movimiento**: lluvia, neones, pantallas, vapor o viento dentro de 14 fondos conocidos, sin usar videos.
 - **Luces de juego** en teclados compatibles: se iluminan WASD y las teclas que más se usan.
 - **Notificaciones de vidrio** que cambian con el fondo.
 - **Iconos en el escritorio y barra lateral** que aparece al llevar el ratón al borde izquierdo (al derecho, si pones una barra a la izquierda). Sus aplicaciones se ordenan arrastrándolas, y los iconos crecen un poco al pasar el ratón.
@@ -399,6 +400,33 @@ terminal toman los colores del fondo. Si la carpeta está vacía, se usa el fond
 En el carrusel, pasa con las flechas o la rueda, escribe para buscar, pulsa `Intro` para poner el fondo y `Esc` para salir.
 Con varias pantallas, cambia la activa.
 
+### Fondos con movimiento
+
+Algunos fondos cobran vida: llueve detrás de la ventana, titilan los equipos, se mueve el pelo con el viento. No son videos:
+`FondoVivo.py` dibuja solo esos pedazos encima de la imagen. Están en el carrusel, en **Con movimiento**, y llevan la marca ▶.
+
+| Fondo | Qué se mueve |
+|---|---|
+| `Anime-Room.png` | Lluvia en las ventanas y luces del equipo de sonido |
+| `Anime-Girl5.png` | Equipos, parlante y ciudad |
+| `IT_guy.png` | Servidores y código en las pantallas |
+| `Linux-user-Room.png` | Lluvia, terminal, radio y videojuego |
+| `Lofi - Chill Room.png` | Televisores, teclado y vapor |
+| `Lofi - Chill Room2.jpeg` | Lluvia, ciudad, parlante, televisor y código |
+| `Lofi-Cafe2.png` | Lluvia, toldo que gotea, bombillos, hojas y vapor |
+| `Lofi-Urban-Nightscape.png` | Ciudad, avisos, faroles y árboles |
+| `Manga-Girl-Rain.png` | Lluvia que rebota en la sombrilla, pelo y bandera |
+| `miyamoto.jpg` | Nubes, pelo y aves |
+| `Purple-bedroom-monsters.jpg` | Estática, lámpara de lava y neones |
+| `Purple-night-street-view.jpg` | Rieles, vitrinas, neones y banderas |
+| `Retro - Programmer.jpeg` | Programador, terminal, discos, notas y carros voladores |
+| `Scifi-Room.png` | Lluvia, neones y un gato que parpadea |
+
+- Las imágenes no vienen aquí. Se reconocen por el **nombre del archivo**: si tienes la misma imagen con otro nombre, ponle el de la tabla.
+- Funcionan en pantallas 16:9. Se detienen si una ventana los tapa o si el portátil está sin cargador.
+- Mientras se ven, gastan más o menos entre 20 % y 40 % de un núcleo, según el fondo (medido en seis de ellos). Se apagan en **Super+C > Escritorio**.
+- Las escenas están en `FondosVivos.json`, con medidas de 1920x1080. Puedes agregar las tuyas.
+
 Este repositorio no incluye fondos, porque cada uno tiene su autor. Algunos sitios donde encontrarlos:
 
 | Sitio | Qué tiene |
@@ -429,7 +457,7 @@ Se abre con **Super+C**. Los cambios se ven al momento y se conservan al reinici
 | Vidrio y ventanas | Desenfoque, opacidad, esquinas, espacios, bordes y cómo se acomodan |
 | Animaciones | Cómo entran, salen y se mueven las ventanas |
 | Barra | El lado de cada barra (arriba, abajo, izquierda o derecha) y qué iconos se ven |
-| Escritorio | El reloj, los medidores y el gatico suelto. También los iconos, la letra y el modo oscuro de los programas |
+| Escritorio | El reloj, los medidores, los fondos con movimiento y el gatico suelto. También los iconos, la letra y el modo oscuro de los programas |
 | Pantalla | Brillo del portátil y luz nocturna. Cuántos escritorios tiene cada pantalla, su juego y su color. Con `nwg-displays` instalado, también la posición de los monitores. Con el teclado USB compatible, grabar su efecto |
 | Sonido | Salida, micrófono y volumen de cada programa |
 | Ecualizador | Diez bandas y ocho estilos, de *Graves* a *Noche* |

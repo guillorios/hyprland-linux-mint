@@ -63,6 +63,17 @@ MODULOS = [(tr("Barra de la hora y la música"), [
     ("group/apps", "󰖲", tr("Ventanitas")), ("wlr/taskbar", "󱂬", tr("Ventanas")), ("custom/texto", "󰅺", tr("Texto del gatico")), ("custom/oneko", "󰄛", tr("Gatico")),
     ("tray", "󱊔", tr("Bandeja")), ("custom/updater", "󰚰", tr("Actualizaciones")), ("group/notify", "󰂚", tr("Notificaciones")), ("custom/bloqueos", "󰘲", tr("Mayúsculas")),
     ("custom/idioma", "󰌌", tr("Idioma")), ("pulseaudio", "󰕾", tr("Volumen")), ("pulseaudio#microphone", "󰍬", tr("Micrófono")), ("custom/nightlight", "󰖔", tr("Luz nocturna"))])]
+FONDOS_QUIETOS = Path.home() / ".config/escritorio/fondos-quietos"      # lo mira FondoVivo.py
+
+
+def fondos_vivos(si):
+    if si:
+        FONDOS_QUIETOS.unlink(missing_ok=True)
+    else:
+        FONDOS_QUIETOS.parent.mkdir(parents=True, exist_ok=True)
+        FONDOS_QUIETOS.touch()
+
+
 TEMAS = [   # nombre en wallust, como se muestra, fondo y tres colores
     ("Catppuccin-Mocha", "Catppuccin", "#1E1E2E #F5C2E7 #89B4FA #94E2D5"),
     ("Tokyo-Night", "Tokyo Night", "#1A1B26 #BB9AF7 #7AA2F7 #7DCFFF"),
@@ -1136,6 +1147,7 @@ class App(Gtk.Application):
         hoja = columna(
             self.interruptor("󰥔", tr("Reloj"), tr("La hora grande en el centro"), "reloj" not in ocultos, widget("reloj")),
             self.interruptor("󰓅", tr("Medidores"), tr("CPU, RAM, disco y batería"), "anillos" not in ocultos, widget("anillos")),
+            self.interruptor("󰐊", tr("Fondos con movimiento"), tr("Lluvia y luces en los fondos marcados con ▶"), not FONDOS_QUIETOS.exists(), fondos_vivos),
             self.interruptor("󰄛", tr("Gatico suelto"), tr("Sale de la barra a perseguir el ratón"),
                              "activa" in salida(mascota, "estado"), lambda _si: lanzar(mascota, "alternar")),
             sep=12, margin_end=8)

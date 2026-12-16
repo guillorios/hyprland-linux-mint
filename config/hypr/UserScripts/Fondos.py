@@ -2,6 +2,7 @@
 """Carrusel para elegir el fondo de pantalla. Otra vez lo cierra.
 
 Flechas o rueda: pasar   Intro o clic: poner   Escribir: buscar por nombre   Esc: cerrar
+Arriba se eligen todos, los estaticos o los que tienen movimiento (los GIF y los de FondosVivos.json).
 Cambia el fondo con swww y los colores del escritorio con wallust, en la pantalla donde se abre o en todas.
 """
 import hashlib
@@ -36,6 +37,14 @@ ANCHO, ALTO = 1240, 430              # del panel
 CW, CH = 416, 234                    # de la imagen del centro
 LADOS = 4                            # imagenes a cada lado
 TRANSICION = "--transition-fps 60 --transition-type any --transition-duration 2 --transition-bezier .43,1.19,1,.4".split()
+
+
+def con_vida():
+    """Nombres de los fondos a los que FondoVivo.py les da movimiento."""
+    try:
+        return set(json.loads((Path(__file__).resolve().parent / "FondosVivos.json").read_text()))
+    except (OSError, ValueError):
+        return set()
 
 
 def color(h):
@@ -133,7 +142,9 @@ class Carrusel(Gtk.Application):
         mons = hypr("monitors")
         self.mon = next((m for m in mons if m["focused"]), mons[0])
         self.pantallas, self.en_todas = [m["name"] for m in mons], False
-        self.lista, self.busca = self.todas, ""
+        self.lista, self.busca, self.clase = self.todas, "", "todos"
+        vivos = con_vida()
+        self.vivos = {f for f in self.todas if f.name in vivos or f.suffix.lower() == ".gif"}
         self.activa = Path(self.ahora.get(self.mon["name"], ""))
         self.sel = next((i for i, f in enumerate(self.todas) if f == self.activa), 0)
         self.pos, self.antes, self.abre = self.sel - 2.5, None, 0.0      # entra deslizandose
@@ -233,12 +244,17 @@ class Carrusel(Gtk.Application):
         self.pedir()
         self.animar()
 
+    def clasificar(self, clase):
+        self.clase = clase
+        self.filtrar(self.busca)
+
     def filtrar(self, texto):
         self.busca = texto
         elegida = self.lista[self.sel] if self.lista else None
         partes = texto.lower().split()
-        self.lista = [f for f in self.todas if all(p in f.stem.lower() for p in partes)]
-        self.sel = self.lista.index(elegida) if elegida in self.lista else 0
+        self.lista = [f for f in self.todas if all(p in f.stem.lower() for p in partes)
+                      and (self.clase == "todos" or (f in self.vivos) == (self.clase == "vivos"))]
+        self.sel = self.lista.index(elegida) if elegida in self.lista else self.lista.index(self.activa) if self.activa in self.lista else 0
         self.pos = self.sel
         self.pedir()
         self.area.queue_draw()
@@ -401,6 +417,12 @@ class Carrusel(Gtk.Application):
             c.set_source_rgba(1, 1, 1, .13 * velo)
             c.set_line_width(1)
             c.stroke()
+        if self.lista[i] in self.vivos and m < 2.5:
+            a = min(1, 2.5 - m)
+            redondo(c, x0 + 12 * esc, cy - h / 2 + 12, 24, 22, 11)
+            c.set_source_rgba(*self.col["base"], .80 * a)
+            c.fill()
+            self.letra(c, "󰐊", x0 + 12 * esc + 12, cy - h / 2 + 23, 10, 700, a, centro=True, col=self.col["vivo"])
         if self.lista[i] == self.activa and m < 1.5:
             redondo(c, x1 - 72 * esc, cy - h / 2 + 12, 60, 22, 11)
             c.set_source_rgba(*self.col["vivo"], .95 * (1 - m / 1.5))
@@ -437,6 +459,9 @@ class Carrusel(Gtk.Application):
         if len(self.pantallas) > 1:
             px += self.pastilla(c, tr("Esta pantalla"), px, ty, "esta", lambda: self.cambiar_pantallas(False), not self.en_todas) + 6
             px += self.pastilla(c, tr("Todas"), px, ty, "todas", lambda: self.cambiar_pantallas(True), self.en_todas) + 6
+            px += 22
+        for clase, nombre in (("todos", tr("Todos")), ("quietos", tr("󰋩  Estáticos")), ("vivos", tr("󰐊  Con movimiento"))):
+            px += self.pastilla(c, nombre, px, ty, clase, lambda k=clase: self.clasificar(k), self.clase == clase) + 6
         cerrar = self.pastilla(c, "✕", x + an - 24, ty, "cerrar", self.quit, derecha=True)
         self.pastilla(c, tr("󰒝  Al azar"), x + an - 32 - cerrar, ty, "azar", self.azar, derecha=True)
         # imagenes
@@ -449,7 +474,7 @@ class Carrusel(Gtk.Application):
             self.carta(c, i, cx, cy)
         c.restore()
         if not self.lista:
-            self.letra(c, tr("Ningún fondo se llama así"), cx, cy, 13, 500, .8, centro=True)
+            self.letra(c, tr("Ningún fondo se llama así") if self.busca else tr("Aún no hay fondos de este tipo"), cx, cy, 13, 500, .8, centro=True)
         # abajo
         by = y + ALTO - 30
         if self.lista:

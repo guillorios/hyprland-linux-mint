@@ -803,5 +803,11 @@
  "Elegir la hora, o quitarla": "Pick the time, or remove it",
  "󰥔  Poner hora": "󰥔  Set time",
  "Las tareas no llevan hora: usa Cita": "Tasks have no time: use Event",
- "NOTIFICACIONES": "NOTIFICATIONS"
+ "NOTIFICACIONES": "NOTIFICATIONS",
+ "Todos": "All",
+ "󰋩  Estáticos": "󰋩  Still",
+ "󰐊  Con movimiento": "󰐊  Animated",
+ "Aún no hay fondos de este tipo": "No wallpapers of this kind yet",
+ "Fondos con movimiento": "Animated wallpapers",
+ "Lluvia y luces en los fondos marcados con ▶": "Rain and lights on wallpapers marked ▶"
 }

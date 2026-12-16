@@ -91,7 +91,7 @@ instalar_programas() {
         network-manager-gnome blueman imagemagick ffmpeg jq bc socat psmisc rsync unzip libnotify-bin \
         btop nvtop qalc gnome-calculator gnome-system-monitor loupe mousepad cups-client \
         qt5ct qt6ct qt5-style-kvantum qt5-style-kvantum-themes \
-        python3-gi python3-gi-cairo python3-cairo python3-pil gir1.2-gtk-3.0 gir1.2-gtklayershell-0.1 \
+        python3-gi python3-gi-cairo python3-cairo python3-pil python3-numpy gir1.2-gtk-3.0 gir1.2-gtklayershell-0.1 \
         gir1.2-nm-1.0 gir1.2-ecal-2.0 gir1.2-edataserver-1.2 gir1.2-ical-3.0 gnome-calendar endeavour baobab \
         gir1.2-gmenu-3.0 gir1.2-cmenu-3.0 gir1.2-gdkpixbuf-2.0 \
         dconf-cli fonts-noto-core fonts-noto-color-emoji fonts-font-awesome
