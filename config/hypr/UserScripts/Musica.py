@@ -278,6 +278,7 @@ def panel():
     gi.require_version("Gdk", "3.0")
     gi.require_version("GtkLayerShell", "0.1")
     from gi.repository import Gdk, GdkPixbuf, Gtk, GtkLayerShell as Layer, Pango
+    from Ondas import Ondas
     ANCHO, ARTE, VUELTA = 370, 84, 8           # VUELTA: segundos que tarda el disco
     CSS = b"""
     * { font-family: "JetBrainsMono Nerd Font"; font-size: 13px; text-shadow: none; box-shadow: none; }
@@ -419,6 +420,9 @@ def panel():
             self.caja.set_size_request(ANCHO, -1)
             self.lista = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)       # lo que suena: se rehace al cambiar
             self.caja.pack_start(self.lista, False, False, 0)
+            self.ondas = Ondas(ANCHO, 130)                  # solo cuando hay algo que oir
+            self.ondas.set_no_show_all(True)
+            self.caja.pack_start(self.ondas, False, False, 0)
             self.caja.pack_start(self.fila_volumen(), False, False, 0)
             b = Gtk.Button(label=tr("󰝚  Abrir Spotify"))
             b.get_style_context().add_class("biblioteca")
@@ -452,6 +456,7 @@ def panel():
                 col.pack_start(bot, False, False, 0)
                 fila.pack_start(col, True, True, 0)
                 self.lista.pack_start(fila, False, False, 0)
+            self.ondas.set_visible(any(p["suena"] for p in r))
             self.caja.show_all()
 
         def fila_volumen(self):

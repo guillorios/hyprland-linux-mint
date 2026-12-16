@@ -768,5 +768,14 @@
  "{} pasó a {}": "{} moved to {}",
  "{} salió de la carpeta": "{} was taken out of the folder",
  "{}: sus aplicaciones quedaron sueltas": "{}: its apps are no longer in a folder",
- "Suéltala aquí para sacarla": "Drop it here to take it out"
+ "Suéltala aquí para sacarla": "Drop it here to take it out",
+ "Tu espacio": "Your space",
+ "Audio": "Audio",
+ "Equipo": "Computer",
+ "Ondas": "Waves",
+ "Túnel": "Tunnel",
+ "Flor": "Flower",
+ "Fuego": "Fire",
+ "Estrellas": "Stars",
+ "Clic: otro efecto": "Click: another effect"
 }

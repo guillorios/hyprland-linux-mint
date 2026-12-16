@@ -108,6 +108,11 @@ Carátula, canción, botones y un visualizador a cada lado. Un clic en el nombre
 la aplicación que suena. Sin música queda solo una nota: un clic abre Spotify. En el panel, la carátula gira como un disco
 mientras suena, y debajo está el volumen.
 
+Debajo se mueven unas **ondas psicodélicas** al ritmo de lo que suena, como las de Winamp. Un clic cambia entre los cinco efectos:
+*Ondas*, *Túnel*, *Flor*, *Fuego* y *Estrellas*.
+
+![Los cinco efectos: ondas, túnel, flor, fuego y estrellas](capturas/ondas.webp)
+
 ![Barritas de música en movimiento](capturas/musica.gif)
 
 ![Panel de la música](capturas/musica-panel.webp)
@@ -681,6 +686,7 @@ salida de `hyprctl version`.
 - Los mensajes de los audífonos Sony se conocen gracias a [Gadgetbridge](https://codeberg.org/Freeyourgadget/Gadgetbridge), que los
   descifró y documentó.
 - La rejilla de aplicaciones se inspira en la de [GNOME](https://www.gnome.org) en Ubuntu.
+- Las ondas de la música siguen la idea de MilkDrop, el visualizador de Winamp creado por [Ryan Geiss](https://www.geisswerks.com).
 - El clima viene de [Open-Meteo](https://open-meteo.com).
 - Hecho por [guillorios](https://github.com/guillorios) con ayuda de **[Claude](https://claude.com/claude-code)**, de Anthropic:
   los paneles, el carrusel, el ecualizador, el gatico y sus avisos, la música en la barra, las ventanitas, la agenda, el instalador y esta guía salieron de conversaciones con Claude Code.

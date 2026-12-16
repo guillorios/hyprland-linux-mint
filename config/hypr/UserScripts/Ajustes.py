@@ -124,7 +124,9 @@ def estilo():
     button:focus {{ border-color: {rgba(v, .6)}; }}
     button.si {{ background: {rgba(fuerte, .85)}; border-color: {rgba(v, .9)}; }}
     button.si label {{ font-weight: 600; color: #fff; }}
-    .lado button {{ background: transparent; border-color: transparent; padding: 9px 12px; }}
+    .lado button {{ background: transparent; border-color: transparent; padding: 6px 12px; }}
+    .grupo {{ color: {rgba(m(v, t, .35))}; font-size: 10.5px; font-weight: bold; letter-spacing: 2px; }}
+    .raya {{ background: {rgba(t, .18)}; min-height: 1px; }}
     .lado button:hover {{ background: rgba(255,255,255,0.08); }}
     .lado button.si {{ background: {rgba(fuerte, .85)}; border-color: {rgba(v, .8)}; }}
     button.junto {{ padding: 9px 4px; }}
@@ -427,19 +429,24 @@ class App(Gtk.Application):
         self.hojas = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=160)
         self.titulo, self.glifo = texto("", "grande"), texto("", "insignia", x=0.5)
         self.menu = {}
-        lado = clase(columna(fila(texto("󰒓", "glifo"), texto(tr("Configuración"), "marca"), margin_start=10, margin_bottom=8), sep=4), "lado")
+        lado = clase(columna(fila(texto("󰒓", "glifo"), texto(tr("Configuración"), "marca"), margin_start=10, margin_bottom=6), sep=2), "lado")
         lado.set_size_request(210, -1)
-        for clave, glifo, nombre, hacer in (("inicio", "󰋜", tr("Inicio"), self.hoja_inicio),
-                                            ("colores", "󰏘", tr("Colores"), self.hoja_colores),
-                                            ("ventanas", "󰂵", tr("Vidrio y ventanas"), self.hoja_ventanas),
-                                            ("animaciones", "󰑮", tr("Animaciones"), self.hoja_animaciones),
-                                            ("barra", "󰍜", tr("Barra"), self.hoja_barra),
-                                            ("escritorio", "󰇄", tr("Escritorio"), self.hoja_escritorio),
-                                            ("pantalla", "󰍹", tr("Pantalla"), self.hoja_pantalla),
-                                            ("sonido", "󰕾", tr("Sonido"), self.hoja_sonido),
-                                            ("ecualizador", "󰺢", tr("Ecualizador"), self.hoja_ecualizador),
-                                            ("herramientas", "󰦬", tr("Herramientas"), self.hoja_herramientas),
-                                             ("sistema", "󰌽", tr("Sistema"), self.hoja_sistema)):
+        grupos = (("", (("inicio", "󰋜", tr("Inicio"), self.hoja_inicio),)),
+                  (tr("Apariencia"), (("colores", "󰏘", tr("Colores"), self.hoja_colores),
+                                      ("ventanas", "󰂵", tr("Vidrio y ventanas"), self.hoja_ventanas),
+                                      ("animaciones", "󰑮", tr("Animaciones"), self.hoja_animaciones))),
+                  (tr("Tu espacio"), (("barra", "󰍜", tr("Barra"), self.hoja_barra),
+                                      ("escritorio", "󰇄", tr("Escritorio"), self.hoja_escritorio),
+                                      ("pantalla", "󰍹", tr("Pantalla"), self.hoja_pantalla))),
+                  (tr("Audio"), (("sonido", "󰕾", tr("Sonido"), self.hoja_sonido),
+                                 ("ecualizador", "󰺢", tr("Ecualizador"), self.hoja_ecualizador))),
+                  (tr("Equipo"), (("herramientas", "󰦬", tr("Herramientas"), self.hoja_herramientas),
+                                  ("sistema", "󰌽", tr("Sistema"), self.hoja_sistema))))
+        for grupo, clave, glifo, nombre, hacer in ((g if n == 0 else "", *s) for g, secciones in grupos for n, s in enumerate(secciones)):
+            if grupo:
+                titulo = fila(clase(Gtk.Label(label=grupo.upper()), "grupo"), margin_start=12, margin_end=8, margin_top=8, margin_bottom=2)
+                titulo.pack_start(clase(Gtk.Box(valign=Gtk.Align.CENTER), "raya"), True, True, 0)
+                lado.pack_start(titulo, False, False, 0)
             rollo = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
             rollo.add(hacer())
             self.hojas.add_named(rollo, clave)
@@ -463,7 +470,7 @@ class App(Gtk.Application):
         derecha = columna(arriba, sep=14)
         derecha.pack_start(self.hojas, True, True, 0)
         self.panel = clase(Gtk.Box(spacing=20), "panel")
-        self.panel.set_size_request(920, 660)
+        self.panel.set_size_request(920, 700)
         self.panel.pack_start(lado, False, False, 0)
         self.panel.pack_start(derecha, True, True, 0)
         self.ventana()
