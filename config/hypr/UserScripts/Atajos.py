@@ -42,7 +42,8 @@ GEMELAS = {(0, "xf86audiopause"), (0, "xf86audiostop"), (9, "alt_l"), (0, "xf86l
 # (clave, icono, nombre, [(teclas, que hace, detalle)]).  Teclas: "Super Shift|H J K L"; las de despues de | son alternativas
 HOJAS = [
     ("basico", "󰓎", "Lo esencial", [
-        ("Super|D", "Buscar aplicaciones", "Escribe, o Tab para categorías"),
+        ("Super|D", "Todas las aplicaciones", "Con páginas, categorías y buscador"),
+        ("Super Shift|D", "Buscador de antes", "Escribe, o Tab para categorías"),
         ("Super|Enter", "Terminal", "kitty"),
         ("Super|E", "Archivos", "Tus carpetas"),
         ("Super|B", "Navegador", "El que uses siempre"),

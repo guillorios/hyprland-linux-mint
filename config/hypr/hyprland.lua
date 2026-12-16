@@ -284,7 +284,8 @@ local function floatAll()
     end
 end
 
-bind(M .. "D", "app launcher", userScripts .. "/Aplicaciones.sh")
+bind(M .. "D", "all applications", userScripts .. "/Rejilla.py")
+bind(MS .. "D", "app launcher", userScripts .. "/Aplicaciones.sh")
 bind(M .. "B", "open default browser", "xdg-open \"https://\"")
 bind(M .. "A", "desktop overview", scripts .. "/OverviewToggle.sh")
 bind(M .. "Return", "Open terminal", term)

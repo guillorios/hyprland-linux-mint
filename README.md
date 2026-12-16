@@ -47,6 +47,13 @@ Cinnamon no se toca: eliges uno u otro al iniciar sesión.
 | **Redes wifi** | **Dispositivos Bluetooth** |
 | ![Panel de redes wifi](capturas/wifi.webp) | ![Panel de dispositivos Bluetooth](capturas/dispositivos.webp) |
 
+### Todas las aplicaciones
+
+**Super+D**, o un clic en la gota de la barra de abajo, abre todas tus aplicaciones a pantalla completa. Escribe para buscar, o elige
+una categoría: *Más usadas* trae las que más abres y las recientes. Arriba están los escritorios de esa pantalla, en miniatura.
+
+![Rejilla de aplicaciones con buscador, escritorios y categorías](capturas/rejilla.webp)
+
 ### Panel de configuración
 
 Con **Super+C**, o con el engranaje de la barra, se cambia casi todo sin editar archivos: colores, vidrio, animaciones, dónde va cada barra y qué sale en ella, brillo y sonido.
@@ -173,7 +180,7 @@ y la bolita marca qué hora es allá. Al pasar el ratón por la hora se desplieg
 ### Lo que se despliega
 
 Para que la barra quede limpia, los medidores salen al pasar el ratón por la temperatura, y el detalle del clima, al pasarlo
-por los grados. La gota de abajo abre archivos, terminal, navegador y ajustes.
+por los grados. La gota de abajo despliega archivos, terminal, navegador y ajustes.
 
 ![Medidores y clima, plegados y desplegados](capturas/plegables.webp)
 
@@ -183,7 +190,8 @@ WhatsApp, Discord, Gmail y Spotify son maquetas; en tu equipo se abren las aplic
 ## Qué cambia respecto al original
 
 - **Configuración en Lua** (`hyprland.lua`), el formato que lee Hyprland 0.57.
-- **Buscador con categorías** (Super+D), con las mismas del menú de Cinnamon.
+- **Rejilla de aplicaciones** (Super+D) a pantalla completa, con buscador, las más usadas y las categorías del menú de Cinnamon.
+- **Buscador con categorías** (Super+Shift+D), más pequeño, en una lista.
 - **Panel de configuración** (Super+C) con diez secciones, entre ellas un **inicio** con botones rápidos y un **ecualizador** para todo lo que suena.
 - **Chuleta de atajos que se puede pulsar** (Super+Alt+H): cada tarjeta hace lo que dice.
 - **Barras donde quieras**: cada una arriba, abajo, a la izquierda o a la derecha, desde el panel.
@@ -283,7 +291,8 @@ Después puedes pedirle cambios con tus palabras: otros colores, otros iconos en
 
 | Atajo | Acción |
 |---|---|
-| `Super` + `D` | Buscador de aplicaciones |
+| `Super` + `D` | Todas las aplicaciones. `Tab` cambia de categoría |
+| `Super` + `Shift` + `D` | Buscador de aplicaciones en lista |
 | `Super` + `Enter` | Terminal |
 | `Super` + `Shift` + `Enter` | Terminal desplegable |
 | `Super` + `E` | Archivos |
@@ -667,6 +676,7 @@ salida de `hyprctl version`.
   [kalugz](https://github.com/kalugz). Es una inspiración: el código de aquí es propio.
 - Los mensajes de los audífonos Sony se conocen gracias a [Gadgetbridge](https://codeberg.org/Freeyourgadget/Gadgetbridge), que los
   descifró y documentó.
+- La rejilla de aplicaciones se inspira en la de [GNOME](https://www.gnome.org) en Ubuntu.
 - El clima viene de [Open-Meteo](https://open-meteo.com).
 - Hecho por [guillorios](https://github.com/guillorios) con ayuda de **[Claude](https://claude.com/claude-code)**, de Anthropic:
   los paneles, el carrusel, el ecualizador, el gatico y sus avisos, la música en la barra, las ventanitas, la agenda, el instalador y esta guía salieron de conversaciones con Claude Code.

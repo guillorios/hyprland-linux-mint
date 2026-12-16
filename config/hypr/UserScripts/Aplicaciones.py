@@ -4,15 +4,18 @@
   Aplicaciones.py generar              lee el menú de Cinnamon y guarda las listas
   Aplicaciones.py abrir <id> <ruta>    abre una aplicación elegida en una categoría
 """
+import json
 import os
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 from Traduccion import tr
 
 CACHE = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "rofi-categorias"
 HISTORIAL = CACHE.parent / "rofi3.druncache"
+USOS = Path.home() / ".config/escritorio/usos.json"        # {aplicacion: [veces, ultima vez]}; el de rofi solo guarda 25
 
 # Orden de la columna: (nombre visible, categorías de Cinnamon que incluye)
 CATEGORIAS = [
@@ -42,6 +45,33 @@ def usos():
     except OSError:
         pass
     return datos
+
+
+def propios():
+    try:
+        return {k: (int(v[0]), float(v[1])) for k, v in json.loads(USOS.read_text()).items()}
+    except (OSError, ValueError, TypeError, IndexError, AttributeError):
+        return {}
+
+
+def anotar(ident):
+    datos = propios()
+    datos[ident] = (max(datos.get(ident, (0, 0))[0], usos().get(ident, 0)) + 1, time.time())
+    USOS.parent.mkdir(parents=True, exist_ok=True)
+    tmp = USOS.with_suffix(f".{os.getpid()}")
+    tmp.write_text(json.dumps(datos))
+    tmp.replace(USOS)
+
+
+def frecuentes(abiertas=()):
+    """Las que mas se abren. Suben las de hoy y esta semana, y las que esten abiertas."""
+    nota, ahora = {k: float(n) for k, n in usos().items()}, time.time()
+    for k, (n, t) in propios().items():
+        dias = (ahora - t) / 86400
+        nota[k] = max(n, nota.get(k, 0)) + (6 - dias if dias < 1 else 2 if dias < 7 else 0)
+    for k in abiertas:
+        nota[k] = nota.get(k, 0) + 3
+    return sorted(nota, key=lambda k: -nota[k])
 
 
 def generar():
@@ -109,6 +139,7 @@ def abrir(ident, ruta):
     # Sin salida propia: si la heredase, rofi se quedaría esperando a la aplicación.
     subprocess.Popen(orden, cwd=Path.home(), start_new_session=True, stdin=subprocess.DEVNULL,
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    anotar(ident)
     # Cuenta el uso igual que rofi, para que suba también en «Todas».
     datos = usos()
     datos[ident] = datos.get(ident, 0) + 1
