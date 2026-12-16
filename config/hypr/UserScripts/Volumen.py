@@ -13,7 +13,7 @@ from gi.repository import Gdk, Gio, GLib, Gtk, GtkLayerShell as Layer, Pango
 import Barras
 from Traduccion import tr
 
-ANCHO, TOPE = 400, 150
+ANCHO, TOPE = 400, 100      # mas de 100 % distorsiona
 CSS = b"""
 * { font-family: "JetBrainsMono Nerd Font"; font-size: 13px; text-shadow: none; box-shadow: none; }
 window { background: transparent; }
@@ -231,7 +231,7 @@ class App(Gtk.Application):
 
         def movido(_b, _como, valor):
             valor = max(0, min(TOPE, valor))
-            if 96 <= valor <= 104:      # se queda facil en el 100 %
+            if valor >= 98:             # se queda facil en el 100 %
                 valor = 100
             self.tocado = time.time()
             barra.set_value(valor)
