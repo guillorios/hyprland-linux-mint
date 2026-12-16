@@ -186,6 +186,13 @@ y la bolita marca qué hora es allá. Al pasar el ratón por la hora se desplieg
 
 ![Horas de siete ciudades, con su franja de día y noche](capturas/horas.webp)
 
+### El cielo, en el panel del clima
+
+Detrás del tiempo de ahora se mueve el cielo que hace afuera: sol, nubes, lluvia, tormenta, nieve o niebla, la luna con estrellas
+de noche, y colores de atardecer cuando sale o se pone el sol.
+
+![El cielo con sol y nubes, lluvia, noche despejada y atardecer](capturas/clima-cielo.webp)
+
 ### Lo que se despliega
 
 Para que la barra quede limpia, los medidores salen al pasar el ratón por la temperatura, y el detalle del clima, al pasarlo

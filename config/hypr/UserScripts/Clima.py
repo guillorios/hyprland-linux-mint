@@ -141,10 +141,11 @@ def barra(detalle=False):
 
 CSS = b"""
 window { background: transparent; }
-.panel { background: rgba(34,36,54,.94); border: 1px solid rgba(255,255,255,.14); border-radius: 14px; padding: 18px; }
+.panel { background: transparent; border: 1px solid rgba(255,255,255,.14); border-radius: 14px; padding: 18px; }
 .panel label { color: #e6e9f5; font-family: "JetBrainsMono Nerd Font"; font-size: 13px; }
 .panel .gris { color: #a3aac6; }
 .panel .max { color: #ff9e64; } .panel .min { color: #7da6ff; } .panel .agua { color: #0db9d7; }
+.panel .cielo label { text-shadow: 0 1px 2px rgba(0,0,0,.55); } .panel .cielo .gris { color: #cdd4ea; }
 .panel .grande { font-size: 34px; font-weight: bold; }
 .panel .enorme { font-size: 54px; color: #b9f27c; }
 .panel .ico { font-size: 26px; color: #b9f27c; }
@@ -158,6 +159,7 @@ def panel():
     gi.require_version("Gtk", "3.0")
     gi.require_version("GtkLayerShell", "0.1")
     from gi.repository import Gtk, Gdk, GLib, GtkLayerShell as LS
+    from Cielo import Cielo
     d = datos()
     if not d:
         os.execlp("notify-send", "notify-send", tr("Clima"), tr("Sin conexión y sin datos guardados") if LUGAR else
@@ -189,6 +191,7 @@ def panel():
     ic, txt = estado(c["weather_code"], c["is_day"])
     hora = lambda t: t[11:16]
     arriba = Gtk.Box(spacing=18)
+    arriba.get_style_context().add_class("cielo")
     arriba.pack_start(icono(ic, "enorme"), False, False, 0)
     arriba.pack_start(columna(grados(c["temperature_2m"], f"{r(c['temperature_2m'])}°C", "grande", 0), lab(txt, None, 0),
                               lab(LUGAR, "gris", 0)), False, False, 0)
@@ -222,9 +225,21 @@ def panel():
 
     caja = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
     caja.get_style_context().add_class("panel")
-    for x in (arriba, Gtk.Separator(), lab(tr("Próximas horas"), "gris", 0), fh,
+    raya = Gtk.Separator()
+    for x in (arriba, raya, lab(tr("Próximas horas"), "gris", 0), fh,
               Gtk.Separator(), lab(tr("Próximos días"), "gris", 0), fd):
         caja.pack_start(x, False, False, 0)
+
+    # El cielo de ahora, detras de la parte de arriba
+    minutos = lambda x: int(x[11:13]) * 60 + int(x[14:16])
+    ya = datetime.now().hour * 60 + datetime.now().minute
+    alba = max(0, 1 - min(abs(ya - minutos(dia[k][0])) for k in ("sunrise", "sunset")) / 45)
+    cielo, inicio = Cielo(c["weather_code"], bool(c["is_day"]), alba), time.monotonic()
+
+    def fondo(w, cr):
+        cielo.dibujar(cr, w.get_allocated_width(), w.get_allocated_height(), raya.get_allocation().y - w.get_allocation().y + 2, 40 + time.monotonic() - inicio)
+    caja.connect("draw", fondo)
+    GLib.timeout_add(33, lambda: caja.queue_draw() or True)
 
     v = Gtk.Window()
     v.set_app_paintable(True)
