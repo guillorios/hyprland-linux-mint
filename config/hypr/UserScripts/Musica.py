@@ -11,7 +11,7 @@ abrir: clic en el icono del final: la ventanita de Spotify, o la ventana de lo q
 panel: ventanita con caratula y botones (si ya esta abierta, la cierra).
 spotify: Spotify de verdad, pequeno y flotante bajo la barra; otra vez lo esconde.
 """
-import json, os, subprocess, sys
+import json, math, os, re, subprocess, sys, time
 from gi.repository import Gio, GLib
 import Barras
 from Traduccion import tr
@@ -278,7 +278,7 @@ def panel():
     gi.require_version("Gdk", "3.0")
     gi.require_version("GtkLayerShell", "0.1")
     from gi.repository import Gdk, GdkPixbuf, Gtk, GtkLayerShell as Layer, Pango
-    ANCHO, ARTE = 360, 72
+    ANCHO, ARTE, VUELTA = 370, 84, 8           # VUELTA: segundos que tarda el disco
     CSS = b"""
     * { font-family: "JetBrainsMono Nerd Font"; font-size: 13px; text-shadow: none; box-shadow: none; }
     window { background: transparent; }
@@ -288,7 +288,6 @@ def panel():
     .panel label { color: #fff; }
     .panel .titulo { font-size: 14px; font-weight: bold; }
     .panel .dim { color: #d9c8f7; font-size: 11px; }
-    .panel .arte { font-size: 40px; color: #e2ccff; }
     .panel button { background: transparent; border: none; border-radius: 10px; padding: 4px 16px; }
     .panel button label { font-size: 22px; }
     .panel button.biblioteca { border: 1px solid rgba(201,160,255,0.45); padding: 6px; }
@@ -298,8 +297,26 @@ def panel():
     .panel button.centro { background: #c9a0ff; }
     .panel button.centro:hover { background: #dcc2ff; }
     .panel button.centro label { color: #2d165c; }
+    .panel button.mudo { padding: 2px 8px; }
+    .panel button.mudo label { font-size: 18px; }
+    .panel scale { padding: 6px 4px; }
+    .panel scale trough { background: rgba(255,255,255,0.18); border: none; border-radius: 6px; min-height: 6px; }
+    .panel scale highlight { background: #c9a0ff; border: none; border-radius: 6px; min-height: 6px; }
+    .panel scale slider { background: #fff; border: none; border-radius: 10px; min-width: 14px; min-height: 14px; margin: -5px; }
+    .panel .callado scale highlight { background: rgba(255,255,255,0.35); }
     """
-    caratulas = {}
+    ICONOS_VOLUMEN = ("󰕿", "󰖀", "󰕾")
+    caratulas, giros = {}, {}
+
+    def volumen():
+        """(por ciento, en silencio) de la salida de sonido."""
+        def leer(que):
+            return subprocess.run(["pactl", que, "@DEFAULT_SINK@"], capture_output=True, text=True, timeout=2, env={**os.environ, "LC_ALL": "C"}).stdout
+        try:
+            n = re.search(r"(\d+)%", leer("get-sink-volume"))
+            return (int(n[1]) if n else 0), "yes" in leer("get-sink-mute")
+        except (OSError, subprocess.SubprocessError):
+            return 0, False
 
     def texto(t, clase):
         w = Gtk.Label(label=t, xalign=0, ellipsize=Pango.EllipsizeMode.END)
@@ -313,32 +330,82 @@ def panel():
             b.get_style_context().add_class(clase)
         return b
 
-    def caratula(url, pintar):
-        if caratulas.get(url):
-            return Gtk.Image.new_from_pixbuf(caratulas[url])
+    def pedir(url):
+        """La caratula, cuadrada y a su tamaño; None mientras llega o si no hay."""
         if url and url not in caratulas:
             caratulas[url] = None
 
             def listo(f, res):
                 try:
-                    datos = f.load_contents_finish(res)[1]
                     c = GdkPixbuf.PixbufLoader()
-                    c.write(datos)
+                    c.write(f.load_contents_finish(res)[1])
                     c.close()
-                    i = c.get_pixbuf()
-                    k = ARTE / max(i.get_width(), i.get_height())
-                    caratulas[url] = i.scale_simple(max(1, int(i.get_width() * k)), max(1, int(i.get_height() * k)),
-                                                    GdkPixbuf.InterpType.BILINEAR)
                 except GLib.Error:
                     return
-                pintar()
+                i = c.get_pixbuf()
+                k = min(i.get_width(), i.get_height())
+                i = i.new_subpixbuf((i.get_width() - k) // 2, (i.get_height() - k) // 2, k, k)
+                caratulas[url] = i.scale_simple(ARTE * 2, ARTE * 2, GdkPixbuf.InterpType.BILINEAR)
             Gio.File.new_for_uri(url).load_contents_async(None, listo)
-        w = Gtk.Label(label="󰝚")
-        w.get_style_context().add_class("arte")
-        return w
+        return caratulas.get(url)
+
+    def disco(p):
+        """La caratula como un disco que da vueltas; en pausa gira mas despacio."""
+        giro = giros.setdefault(p["bus"], [0.0, 0])          # angulo y hora: sigue igual aunque el panel se repinte
+        d = Gtk.DrawingArea(valign=Gtk.Align.CENTER)
+        d.set_size_request(ARTE, ARTE)
+
+        def dibujar(_w, c):
+            r, foto = ARTE / 2, pedir(p["arte"])
+            c.translate(r, r)
+            c.rotate(giro[0])
+            c.arc(0, 0, r - 1, 0, 2 * math.pi)
+            if foto:
+                c.save()
+                c.clip()
+                c.scale(.5, .5)
+                Gdk.cairo_set_source_pixbuf(c, foto, -ARTE, -ARTE)
+                c.paint()
+                c.restore()
+            else:                                           # sin caratula: un disco con su nota
+                c.set_source_rgb(.13, .07, .25)
+                c.fill()
+                c.set_line_width(1)
+                for k in (.9, .78, .66):
+                    c.arc(0, 0, r * k, 0, 2 * math.pi)
+                    c.set_source_rgba(1, 1, 1, .12)
+                    c.stroke()
+                c.select_font_face("JetBrainsMono Nerd Font")
+                c.set_font_size(18)
+                e = c.text_extents("󰝚")
+                c.move_to(-e.x_bearing - e.width / 2, -r * .42 - e.y_bearing - e.height / 2)
+                c.set_source_rgb(.89, .80, 1)
+                c.show_text("󰝚")
+                c.new_path()
+            c.arc(0, 0, r - 1, 0, 2 * math.pi)
+            c.set_source_rgba(1, 1, 1, .35)
+            c.set_line_width(1.5)
+            c.stroke()
+            c.arc(0, 0, 7, 0, 2 * math.pi)                  # el agujero
+            c.set_source_rgb(.23, .11, .43)
+            c.fill_preserve()
+            c.set_source_rgba(1, 1, 1, .55)
+            c.stroke()
+
+        def girar(w, reloj):
+            ahora = reloj.get_frame_time()
+            if giro[1]:
+                vuelta = VUELTA if p["suena"] else VUELTA * 3
+                giro[0] = (giro[0] + min(ahora - giro[1], 100000) / 1e6 * 2 * math.pi / vuelta) % (2 * math.pi)
+            giro[1] = ahora
+            w.queue_draw()
+            return True
+        d.connect("draw", dibujar)
+        d.add_tick_callback(girar)
+        return d
 
     class App(Gtk.Application):
-        caja = None
+        caja = oir = None
 
         def do_activate(self):
             if self.caja:
@@ -350,22 +417,27 @@ def panel():
             self.caja = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
             self.caja.get_style_context().add_class("panel")
             self.caja.set_size_request(ANCHO, -1)
+            self.lista = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)       # lo que suena: se rehace al cambiar
+            self.caja.pack_start(self.lista, False, False, 0)
+            self.caja.pack_start(self.fila_volumen(), False, False, 0)
+            b = Gtk.Button(label=tr("󰝚  Abrir Spotify"))
+            b.get_style_context().add_class("biblioteca")
+            b.connect("clicked", lambda *_: (subprocess.Popen([os.path.abspath(__file__), "spotify"],
+                                                              start_new_session=True), self.quit()))
+            self.caja.pack_start(b, False, False, 0)
             self.pintar()
             vigilar(self.pintar)
             self.ventanas()
 
         def pintar(self):
-            for h in self.caja.get_children():
+            for h in self.lista.get_children():
                 h.destroy()
             r = reproductores()
             if not r:
-                self.caja.pack_start(texto(tr("No hay nada sonando"), "dim"), False, False, 6)
+                self.lista.pack_start(texto(tr("No hay nada sonando"), "dim"), False, False, 6)
             for p in r:
                 fila = Gtk.Box(spacing=12)
-                marco = Gtk.Box(valign=Gtk.Align.CENTER)
-                marco.pack_start(caratula(p["arte"], self.pintar), True, False, 0)
-                marco.set_size_request(ARTE, -1)
-                fila.pack_start(marco, False, False, 0)
+                fila.pack_start(disco(p), False, False, 0)
                 col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, valign=Gtk.Align.CENTER)
                 col.pack_start(texto(p["titulo"], "titulo"), False, False, 0)
                 col.pack_start(texto(" · ".join(x for x in (p["artista"], p["app"]) if x), "dim"), False, False, 0)
@@ -379,13 +451,76 @@ def panel():
                 bot.pack_start(boton("󰒭", p["sig"], orden("Next"), tr("Siguiente")), False, False, 0)
                 col.pack_start(bot, False, False, 0)
                 fila.pack_start(col, True, True, 0)
-                self.caja.pack_start(fila, False, False, 0)
-            b = Gtk.Button(label=tr("󰝚  Abrir Spotify"))
-            b.get_style_context().add_class("biblioteca")
-            b.connect("clicked", lambda *_: (subprocess.Popen([os.path.abspath(__file__), "spotify"],
-                                                              start_new_session=True), self.quit()))
-            self.caja.pack_start(b, False, False, 0)
+                self.lista.pack_start(fila, False, False, 0)
             self.caja.show_all()
+
+        def fila_volumen(self):
+            """El volumen general: arrastrar o rueda; el altavoz lo calla. Sigue a las teclas mientras esta abierto."""
+            f = self.f_volumen = Gtk.Box(spacing=6)
+            self.mudo = boton("󰕾", True, lambda: subprocess.run(["pactl", "set-sink-mute", "@DEFAULT_SINK@", "toggle"]), tr("Silenciar"), "mudo")
+            self.regla = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 100, 5)
+            self.regla.set_draw_value(False)
+            self.regla.set_round_digits(0)
+            self.cifra = Gtk.Label(xalign=1, width_chars=5)
+            self.cifra.get_style_context().add_class("dim")
+            self.movido, self.manda = 0, 0
+            self.leer_volumen()
+            self.regla.connect("value-changed", self.mover_volumen)
+            f.pack_start(self.mudo, False, False, 0)
+            f.pack_start(self.regla, True, True, 0)
+            f.pack_start(self.cifra, False, False, 0)
+            try:
+                self.oir = Gio.Subprocess.new(["setpriv", "--pdeathsig", "TERM", "pactl", "subscribe"], Gio.SubprocessFlags.STDOUT_PIPE)
+                self.oido = Gio.DataInputStream.new(self.oir.get_stdout_pipe())
+                self.oido.read_line_async(GLib.PRIORITY_DEFAULT, None, self.algo_cambio)
+            except GLib.Error:
+                pass
+            return f
+
+        def ver_volumen(self, n, callado):
+            self.mudo.set_label("󰝟" if callado or not n else ICONOS_VOLUMEN[min(n // 34, 2)])
+            self.cifra.set_text(f"{n} %")
+            (self.f_volumen.get_style_context().add_class if callado else self.f_volumen.get_style_context().remove_class)("callado")
+
+        def leer_volumen(self):
+            if time.monotonic() - self.movido < .5:         # lo esta moviendo el raton
+                return False
+            n, callado = volumen()
+            self.leyendo = True
+            self.regla.set_value(min(n, 100))
+            self.leyendo = False
+            self.ver_volumen(n, callado)
+            return False
+
+        def mover_volumen(self, regla):
+            if self.leyendo:
+                return
+            self.movido = time.monotonic()
+            self.ver_volumen(round(regla.get_value()), False)
+
+            def ya():
+                self.manda = 0
+                subprocess.run(["pactl", "set-sink-mute", "@DEFAULT_SINK@", "0"])
+                subprocess.run(["pactl", "set-sink-volume", "@DEFAULT_SINK@", f"{round(regla.get_value())}%"])
+                return False
+            if not self.manda:
+                self.manda = GLib.timeout_add(40, ya)
+
+        def algo_cambio(self, flujo, res):
+            try:
+                linea = flujo.read_line_finish_utf8(res)[0]
+            except GLib.Error:
+                return
+            if linea is None:
+                return
+            if "'change' on s" in linea:                    # sink o server
+                GLib.timeout_add(60, self.leer_volumen)
+            flujo.read_line_async(GLib.PRIORITY_DEFAULT, None, self.algo_cambio)
+
+        def do_shutdown(self):
+            if self.oir:
+                self.oir.force_exit()
+            Gtk.Application.do_shutdown(self)
 
         def ventanas(self):
             """Una capa transparente por monitor: pulsar fuera del panel lo cierra."""
@@ -395,7 +530,7 @@ def panel():
             marco = Gtk.EventBox()
             marco.connect("button-press-event", lambda *_: True)
             marco.add(self.caja)
-            Barras.colocar(marco, 0)
+            Barras.colocar(marco, 0, centrado=True)
             pantalla = Gdk.Display.get_default()
             principal = pantalla.get_monitor_at_point(mon["x"] + 1, mon["y"] + 1)
             for m in (pantalla.get_monitor(i) for i in range(pantalla.get_n_monitors())):

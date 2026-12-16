@@ -15,6 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import Ajustes as A
+import Escritorios
 import Fondos
 from gi.repository import Gdk, GLib, Gtk
 from Ajustes import boton, clase, columna, fila, marcar, rgba, texto
@@ -175,18 +176,18 @@ def codigos(modo, mods, teclas):
     if mods == ["Alt"] and teclas == ["Shift"]:          # Hyprland lo apunta con los dos modificadores
         return [(modo, 9, "shift_l")]
     m = sum(MODS[x] for x in mods)
-    if teclas == ["1", "…", "0"]:
+    if "…" in teclas:
         teclas = "1234567890"
     r = [(modo, m, TECLAS.get(k, k.lower())) for k in teclas]
     return r + [(modo, m, "mouse_down")] if "Rueda ↕" in teclas else r
 
 
 def acciones(modo, mods, teclas, hay):
-    """Por cada tecla de la tarjeta, el atajo que se hace al pulsarla, o None. Con «1 … 0» van los diez."""
+    """Por cada tecla de la tarjeta, el atajo que se hace al pulsarla, o None. Con «1 … 0» van los que haya."""
     if mods == ["*"]:
         return [None] * len(teclas)
-    if teclas == ["1", "…", "0"]:
-        return codigos(modo, mods, teclas)
+    if "…" in teclas:
+        return [c for c in codigos(modo, mods, teclas) if c in hay]
     return [c if c in hay and c[2] not in SIN_CLIC and c not in SALIR_MODO else None
             for c in (codigos(modo, mods, [k])[0] for k in teclas)]
 
@@ -201,17 +202,17 @@ def activos():
 
 
 def pantallas():
-    """'Acer: 1–5, portátil: 6–0', si los escritorios estan repartidos entre pantallas."""
+    """'Monitor: 1–5, portátil: 6–10', si los escritorios estan repartidos entre pantallas."""
     try:
         reglas = [(int(x["workspaceString"]), x["monitor"]) for x in Fondos.hypr("workspacerules") if x.get("monitor") and x["workspaceString"].isdigit()]
-        marca = {m["name"]: tr("portátil") if m["name"].startswith("eDP") else (m["make"].split() or [m["name"]])[0] for m in Fondos.hypr("monitors")}
+        marca = Escritorios.nombres(Escritorios.pantallas())
     except (subprocess.SubprocessError, ValueError, KeyError):
         return ""
     de = {}
     for n, m in sorted(reglas):
-        if m in marca and n <= 10:
-            de.setdefault(m, []).append(str(n % 10))
-    return ", ".join(f"{marca[m]}: {n[0]}–{n[-1]}" for m, n in de.items()) if len(de) > 1 else ""
+        if m in marca:
+            de.setdefault(m, []).append(n)
+    return ", ".join(f"{marca[m]}: " + (f"{n[0]}–{n[-1]}" if len(n) > 1 else str(n[0])) for m, n in de.items()) if len(de) > 1 else ""
 
 
 def hojas():
@@ -228,6 +229,9 @@ def hojas():
                 if not any(x in hay for x in c):
                     continue
                 dichas.update(c)
+                if teclas == ["1", "…", "0"]:                # con menos escritorios, hasta donde lleguen
+                    van = [x[2] for x in c if x in hay]
+                    teclas = ["1", "…", van[-1]] if len(van) > 1 else van
             salen.append((mods, [tr(k) for k in teclas], tr(que), pantallas() if detalle == "{pantallas}" else tr(detalle),
                           acciones(modo, mods, teclas, hay)))
         if salen:
@@ -235,7 +239,7 @@ def hojas():
     al_reves = {v: k for k, v in TECLAS.items()}
     mas = [([n for n, v in MODS.items() if m & v], [tr(al_reves[t]) if t in al_reves else (t.upper() if len(t) == 1 else t.capitalize())], que[:1].upper() + que[1:],
             tr("Modo: {}").format(modo) if modo else "", [None if t in SIN_CLIC else (modo, m, t)]) for (modo, m, t), que in hay.items() if (modo, m, t) not in dichas and (m, t) not in GEMELAS
-           and not (modo == "" and m == 0 and t == "escape")]   # Esc solo esconde las ventanitas
+           and not (modo == "" and m == 0 and t in ("escape", "mouse:272"))]   # solo esconden las ventanitas
     if mas:
         lista.append(("mas", "󰐕", tr("Más"), mas))
     return lista
@@ -268,7 +272,7 @@ def estilo():
 def ficha(mods, teclas, que, detalle, codigo, hacer):
     """Una tarjeta: que hace a la izquierda y las teclas a la derecha. Con una sola tecla se pulsa entera;
     con varias, cada tecla es un boton. hacer(codigo) lo ejecuta."""
-    diez = teclas == ["1", "…", "0"]
+    diez = "…" in teclas
     varias = len(teclas) > 1 and not diez
 
     def pulsar(c):

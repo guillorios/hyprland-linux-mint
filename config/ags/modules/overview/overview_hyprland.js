@@ -16,7 +16,25 @@ import { setupCursorHoverGrab } from '../.widgetutils/cursorhover.js';
 import { dumpToWorkspace, swapWorkspace } from "./actions.js";
 import { substitute } from "../.miscutils/icons.js";
 
-const NUM_OF_WORKSPACES_SHOWN = userOptions.overview.numOfCols * userOptions.overview.numOfRows;
+// Filas de la vista: los escritorios de cada pantalla (Super+C > Pantalla), de a numOfCols por fila
+const FILAS = (() => {
+    const cols = userOptions.overview.numOfCols;
+    let reparto = [];
+    try {
+        reparto = Utils.readFile(`${App.configDir}/../hypr/escritorios`).split('\n')
+            .map(l => l.match(/^[^#\s]\S*\s+(\d+)/)).filter(m => m).map(m => Number(m[1]));
+    } catch (e) { }
+    if (reparto.length == 0) reparto = Array(userOptions.overview.numOfRows).fill(cols);
+    const filas = [];
+    let inicio = 1;
+    for (const n of reparto)
+        for (let quedan = n; quedan > 0; quedan -= cols) {
+            filas.push({ startWorkspace: inicio, workspaces: Math.min(cols, quedan) });
+            inicio += Math.min(cols, quedan);
+        }
+    return filas;
+})();
+const NUM_OF_WORKSPACES_SHOWN = FILAS.reduce((s, f) => s + f.workspaces, 0);
 const TARGET = [Gtk.TargetEntry.new('text/plain', Gtk.TargetFlags.SAME_APP, 0)];
 const POPUP_CLOSE_TIME = 100; // ms
 
@@ -395,12 +413,7 @@ export default () => {
         child: Widget.Box({
             vertical: true,
             className: 'overview-tasks',
-            children: Array.from({ length: userOptions.overview.numOfRows }, (_, index) =>
-                OverviewRow({
-                    startWorkspace: 1 + index * userOptions.overview.numOfCols,
-                    workspaces: userOptions.overview.numOfCols,
-                })
-            )
+            children: FILAS.map(f => OverviewRow(f))
         }),
     });
 }

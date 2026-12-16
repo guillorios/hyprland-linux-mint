@@ -88,13 +88,17 @@ def margenes(donde, mon, x, y, ancho, alto):
     return max(0, izq), max(0, arr)
 
 
-def colocar(marco, barra):
-    """Para los paneles que van dentro de una capa que ocupa toda la pantalla. Sigue al panel si cambia de tamaño."""
+def colocar(marco, barra, centrado=False):
+    """Para los paneles que van dentro de una capa que ocupa toda la pantalla. Sigue al panel si cambia de tamaño.
+    centrado: en la mitad de su barra, y no donde este el raton."""
     from gi.repository import GLib, Gtk
     try:
         mon, x, y = raton()
     except (OSError, ValueError, KeyError, IndexError, subprocess.SubprocessError):
         mon, x, y = {"width": 1920, "height": 1080, "scale": 1, "reserved": [0, 0, 0, 0]}, 960, 540
+    if centrado:
+        r = mon["reserved"]
+        x, y = (mon["width"] / mon["scale"] - r[0] - r[2]) / 2, (mon["height"] / mon["scale"] - r[1] - r[3]) / 2
     donde, antes = lado(barra), [None]
     marco.set_halign(Gtk.Align.END if donde == "right" else Gtk.Align.START)
     marco.set_valign(Gtk.Align.END if donde == "bottom" else Gtk.Align.START)

@@ -27,6 +27,7 @@ Cinnamon no se toca: eliges uno u otro al iniciar sesión.
 - [El panel de configuración, a fondo](#el-panel-de-configuración-a-fondo)
 - [El texto del gatico, a fondo](#el-texto-del-gatico-a-fondo)
 - [Las ventanitas, a fondo](#las-ventanitas-a-fondo)
+- [Los audífonos, a fondo](#los-audífonos-a-fondo)
 - [Conectar el calendario de Google](#conectar-el-calendario-de-google)
 - [Programas que combinan bien](#programas-que-combinan-bien)
 - [Ajustes a tu gusto](#ajustes-a-tu-gusto)
@@ -93,11 +94,28 @@ Tarjetas de vidrio que toman el color del fondo. **Super+Shift+N** abre el centr
 ### La música, en el centro de la barra
 
 Carátula, canción, botones y un visualizador a cada lado. Un clic en el nombre abre el panel grande, y el icono del final,
-la aplicación que suena. Sin música queda solo una nota: un clic abre Spotify.
+la aplicación que suena. Sin música queda solo una nota: un clic abre Spotify. En el panel, la carátula gira como un disco
+mientras suena, y debajo está el volumen.
 
 ![Barritas de música en movimiento](capturas/musica.gif)
 
 ![Panel de la música](capturas/musica-panel.webp)
+
+### Tus audífonos, con un clic
+
+Al conectar unos audífonos Bluetooth sale su icono con la carga. Un clic abre su panel: volumen y modo, **Música** (suena mejor) o
+**Llamada** (con micrófono). Con unos Sony compatibles, también la cancelación de ruido y su propio ecualizador.
+
+![Panel de los audífonos, con el ecualizador plegado y desplegado](capturas/audifonos.webp)
+
+[Qué funciona con cada marca](#los-audífonos-a-fondo)
+
+### Escritorios con juego
+
+Los escritorios de la barra son un juego: Pac-Man, Gatico, Espacio, Marcianos o, si prefieres algo sobrio, Números.
+Tú eliges cuál, cuántos escritorios hay, cuántos van en cada pantalla y de qué color, en **Super+C → Pantalla**.
+
+![Los cinco juegos de los escritorios](capturas/juegos.webp)
 
 ### Aplicaciones en ventanitas
 
@@ -173,6 +191,8 @@ WhatsApp, Discord, Gmail y Spotify son maquetas; en tu equipo se abren las aplic
 - **Luces de juego** en teclados compatibles: se iluminan WASD y las teclas que más se usan.
 - **Notificaciones de vidrio** que cambian con el fondo.
 - **Iconos en el escritorio y barra lateral** que aparece al llevar el ratón al borde izquierdo (al derecho, si pones una barra a la izquierda). Sus aplicaciones se ordenan arrastrándolas, y los iconos crecen un poco al pasar el ratón.
+- **Escritorios a tu medida**: hasta diez, repartidos por pantalla, con cinco juegos y el color que quieras.
+- **Panel de audífonos Bluetooth**: carga, volumen y modo de música o de llamada. En Sony compatibles, ruido y ecualizador.
 - **Paneles desde la barra**: wifi, Bluetooth, volumen por aplicación, música, clima y calendario.
 - **Horas del mundo** con un clic en la hora.
 - **Música en el centro de la barra**, con visualizadores, y medidores y clima plegables.
@@ -300,7 +320,7 @@ Después puedes pedirle cambios con tus palabras: otros colores, otros iconos en
 
 | Atajo | Acción |
 |---|---|
-| `Super` + `1` … `0` | Ir al escritorio 1 … 10 |
+| `Super` + `1` … `0` | Ir al escritorio 1 … 10, o hasta los que tengas |
 | `Super` + `Shift` + `1` … `0` | Llevar la ventana y seguirla |
 | `Super` + `Ctrl` + `1` … `0` | Llevar la ventana sin cambiar de escritorio |
 | `Super` + rueda del ratón | Escritorio anterior o siguiente |
@@ -378,7 +398,7 @@ Se abre con **Super+C**. Los cambios se ven al momento y se conservan al reinici
 | Animaciones | Cómo entran, salen y se mueven las ventanas |
 | Barra | El lado de cada barra (arriba, abajo, izquierda o derecha) y qué iconos se ven |
 | Escritorio | El reloj, los medidores y el gatico suelto. También los iconos, la letra y el modo oscuro de los programas |
-| Pantalla | Brillo del portátil y luz nocturna. Con `nwg-displays` instalado, también la posición de los monitores. Con el teclado USB compatible, grabar su efecto |
+| Pantalla | Brillo del portátil y luz nocturna. Cuántos escritorios tiene cada pantalla, su juego y su color. Con `nwg-displays` instalado, también la posición de los monitores. Con el teclado USB compatible, grabar su efecto |
 | Sonido | Salida, micrófono y volumen de cada programa |
 | Ecualizador | Diez bandas y ocho estilos, de *Graves* a *Noche* |
 | Herramientas | Modo juego, atajos, portapapeles, calculadora y más |
@@ -389,6 +409,9 @@ Se abre con **Super+C**. Los cambios se ven al momento y se conservan al reinici
 - **Barra**: si eliges un lado ocupado, las dos barras se cambian. A los lados, los textos se acortan o se giran, y los paneles
   salen junto a su barra. Está pensado para el estilo y la disposición que trae el instalador; con muchas ventanas abiertas,
   la de las ventanas puede no caber entera. También desde la terminal: `~/.config/hypr/UserScripts/Barras.py 0 left`.
+- **Pantalla**: hay diez escritorios en total; puedes poner menos y repartirlos entre las pantallas conectadas. Una pantalla nueva
+  recibe los suyos al conectarla. Se guarda en `~/.config/hypr/escritorios`. También desde la terminal:
+  `~/.config/hypr/UserScripts/Escritorios.py 3 7`, `… juego gatico` o `… color 1 ff8ad8`.
 - **Escritorio**: solo salen los iconos y las letras que tengas instalados. Se guarda en `~/.config/hypr/apariencia.dconf`.
 - **Vidrio y ventanas** se guarda en `~/.config/hypr/ajustes.lua`. Para volver al principio, usa el botón *Dejar como estaba*.
   Si `personal.lua` cambia lo mismo, manda `personal.lua`.
@@ -455,7 +478,7 @@ Para quitarlos, usa `quitar` en lugar de `instalar`.
 |---|---|
 | Clic en el icono | Abre la ventanita; otro clic la esconde |
 | Clic derecho | La abre como ventana normal, en el mosaico |
-| `Escape` | La esconde, sin cerrar la aplicación |
+| `Escape` o un clic por fuera | La esconde, sin cerrar la aplicación. No hace falta que tenga el foco |
 
 - Nada se abre al iniciar sesión. La primera vez tarda lo que tarde la aplicación; después aparece al instante.
 - Al esconderla sigue abierta: la música suena y llegan los mensajes, pero también gasta memoria. Para liberarla, ciérrala.
@@ -477,6 +500,27 @@ pequeña que lo añade:
 
 Solo actúa en esas dos páginas. Mira los globitos de sin leer, no los mensajes; no guarda nada ni se conecta a ningún sitio.
 En WhatsApp cuenta los chats con mensajes nuevos que estén a la vista en la lista. Si alguna de las dos páginas cambia por dentro, puede dejar de contar.
+
+## Los audífonos, a fondo
+
+| | Cualquier marca | Sony compatibles |
+|---|---|---|
+| Icono y carga en la barra | Sí, si los audífonos informan su carga | Sí |
+| Volumen | Sí | Sí |
+| Modo Música o Llamada | Sí, si tienen los dos | Sí |
+| Cancelar ruido, Ambiente o Normal | No | Sí |
+| Ecualizador de los propios audífonos | No | Sí |
+
+Está probado con unos **Sony WH-1000XM5**. Otros Sony recientes que hablen el mismo idioma pueden funcionar, pero no se han probado.
+A las demás marcas no les sale la parte de Sony. El ecualizador de **Super+C** sí sirve con todos.
+
+- **Llamada** pone también el micrófono de los audífonos, y **Música** devuelve el que usabas.
+- En los Sony, volver de Llamada a Música tarda unos 9 segundos: pausa lo que suena y los reconecta, porque a veces se quedaban mudos.
+  Si una aplicación los cambia sola y quedan mudos, apágalos y préndelos.
+- El ecualizador se guarda en los audífonos. Si mueves una banda, pasa a **Manual**; *Personal 1* y *Personal 2* no se tocan.
+- Si dice que no contestan, cierra la aplicación de Sony del teléfono.
+- El computador dice en voz alta el modo de ruido que elijas.
+- Clic derecho en el icono abre el panel de Bluetooth.
 
 ## Conectar el calendario de Google
 
@@ -607,6 +651,8 @@ salida de `hyprctl version`.
   licencia [OFL](docs/fuentes/OFL.txt). En `docs/fuentes` está cómo se hicieron las dos letras.
 - La idea del panel de configuración y de las tarjetas de vidrio se inspira en [Vitrum](https://github.com/kalugz/Vitrum), de
   [kalugz](https://github.com/kalugz). Es una inspiración: el código de aquí es propio.
+- Los mensajes de los audífonos Sony se conocen gracias a [Gadgetbridge](https://codeberg.org/Freeyourgadget/Gadgetbridge), que los
+  descifró y documentó.
 - El clima viene de [Open-Meteo](https://open-meteo.com).
 - Hecho por [guillorios](https://github.com/guillorios) con ayuda de **[Claude](https://claude.com/claude-code)**, de Anthropic:
   los paneles, el carrusel, el ecualizador, el gatico y sus avisos, la música en la barra, las ventanitas, la agenda, el instalador y esta guía salieron de conversaciones con Claude Code.

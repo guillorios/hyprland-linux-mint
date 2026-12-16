@@ -11,6 +11,7 @@ Pantalla   brillo y luz nocturna                                      -> Hyprsun
 Sonido     aparatos y volumen de cada programa, con las funciones de Volumen.py
 Ecualizador 10 bandas para todo lo que suena                          -> Ecualizador.py
 """
+import colorsys
 import getpass
 import json
 import math
@@ -29,6 +30,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import Barras
 import cairo
 import Ecualizador
+import Escritorios
 import Fondos
 import LucesJuego
 import Musica
@@ -55,7 +57,7 @@ EFECTOS = [("original", "󰋩  Original"), ("gris", tr("󰌁  Blanco y negro")),
 MODULOS = [(tr("Barra de la hora y la música"), [
     ("group/medidores", "󰓅", tr("Medidores")), ("group/hora", "󰥔", tr("Hora")), ("custom/calendario", "󰃰", "Agenda"), ("custom/hint", "󰌵", tr("Bombillo")), ("custom/ajustes", "󰒓", tr("Configuración")),
     ("custom/onda_izq custom/nota group/musica custom/onda_der", "󰝚", tr("Música")), ("group/clima", "󰖕", tr("Clima")), ("battery", "󰁹", tr("Batería")),
-    ("backlight", "󰃠", tr("Brillo")), ("bluetooth", "󰂯", "Bluetooth"), ("network", "󰖩", "Wifi"), ("custom/impresoras", "󰐪", tr("Impresoras")),
+    ("backlight", "󰃠", tr("Brillo")), ("bluetooth", "󰂯", "Bluetooth"), ("custom/audifonos", "󰋋", tr("Audífonos")), ("network", "󰖩", "Wifi"), ("custom/impresoras", "󰐪", tr("Impresoras")),
     ("custom/cycle_wall", "󰸉", tr("Fondos")), ("custom/lock", "󰌾", tr("Bloquear")), ("custom/captura", "󰹑", tr("Capturas")), ("idle_inhibitor", "󰈈", tr("No dormir"))]),
   (tr("Barra de las ventanas y el gatico"), [
     ("group/apps", "󰖲", tr("Ventanitas")), ("wlr/taskbar", "󱂬", tr("Ventanas")), ("custom/texto", "󰅺", tr("Texto del gatico")), ("custom/oneko", "󰄛", tr("Gatico")),
@@ -118,6 +120,7 @@ def estilo():
     button {{ background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.10); border-radius: 13px;
               padding: 9px 14px; transition: background 150ms; }}
     button:hover {{ background: rgba(255,255,255,0.13); }}
+    button:disabled {{ opacity: .35; }}
     button:focus {{ border-color: {rgba(v, .6)}; }}
     button.si {{ background: {rgba(fuerte, .85)}; border-color: {rgba(v, .9)}; }}
     button.si label {{ font-weight: 600; color: #fff; }}
@@ -473,6 +476,10 @@ class App(Gtk.Application):
             self.guardar_ventanas()
         if getattr(self, "espera_barra", 0):
             self.recargar_barra()
+        if getattr(self, "espera_reparto", 0):
+            self.aplicar_reparto()
+        for i in list(getattr(self, "espera_tinta", {})):
+            self.aplicar_tinta(i)
         if getattr(self, "eq_espera", 0):
             Ecualizador.guardar(self.eq_vivo, self.bandas)
             if self.eq_vivo:
@@ -1181,8 +1188,132 @@ class App(Gtk.Application):
         guardar_apariencia(color_scheme="prefer-dark" if si else "prefer-light", gtk_theme=otro)
 
     # ---------------- Pantalla ----------------
+    # ---------------- Pantalla ----------------
+    def hoja_escritorios(self, hoja):
+        """Los dibujos de los escritorios, cuantos tiene cada pantalla y de que color."""
+        mons = Escritorios.pantallas()
+        marcas = Escritorios.nombres(mons)
+        self.reparto, self.espera_reparto, self.f_reparto = [list(x) for x in Escritorios.completo(mons)], 0, []
+        self.reparto_puesto = [list(x) for x in self.reparto]
+        self.juego, self.b_juego = Escritorios.juego(), {}
+        self.tintas, self.espera_tinta = Escritorios.colores(len(self.reparto)), {}
+        self.l_total = texto("", "tenue", x=1.0)
+        titulo = fila(texto(tr("Escritorios"), "seccion"))
+        titulo.pack_end(self.l_total, False, False, 0)
+        hoja.pack_start(titulo, False, False, 0)
+        hoja.pack_start(self.malla([(f"{j[1] or chr(0xf03a0)}  {tr(j[0])}", lambda c=c: self.cambiar_juego(c), self.b_juego, c) for c, j in Escritorios.JUEGOS.items()], 5), False, False, 0)
+        for b in self.b_juego.values():
+            clase(b, "junto")
+        self.marcar_uno(self.b_juego, self.juego)
+        for i, (m, _) in enumerate(self.reparto):
+            detalle, fantasmas, cifra = texto("", "tenue"), texto(""), texto("", "grande", x=.5)
+            cifra.set_size_request(30, -1)
+            menos, mas = (boton(g, lambda i=i, d=d: self.cambiar_reparto(i, d), "redondo") for g, d in (("−", -1), ("+", 1)))
+            izq = columna(texto(marcas.get(m, m), "seccion"), detalle, sep=0, valign=Gtk.Align.CENTER)
+            izq.set_size_request(118, -1)
+            pintas = fila(*(self.pinta(c, lambda c=c, i=i: self.cambiar_tinta(i, c)) for c in Escritorios.COLORES), self.arcoiris(i), sep=7)
+            f = clase(Gtk.Box(spacing=12), "tarjeta")
+            f.pack_start(izq, False, False, 0)
+            f.pack_start(columna(fantasmas, pintas, sep=7, valign=Gtk.Align.CENTER), True, True, 0)
+            for w in (mas, cifra, menos):
+                w.set_valign(Gtk.Align.CENTER)
+                f.pack_end(w, False, False, 0)
+            self.f_reparto.append((detalle, fantasmas, cifra, menos, mas, m in marcas))
+            hoja.pack_start(f, False, False, 0)
+        hoja.pack_start(texto(tr("Hasta 10 en total, uno por cada tecla: Super + número.") if len(self.reparto) == 1 else
+                              tr("Hasta 10 en total. Si ya están todos, al sumar en una pantalla se le quita a otra."), "tenue"), False, False, 0)
+        self.pintar_reparto()
+
+    def pinta(self, color, accion):
+        """Un circulo de color que se puede pulsar."""
+        r, g, b = (int(color[k:k + 2], 16) / 255 for k in (0, 2, 4))
+
+        def dibujar(_w, c):
+            c.arc(9, 9, 8, 0, 2 * math.pi)
+            c.set_source_rgb(r, g, b)
+            c.fill()
+        d = Gtk.DrawingArea()
+        d.set_size_request(18, 18)
+        d.connect("draw", dibujar)
+        e = Gtk.EventBox(visible_window=False, valign=Gtk.Align.CENTER)
+        e.add(d)
+        e.connect("button-press-event", lambda *_: accion() or True)
+        return e
+
+    def arcoiris(self, i):
+        """Todos los tonos en una barrita: se pulsa o se arrastra."""
+        d = Gtk.DrawingArea(valign=Gtk.Align.CENTER)
+        d.set_size_request(120, 14)
+        d.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON1_MOTION_MASK)
+
+        def dibujar(w, c):
+            an, al = w.get_allocated_width(), w.get_allocated_height()
+            g = cairo.LinearGradient(0, 0, an, 0)
+            for k in range(13):
+                g.add_color_stop_rgb(k / 12, *colorsys.hsv_to_rgb(k / 12, .62, 1))
+            c.arc(al / 2, al / 2, al / 2, math.pi / 2, 3 * math.pi / 2)
+            c.arc(an - al / 2, al / 2, al / 2, -math.pi / 2, math.pi / 2)
+            c.set_source(g)
+            c.fill()
+
+        def elegir(w, e):
+            tono = max(0, min(e.x / max(1, w.get_allocated_width()), 1))
+            self.cambiar_tinta(i, "".join(f"{round(x * 255):02x}" for x in colorsys.hsv_to_rgb(tono, .62, 1)))
+            return True
+        d.connect("draw", dibujar)
+        d.connect("button-press-event", elegir)
+        d.connect("motion-notify-event", elegir)
+        return d
+
+    def cambiar_juego(self, cual):
+        self.juego = cual
+        self.marcar_uno(self.b_juego, cual)
+        self.pintar_reparto()
+        lanzar(Escritorios.__file__, "juego", cual)
+
+    def cambiar_tinta(self, i, color):
+        self.tintas[i] = color
+        self.pintar_reparto()
+        if i in self.espera_tinta:
+            GLib.source_remove(self.espera_tinta[i])
+        self.espera_tinta[i] = GLib.timeout_add(700, self.aplicar_tinta, i)
+
+    def aplicar_tinta(self, i):
+        self.espera_tinta.pop(i, None)
+        lanzar(Escritorios.__file__, "color", i + 1, self.tintas[i])
+        return False
+
+    def pintar_reparto(self):
+        total = sum(n for _, n in self.reparto)
+        self.l_total.set_text(tr("{} en total").format(total))
+        for i, ((detalle, fantasmas, cifra, menos, mas, conectada), (a, b)) in enumerate(zip(self.f_reparto, Escritorios.rangos(self.reparto).values())):
+            detalle.set_text((tr("Del {} al {}").format(a, b) if b > a else tr("Solo el {}").format(a)) + ("" if conectada else " · " + tr("desconectada")))
+            dibujo = Escritorios.JUEGOS[self.juego][2]
+            fantasmas.set_markup(f'<span size="{"15pt" if dibujo else "12pt"}" letter_spacing="{11000 if dibujo else 0}" color="#{self.tintas[i]}">'
+                                 f'{dibujo * (b - a + 1) if dibujo else "   ".join(map(str, range(a, b + 1)))}</span>')
+            cifra.set_text(str(b - a + 1))
+            menos.set_sensitive(b > a)
+            mas.set_sensitive(total < Escritorios.MAXIMO or any(n > 1 for j, (_, n) in enumerate(self.reparto) if j != i))
+
+    def cambiar_reparto(self, i, d):
+        if d > 0 and sum(n for _, n in self.reparto) >= Escritorios.MAXIMO:
+            max((x for j, x in enumerate(self.reparto) if j != i), key=lambda x: x[1])[1] -= 1
+        self.reparto[i][1] += d
+        self.pintar_reparto()
+        if self.espera_reparto:             # varios clics seguidos: se aplica una sola vez
+            GLib.source_remove(self.espera_reparto)
+        self.espera_reparto = GLib.timeout_add(1200, self.aplicar_reparto)
+
+    def aplicar_reparto(self):
+        self.espera_reparto = 0
+        if self.reparto != self.reparto_puesto:
+            self.reparto_puesto = [list(x) for x in self.reparto]
+            lanzar(Escritorios.__file__, *(n for _, n in self.reparto))
+        return False
+
     def hoja_pantalla(self):
         hoja = columna(sep=12, margin_end=8)
+        self.hoja_escritorios(hoja)
         luces = [l.split(",") for l in salida("brightnessctl", "-m", "-l", "-c", "backlight").split("\n") if l.count(",") >= 4]
         luz = next((l for l in luces if "nvidia" not in l[0]), None)
         if luz:

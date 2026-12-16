@@ -1,0 +1,38 @@
+// Lo escribe UserScripts/Escritorios.py (Super+C > Pantalla)
+{
+  "hyprland/workspaces#p1": {
+    "active-only": false,
+    "all-outputs": true,
+    "show-special": false,
+    "on-click": "activate",
+    "on-scroll-up": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e+1\" })'",
+    "on-scroll-down": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e-1\" })'",
+    "persistent-workspaces": {
+      "*": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    "ignore-workspaces": [],
+    "format": "{icon}",
+    "format-icons": {
+      "active": "󰮯",
+      "empty": "<span size='67%'></span>",
+      "default": "<span color='#ff8ad8'>󰊠</span>"
+    }
+  },
+  "group/escritorios": {
+    "orientation": "inherit",
+    "modules": [
+      "hyprland/workspaces#p1"
+    ]
+  }
+}

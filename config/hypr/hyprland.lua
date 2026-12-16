@@ -37,6 +37,17 @@ do
     end
 end
 
+-- Cuantos escritorios tiene cada pantalla: se elige en Super+C > Pantalla (UserScripts/Escritorios.py)
+local escritorios = 0
+for _, linea in ipairs(readLines(hypr .. "/escritorios")) do
+    local pantalla, cuantos = linea:match("^(%S+)%s+(%d+)")
+    for i = 1, tonumber(cuantos) or 0 do
+        escritorios = escritorios + 1
+        hl.workspace_rule({ workspace = tostring(escritorios), monitor = pantalla, default = i == 1 })
+    end
+end
+if escritorios == 0 then escritorios = 10 end
+
 -- Escritorio especial (Super+U) con margen alrededor; reemplaza al
 -- special_scale_factor = 0.8, que quedo obsoleto en Hyprland 0.57
 hl.workspace_rule({ workspace = "special:special", gaps_out = { top = 100, right = 190, bottom = 100, left = 190 } })
@@ -89,7 +100,7 @@ local startup = {
     scripts .. "/Polkit.sh",
     "nm-applet --indicator",
     "swaync",
-    "waybar",
+    userScripts .. "/Escritorios.py iniciar; exec waybar",     -- primero, cuantos escritorios lleva cada pantalla
     "wl-paste --type text --watch cliphist store",
     "wl-paste --type image --watch cliphist store",
     "hypridle",
@@ -399,6 +410,8 @@ end)
 
 -- Si cambio de pantalla sin mover el raton (clic en los fantasmitas de la barra),
 -- el raton acompana al foco; si se queda atras, devuelve el foco a la otra pantalla.
+-- Pantalla recien conectada: si no la conoce, le reparte escritorios
+hl.on("monitor.added", function() hl.exec_cmd(userScripts .. "/Escritorios.py iniciar") end)
 hl.on("monitor.focused", function(mon)
     mon = mon or hl.get_active_monitor()
     local cur = hl.get_monitor_at_cursor()
@@ -446,7 +459,7 @@ bind(M .. "Tab", "next workspace", d.focus({ workspace = "m+1" }))
 bind(MS .. "Tab", "previous workspace", d.focus({ workspace = "m-1" }))
 bind(MS .. "U", "move to special workspace", d.window.move({ workspace = "special" }))
 bind(M .. "U", "toggle special workspace", d.workspace.toggle_special())
-for i = 1, 10 do
+for i = 1, math.min(escritorios, 10) do
     local key = "code:" .. (9 + i) -- code:10 = tecla 1 ... code:19 = tecla 0
     bind(M .. key, "workspace " .. i, d.focus({ workspace = i }))
     bind(MS .. key, "move to workspace " .. i, d.window.move({ workspace = i, follow = true }))
@@ -473,16 +486,56 @@ local ventanitas = {
     discord  = { clase = "^(discord)$", color = "rgb(8c9eff)" },
     gmail    = { clase = "^((msedge|chrome|brave|chromium|vivaldi)-(_?fmgjjmmmlfnkbppncabfkddbjimcfncm|mail\\.google\\.com__).*)$", color = "rgb(ff6b5e)" },
 }
-function esconder_ventanita()
-    local w = hl.get_active_window()
-    if not (w and w.floating) then return end
+local function es_ventanita(w)
+    if not w.floating then return false end
     local c = w.class:lower()
-    if c == "spotify" or c == "discord" or c:find("^%a+%-_?hnpfjngllnob") or c:find("^%a+%-_?fmgjjmmmlfnk")
-        or c:find("^%a+%-web%.whatsapp%.com__") or c:find("^%a+%-mail%.google%.com__") then
+    return c == "spotify" or c == "discord" or c:find("^%a+%-_?hnpfjngllnob") ~= nil or c:find("^%a+%-_?fmgjjmmmlfnk") ~= nil
+        or c:find("^%a+%-web%.whatsapp%.com__") ~= nil or c:find("^%a+%-mail%.google%.com__") ~= nil
+end
+-- Las que se ven ahora, en cualquier pantalla
+local function ventanitas_abiertas()
+    local r = {}
+    for _, w in ipairs(hl.get_windows()) do
+        local m = w.monitor
+        local aqui = m and m.active_workspace
+        if aqui and w.workspace and w.workspace.name == aqui.name and es_ventanita(w) then r[#r + 1] = w end
+    end
+    return r
+end
+function esconder_ventanita()       -- tenga o no el foco
+    for _, w in ipairs(ventanitas_abiertas()) do
         hl.dispatch(d.window.move({ workspace = "special:ventanitas", follow = false, window = w }))
     end
 end
 bind("Escape", "hide popup app window", function() esconder_ventanita() end, { non_consuming = true })
+
+-- Un clic por fuera tambien las esconde, si empieza y termina fuera: asi se puede arrastrar un archivo hasta ellas.
+-- No cuentan la barra (alli estan sus iconos) ni los dialogos de la propia aplicacion o el de elegir un archivo.
+local function dentro(p, w)
+    return p.x >= w.at.x and p.x < w.at.x + w.size.x and p.y >= w.at.y and p.y < w.at.y + w.size.y
+end
+function raton_fuera()
+    local abiertas = ventanitas_abiertas()
+    local p, m = hl.get_cursor_pos(), hl.get_monitor_at_cursor()
+    if #abiertas == 0 or not p or not m then return false end
+    local r, ancho, alto = m.reserved, m.width / m.scale, m.height / m.scale
+    if p.x < m.x + r.left or p.x >= m.x + ancho - r.right or p.y < m.y + r.top or p.y >= m.y + alto - r.bottom then return false end
+    local activa, debajo = hl.get_active_window(), false
+    for _, w in ipairs(hl.get_windows()) do
+        if w.workspace and m.active_workspace and w.workspace.name == m.active_workspace.name and dentro(p, w) then
+            if es_ventanita(w) or w.floating and (w.class:lower():find("portal") or w.pid == abiertas[1].pid) then return false end
+            debajo = true
+        end
+    end
+    -- sobre otra ventana, pero el foco sigue en la ventanita: es un menu suyo que se sale del borde
+    return not (debajo and activa and es_ventanita(activa))
+end
+local empezo_fuera = false
+bind("mouse:272", "click outside: hide popup app window", function() empezo_fuera = raton_fuera() end, { non_consuming = true })
+bind("mouse:272", "click outside: hide popup app window", function()
+    if empezo_fuera and raton_fuera() then esconder_ventanita() end
+    empezo_fuera = false
+end, { non_consuming = true, release = true })
 
 -- Portatil
 bind("XF86KbdBrightnessDown", "keyboard brightness down", scripts .. "/BrightnessKbd.sh --dec", { repeating = true })

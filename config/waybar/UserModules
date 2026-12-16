@@ -14,6 +14,17 @@
 	"tooltip-format": "Captura de pantalla: seleccionar área, copiar o guardar",
 },
 
+// Carga de los audifonos Bluetooth; solo sale con ellos conectados
+"custom/audifonos": {
+	"format": "{}",
+	"return-type": "json",
+	"exec": "$HOME/.config/hypr/UserScripts/Audifonos.py",
+	"restart-interval": 10,
+	"on-click": "$HOME/.config/hypr/UserScripts/Audifonos.py panel",
+	"on-click-right": "$HOME/.local/share/bluetooth-panel/panel.py",
+	"justify": "center",
+},
+
 "custom/texto": {
 	"format": "{}",
 	"return-type": "json",
