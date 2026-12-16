@@ -5,6 +5,8 @@ Cinnamon no se toca: eliges uno u otro al iniciar sesión.
 
 ![Escritorio con el buscador de aplicaciones](capturas/colores.webp)
 
+**[▶ Ver el recorrido en video](capturas/recorrido.mp4)** (1 min 26 s, sin sonido, con datos inventados)
+
 > [!IMPORTANT]
 > **Basado en el trabajo de [JaKooLit](https://github.com/JaKooLit).** Este repositorio parte de sus
 > [Hyprland-Dots](https://github.com/JaKooLit/Hyprland-Dots) y de sus guiones
@@ -105,6 +107,8 @@ Vive en la barra de abajo. Corre más rápido cuanto más trabaja la CPU, se pon
 tranquila. Con un clic sale a perseguir el ratón y deja su huella; otro clic y vuelve.
 
 ![El gatico duerme, corre y sale a pasear](capturas/gatico.gif)
+
+![El gatico persigue el ratón y se sienta a su lado](capturas/gatico-persigue.gif)
 
 ### El texto del gatico
 
