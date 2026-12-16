@@ -9,6 +9,7 @@ import gi
 for lib, ver in (("Gtk", "3.0"), ("Gdk", "3.0"), ("GtkLayerShell", "0.1"), ("NM", "1.0")):
     gi.require_version(lib, ver)
 from gi.repository import Gdk, Gio, GLib, Gtk, GtkLayerShell as Layer, NM
+import Barras
 from Traduccion import tr
 
 WIDTH = 340
@@ -105,17 +106,13 @@ class Panel:
         Gtk.StyleContext.add_provider_for_screen(screen, css, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
 
         mon = {"x": 0, "y": 0, "width": 1920, "scale": 1}
-        x = None
         try:
             cur = json.loads(subprocess.check_output(["hyprctl", "cursorpos", "-j"], timeout=2))
             for m in json.loads(subprocess.check_output(["hyprctl", "monitors", "-j"], timeout=2)):
                 if 0 <= cur["x"] - m["x"] < m["width"] / m["scale"] and 0 <= cur["y"] - m["y"] < m["height"] / m["scale"]:
-                    mon, x = m, cur["x"] - m["x"]
+                    mon = m
         except (OSError, ValueError, KeyError, subprocess.SubprocessError):
             pass
-        width = int(mon["width"] / mon["scale"])
-        x = width if x is None else x
-        left = max(8, min(int(x - WIDTH / 2), width - WIDTH - 8))
 
         display = Gdk.Display.get_default()
         main = display.get_monitor_at_point(mon["x"] + 1, mon["y"] + 1)
@@ -135,16 +132,17 @@ class Panel:
             if m == main:
                 Layer.set_keyboard_mode(win, Layer.KeyboardMode.EXCLUSIVE)
                 win.connect("key-press-event", self.on_key)
-                win.add(self.content(left))
+                win.add(self.content())
             win.show_all()
 
-    def content(self, left):
-        holder = Gtk.EventBox(halign=Gtk.Align.START, valign=Gtk.Align.START, margin_start=left, margin_top=6)
+    def content(self):
+        holder = Gtk.EventBox()
         holder.connect("button-press-event", lambda *_: True)   # no cerrar al pulsar dentro
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         box.get_style_context().add_class("panel")
         box.set_size_request(WIDTH, -1)
         holder.add(box)
+        Barras.colocar(holder, 0)
 
         head = Gtk.Box(spacing=8)
         head.pack_start(label("Wi-Fi", "title"), True, True, 4)

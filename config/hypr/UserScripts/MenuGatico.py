@@ -13,6 +13,7 @@ for lib, ver in (("Gtk", "3.0"), ("Gdk", "3.0"), ("GtkLayerShell", "0.1")):
     gi.require_version(lib, ver)
 from gi.repository import Gdk, GLib, Gtk, GtkLayerShell as Layer, Pango
 import TextoGatico as tg
+import Barras
 from Traduccion import tr
 
 ANCHO = 340
@@ -92,16 +93,14 @@ class Menu:
         css = Gtk.CssProvider()
         css.load_from_data(CSS)
         Gtk.StyleContext.add_provider_for_screen(pantalla, css, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
-        mon, x = {"x": 0, "y": 0, "width": 1920, "scale": 1}, None
+        mon = {"x": 0, "y": 0, "width": 1920, "scale": 1}
         try:
             cur = json.loads(subprocess.check_output(["hyprctl", "cursorpos", "-j"], timeout=2))
             for m in json.loads(subprocess.check_output(["hyprctl", "monitors", "-j"], timeout=2)):
                 if 0 <= cur["x"] - m["x"] < m["width"] / m["scale"] and 0 <= cur["y"] - m["y"] < m["height"] / m["scale"]:
-                    mon, x = m, cur["x"] - m["x"]
+                    mon = m
         except (OSError, ValueError, KeyError, subprocess.SubprocessError):
             pass
-        ancho = int(mon["width"] / mon["scale"])
-        izq = max(8, min(int((ancho if x is None else x) - ANCHO / 2), ancho - ANCHO - 8))
         display = Gdk.Display.get_default()
         propio = display.get_monitor_at_point(mon["x"] + 1, mon["y"] + 1)
         for i in range(display.get_n_monitors()):
@@ -120,20 +119,21 @@ class Menu:
             if m == propio:
                 Layer.set_keyboard_mode(w, Layer.KeyboardMode.EXCLUSIVE)
                 w.connect("key-press-event", self.tecla)
-                w.add(self.contenido(izq))
+                w.add(self.contenido())
             w.show_all()
         self.error.hide()
         self.pintar()
         self.texto.grab_focus()
         GLib.timeout_add(500, self.pintar)
 
-    def contenido(self, izq):
-        marco = Gtk.EventBox(halign=Gtk.Align.START, valign=Gtk.Align.END, margin_start=izq, margin_bottom=6)
+    def contenido(self):
+        marco = Gtk.EventBox()
         marco.connect("button-press-event", lambda *_: True)
         caja = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
         caja.get_style_context().add_class("panel")
         caja.set_size_request(ANCHO, -1)
         marco.add(caja)
+        Barras.colocar(marco, 1)
 
         caja.add(etiqueta(tr("󰔛  Temporizador"), "titulo"))
         self.hora = etiqueta("", "reloj")

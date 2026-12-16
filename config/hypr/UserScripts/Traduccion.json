@@ -681,5 +681,12 @@
  "← →  pasar     Intro  poner     Esc  cerrar": "← →  browse     Enter  apply     Esc  close",
  "Abrir Spotify": "Open Spotify",
  "MIS DISPOSITIVOS": "MY DEVICES",
- "DISPONIBLES": "AVAILABLE"
+ "DISPONIBLES": "AVAILABLE",
+ "Barra de la hora y la música": "Clock and music bar",
+ "Barra de las ventanas y el gatico": "Windows and kitten bar",
+ "Izquierda": "Left",
+ "Derecha": "Right",
+ "Arriba": "Top",
+ "Abajo": "Bottom",
+ "Si el sitio está ocupado, las dos barras se cambian.": "If that side is taken, the two bars swap places."
 }

@@ -7,6 +7,7 @@
 import json, os, sys, time, urllib.parse, urllib.request
 from datetime import datetime
 
+import Barras
 from Traduccion import tr
 
 CONF = os.path.expanduser("~/.config/escritorio/clima.json")
@@ -129,7 +130,7 @@ def barra(detalle=False):
     c, dia = d["current"], d["daily"]
     ic, txt = estado(c["weather_code"], c["is_day"])
     if not detalle:
-        print(json.dumps({"text": color(COLOR[ic], ic) + " " + color(color_grados(c["temperature_2m"]),
+        print(json.dumps({"text": color(COLOR[ic], ic) + ("\n" if Barras.de_pie(0) else " ") + color(color_grados(c["temperature_2m"]),
                                                                               f"{r(c['temperature_2m'])}°C")}))
         return
     print(json.dumps({"text": "  ".join((
@@ -235,9 +236,7 @@ def panel():
     LS.set_namespace(v, "clima")
     LS.set_layer(v, LS.Layer.TOP)
     LS.set_keyboard_mode(v, LS.KeyboardMode.ON_DEMAND)
-    for borde, m in ((LS.Edge.TOP, 6), (LS.Edge.RIGHT, 120)):
-        LS.set_anchor(v, borde, True)
-        LS.set_margin(v, borde, m)
+    Barras.anclar(v, caja, LS, 0, 560)
     v.set_size_request(560, -1)
     v.add(caja)
     # Se cierra con Esc, otro clic en la barra, o al sacar el raton del panel

@@ -21,6 +21,7 @@ if HYPR:
 from gi.repository import Gdk, Gio, GLib, Gtk, Pango
 
 sys.path.insert(0, os.path.expanduser("~/.config/hypr/UserScripts"))
+from Barras import colocar
 from Traduccion import tr
 
 WIDTH = 340
@@ -123,19 +124,18 @@ class Panel:
 
     def build_hyprland(self, box):
         """Una capa transparente por monitor: pulsar fuera del panel lo cierra."""
-        mon, x = {"x": 0, "y": 0, "width": 1920, "scale": 1}, None
+        mon = {"x": 0, "y": 0, "width": 1920, "scale": 1}
         try:
             cur = json.loads(subprocess.check_output(["hyprctl", "cursorpos", "-j"], timeout=2))
             for m in json.loads(subprocess.check_output(["hyprctl", "monitors", "-j"], timeout=2)):
                 if 0 <= cur["x"] - m["x"] < m["width"] / m["scale"] and 0 <= cur["y"] - m["y"] < m["height"] / m["scale"]:
-                    mon, x = m, cur["x"] - m["x"]
+                    mon = m
         except (OSError, ValueError, KeyError, subprocess.SubprocessError):
             pass
-        width = int(mon["width"] / mon["scale"])
-        left = max(8, min(int((width if x is None else x) - WIDTH / 2), width - WIDTH - 8))
-        holder = Gtk.EventBox(halign=Gtk.Align.START, valign=Gtk.Align.START, margin_start=left, margin_top=6)
+        holder = Gtk.EventBox()
         holder.connect("button-press-event", lambda *_: True)
         holder.add(box)
+        colocar(holder, 0)
         display = Gdk.Display.get_default()
         main = display.get_monitor_at_point(mon["x"] + 1, mon["y"] + 1)
         for m in (display.get_monitor(i) for i in range(display.get_n_monitors())):

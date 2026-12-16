@@ -1,0 +1,111 @@
+// Formatos cortos para las barras a los lados. Barras.py lo pone de primero en los include, y por eso gana.
+{
+  "clock": {
+    "format": "{:%I%n%M%n%p}",
+    "justify": "center"
+  },
+  "clock#fecha": {
+    "rotate": 90
+  },
+  "battery": {
+    "format": "{icon}\n{capacity}",
+    "format-charging": "\n{capacity}",
+    "format-plugged": "󱘖\n{capacity}",
+    "format-full": "{icon}\n{capacity}",
+    "format-alt": "{icon}\n{time}",
+    "format-time": "{H}h\n{M}m",
+    "justify": "center",
+    "align": 0.5
+  },
+  "backlight": {
+    "format": "{icon}\n{percent}",
+    "justify": "center",
+    "align": 0.5
+  },
+  "temperature": {
+    "format": "{icon}\n{temperatureC}°",
+    "format-critical": "{icon}\n{temperatureC}°",
+    "justify": "center"
+  },
+  "cpu": {
+    "format": "󰍛\n{usage}%",
+    "min-length": 0,
+    "justify": "center"
+  },
+  "memory": {
+    "format": "󰾆\n{used:0.1f}",
+    "format-alt": "󰾆\n{percentage}%",
+    "justify": "center"
+  },
+  "disk": {
+    "format": "󰋊\n{percentage_used}%",
+    "justify": "center"
+  },
+  "custom/nvidia": {
+    "rotate": 90
+  },
+  "bluetooth": {
+    "format-connected": "󰂱\n{num_connections}",
+    "justify": "center"
+  },
+  "pulseaudio": {
+    "format": "{icon}\n{volume}",
+    "format-bluetooth": "{icon}\n󰂰\n{volume}",
+    "justify": "center"
+  },
+  "pulseaudio#microphone": {
+    "format-source": "\n{volume}",
+    "justify": "center"
+  },
+  "custom/swaync": {
+    "format": "<span size='11.5pt'>{icon}</span>",
+    "justify": "center"
+  },
+  "custom/clima": {
+    "justify": "center"
+  },
+  "custom/calendario": {
+    "justify": "center"
+  },
+  "custom/impresoras": {
+    "justify": "center"
+  },
+  "custom/idioma": {
+    "justify": "center"
+  },
+  "custom/bloqueos": {
+    "justify": "center"
+  },
+  "custom/app_whatsapp": {
+    "justify": "center"
+  },
+  "custom/app_discord": {
+    "justify": "center"
+  },
+  "custom/app_gmail": {
+    "justify": "center"
+  },
+  "custom/clima_detalle": {
+    "rotate": 90
+  },
+  "custom/musica": {
+    "rotate": 90,
+    "align": 0.5
+  },
+  "custom/onda_izq": {
+    "rotate": 90
+  },
+  "custom/onda_der": {
+    "rotate": 90
+  },
+  "custom/texto": {
+    "rotate": 90
+  },
+  "wlr/taskbar": {
+    "icon-size": 17
+  },
+  "tray": {
+    "icon-size": 17,
+    "spacing": 2
+  }
+}

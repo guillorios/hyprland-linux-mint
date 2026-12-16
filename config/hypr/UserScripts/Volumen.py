@@ -10,6 +10,7 @@ gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
 gi.require_version("GtkLayerShell", "0.1")
 from gi.repository import Gdk, Gio, GLib, Gtk, GtkLayerShell as Layer, Pango
+import Barras
 from Traduccion import tr
 
 ANCHO, TOPE = 400, 150
@@ -338,11 +339,10 @@ class App(Gtk.Application):
         cur, mons = hypr("cursorpos"), hypr("monitors")
         mon = next((m for m in mons if 0 <= cur["x"] - m["x"] < m["width"] / m["scale"]
                     and 0 <= cur["y"] - m["y"] < m["height"] / m["scale"]), mons[0])
-        ancho = int(mon["width"] / mon["scale"])
-        izq = max(8, min(int(cur["x"] - mon["x"] - ANCHO / 2), ancho - ANCHO - 34))
-        marco = Gtk.EventBox(halign=Gtk.Align.START, valign=Gtk.Align.END, margin_start=izq, margin_bottom=6)
+        marco = Gtk.EventBox()
         marco.connect("button-press-event", lambda *_: True)
         marco.add(self.caja)
+        Barras.colocar(marco, 1)
         pantalla = Gdk.Display.get_default()
         principal = pantalla.get_monitor_at_point(mon["x"] + 1, mon["y"] + 1)
         for m in (pantalla.get_monitor(i) for i in range(pantalla.get_n_monitors())):

@@ -14,6 +14,7 @@ import sys
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
+import Barras
 from Traduccion import fecha_larga, tr
 
 CIUDADES = [
@@ -199,19 +200,11 @@ def panel():
     LS.set_namespace(v, "horas")
     LS.set_layer(v, LS.Layer.TOP)
     LS.set_keyboard_mode(v, LS.KeyboardMode.ON_DEMAND)
-    izq = 10                                            # debajo de donde se hizo clic
+    mon = Barras.anclar(v, caja, LS, 0, ANCHO)          # junto a donde se hizo clic
     try:
-        hypr = lambda q: json.loads(subprocess.check_output(["hyprctl", q, "-j"], timeout=2))
-        cur = hypr("cursorpos")
-        pantalla = Gdk.Display.get_default().get_monitor_at_point(cur["x"], cur["y"])
-        geo = pantalla.get_geometry()
-        LS.set_monitor(v, pantalla)
-        izq = max(10, min(geo.width - ANCHO - 10, cur["x"] - geo.x - ANCHO // 2))
-    except (OSError, ValueError, KeyError, subprocess.SubprocessError):
+        LS.set_monitor(v, Gdk.Display.get_default().get_monitor_at_point(mon["x"] + 5, mon["y"] + 5))
+    except KeyError:
         pass
-    for borde, m in ((LS.Edge.TOP, 6), (LS.Edge.LEFT, izq)):
-        LS.set_anchor(v, borde, True)
-        LS.set_margin(v, borde, m)
     v.set_size_request(ANCHO, -1)
     v.add(caja)
     # Se cierra con Esc, otro clic en la barra, o al sacar el raton del panel

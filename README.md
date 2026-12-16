@@ -48,7 +48,7 @@ Cinnamon no se toca: eliges uno u otro al iniciar sesión.
 
 ### Panel de configuración
 
-Con **Super+C**, o con el engranaje de la barra, se cambia casi todo sin editar archivos: colores, vidrio, animaciones, qué sale en la barra, brillo y sonido.
+Con **Super+C**, o con el engranaje de la barra, se cambia casi todo sin editar archivos: colores, vidrio, animaciones, dónde va cada barra y qué sale en ella, brillo y sonido.
 
 Abre en **Inicio**: tu foto, el equipo, la música, la hora y botones rápidos para el wifi, el Bluetooth, la luz nocturna y los avisos.
 
@@ -56,9 +56,9 @@ Abre en **Inicio**: tu foto, el equipo, la música, la hora y botones rápidos p
 
 ![Panel de configuración, en la sección de colores](capturas/ajustes.webp)
 
-| Qué se ve en la barra | Sonido |
+| Dónde va cada barra y qué se ve | Sonido |
 |---|---|
-| ![Botones para mostrar u ocultar partes de la barra](capturas/ajustes-barra.webp) | ![Salidas, micrófono y programas](capturas/ajustes-sonido.webp) |
+| ![Botones para llevar cada barra arriba, abajo o a los lados, y para mostrar u ocultar sus partes](capturas/ajustes-barra.webp) | ![Salidas, micrófono y programas](capturas/ajustes-sonido.webp) |
 | **Vidrio y ventanas** | **Ecualizador** |
 | ![Desenfoque, opacidad, esquinas y espacios](capturas/ajustes-ventanas.webp) | ![Ecualizador de diez bandas](capturas/ecualizador.webp) |
 
@@ -163,10 +163,11 @@ WhatsApp, Discord, Gmail y Spotify son maquetas; en tu equipo se abren las aplic
 - **Configuración en Lua** (`hyprland.lua`), el formato que lee Hyprland 0.57.
 - **Buscador con categorías** (Super+D), con las mismas del menú de Cinnamon.
 - **Panel de configuración** (Super+C) con diez secciones, entre ellas un **inicio** con botones rápidos y un **ecualizador** para todo lo que suena.
+- **Barras donde quieras**: cada una arriba, abajo, a la izquierda o a la derecha, desde el panel.
 - **Carrusel de fondos** (Super+W), con buscador.
 - **Luces de juego** en teclados compatibles: se iluminan WASD y las teclas que más se usan.
 - **Notificaciones de vidrio** que cambian con el fondo.
-- **Iconos en el escritorio y barra lateral** que aparece al llevar el ratón al borde izquierdo.
+- **Iconos en el escritorio y barra lateral** que aparece al llevar el ratón al borde izquierdo (al derecho, si pones una barra a la izquierda).
 - **Paneles desde la barra**: wifi, Bluetooth, volumen por aplicación, música, clima y calendario.
 - **Horas del mundo** con un clic en la hora.
 - **Música en el centro de la barra**, con visualizadores, y medidores y clima plegables.
@@ -370,7 +371,7 @@ Se abre con **Super+C**. Los cambios se ven al momento y se conservan al reinici
 | Colores | Automáticos según el fondo, más o menos intensos, o uno de los temas fijos. También los efectos del fondo |
 | Vidrio y ventanas | Desenfoque, opacidad, esquinas, espacios, bordes y cómo se acomodan |
 | Animaciones | Cómo entran, salen y se mueven las ventanas |
-| Barra | Qué iconos se ven arriba y abajo |
+| Barra | El lado de cada barra (arriba, abajo, izquierda o derecha) y qué iconos se ven |
 | Escritorio | El reloj, los medidores y el gatico suelto |
 | Pantalla | Brillo del portátil y luz nocturna. Con `nwg-displays` instalado, también la posición de los monitores. Con el teclado USB compatible, grabar su efecto |
 | Sonido | Salida, micrófono y volumen de cada programa |
@@ -380,6 +381,9 @@ Se abre con **Super+C**. Los cambios se ven al momento y se conservan al reinici
 
 - **Inicio** usa la foto de `~/.face`; sin ella, pone tu inicial. Solo salen los botones de lo que tenga tu equipo.
   *No dormir* evita el bloqueo automático, pero el candado de arriba sigue bloqueando.
+- **Barra**: si eliges un lado ocupado, las dos barras se cambian. A los lados, los textos se acortan o se giran, y los paneles
+  salen junto a su barra. Está pensado para el estilo y la disposición que trae el instalador; con muchas ventanas abiertas,
+  la de las ventanas puede no caber entera. También desde la terminal: `~/.config/hypr/UserScripts/Barras.py 0 left`.
 - **Vidrio y ventanas** se guarda en `~/.config/hypr/ajustes.lua`. Para volver al principio, usa el botón *Dejar como estaba*.
   Si `personal.lua` cambia lo mismo, manda `personal.lua`.
 - **El ecualizador** viene apagado. Funciona con PipeWire, el sonido que ya trae Mint 22, y no instala nada. Encendido gasta unos

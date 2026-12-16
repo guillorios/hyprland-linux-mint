@@ -11,6 +11,7 @@ import sys
 import time
 from pathlib import Path
 
+import Barras
 from Traduccion import tr
 
 CITAS = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "texto-gatico/agenda.json"   # la escribe TextoGatico.py
@@ -187,7 +188,7 @@ def barra():
     quedan = [c for c in citas if c["t"] > ahora and dt.date.fromtimestamp(c["t"]) == hoy]
     from html import escape
     lineas = [f"{time.strftime('%I:%M %p', time.localtime(c['t'])).lstrip('0')}  {escape(c['texto'])}" for c in quedan[:6]]
-    print(json.dumps({"text": "󰃭" + (f" {len(quedan)}" if quedan else ""), "class": "con-citas" if quedan else "",
+    print(json.dumps({"text": "󰃭" + (("\n" if Barras.de_pie(0) else " ") + str(len(quedan)) if quedan else ""), "class": "con-citas" if quedan else "",
                       "tooltip": "\n".join(lineas or [tr("No quedan citas hoy")]) + tr("\n\nClic: calendario y tareas")}))
 
 

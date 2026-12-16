@@ -18,6 +18,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 gi.require_version("GtkLayerShell", "0.1")
 from gi.repository import Gtk, Gdk, Gio, GLib, Pango, GtkLayerShell as LS
+import Barras
 from Traduccion import tr
 
 ARCHIVOS = "nemo"
@@ -590,8 +591,6 @@ class Barra(Gtk.Window):
         super().__init__()
         self.max_alto = monitor.get_geometry().height - 140
         preparar(self, monitor, "barra-lateral", LS.Layer.TOP)
-        LS.set_anchor(self, LS.Edge.LEFT, True)     # centrada en vertical
-        LS.set_exclusive_zone(self, -1)
         self.apps = leer_apps()
         self.fija = False           # con un menu abierto no se esconde
         self.reloj = 0
@@ -603,6 +602,11 @@ class Barra(Gtk.Window):
         fila.pack_start(self.rev, False, False, 0)
         fila.pack_start(tirador, False, False, 0)
         self.add(fila)
+        self.fila, self.tirador = fila, tirador
+        self.acomodar()
+        # waybar/config es un enlace: se vigila el archivo de verdad
+        self.vigia = Gio.File.new_for_path(os.path.realpath(Barras.CONFIG)).monitor_file(0, None)
+        self.vigia.connect("changed", lambda *_: GLib.timeout_add(300, self.acomodar))
         self.add_events(Gdk.EventMask.ENTER_NOTIFY_MASK | Gdk.EventMask.LEAVE_NOTIFY_MASK)
         self.connect("enter-notify-event", lambda *_: self.mostrar())
         self.connect("leave-notify-event", self.salir)
@@ -613,6 +617,17 @@ class Barra(Gtk.Window):
         self.connect("drag-leave", lambda *_: self.esconder_luego())
         self.connect("drag-data-received", self.soltar)
         self.llenar()
+
+    def acomodar(self):
+        """En el borde izquierdo; si hay una barra de waybar ahi, en el derecho, y si estan las dos, junto a la izquierda."""
+        ocupados = Barras.leer()
+        derecha = "left" in ocupados and "right" not in ocupados
+        LS.set_anchor(self, LS.Edge.LEFT, not derecha)      # centrada en vertical
+        LS.set_anchor(self, LS.Edge.RIGHT, derecha)
+        LS.set_exclusive_zone(self, 0 if {"left", "right"} <= set(ocupados) else -1)
+        self.fila.reorder_child(self.tirador, 0 if derecha else 1)
+        self.rev.set_transition_type(Gtk.RevealerTransitionType.SLIDE_LEFT if derecha else Gtk.RevealerTransitionType.SLIDE_RIGHT)
+        return False
 
     def mostrar(self):
         if self.reloj:

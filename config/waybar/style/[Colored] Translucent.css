@@ -470,3 +470,63 @@ label:focus {
 /* Barra de abajo un poco mas delgada */
 #taskbar, #workspaces, #tray { padding-top: 2px; padding-bottom: 2px; }
 #taskbar button, #workspaces button { padding-top: 3px; padding-bottom: 3px; }
+
+/* Barras a los lados (Barras.py): mas estrechas y con las capsulas de pie */
+window#waybar.left #custom-oneko, window#waybar.right #custom-oneko { padding: 0 1px; margin: 2px 3px; }
+window#waybar.left label, window#waybar.right label { padding: 2px; }
+window#waybar.left #custom-app_whatsapp, window#waybar.right #custom-app_whatsapp,
+window#waybar.left #custom-app_discord, window#waybar.right #custom-app_discord { padding: 3px 4px; }
+window#waybar.left #custom-app_gmail, window#waybar.right #custom-app_gmail { margin: 4px 0 0 0; padding: 2px 4px; background-position: center 4px; }
+window#waybar.left #apps, window#waybar.right #apps { margin: 4px 3px; padding: 4px 0; }
+window#waybar.left #idle_inhibitor, window#waybar.right #idle_inhibitor { margin: 4px 0 0 0; }
+window#waybar.left #custom-captura, window#waybar.right #custom-captura { margin: 0 0 8px 0; }
+window#waybar.left #custom-menu, window#waybar.right #custom-menu { padding: 6px 2px 2px 2px; }
+window#waybar.left #custom-cereza, window#waybar.right #custom-cereza { min-height: 14px; padding: 4px 0; }
+window#waybar.left #taskbar button, window#waybar.right #taskbar button { padding: 2px; }
+window#waybar.left #workspaces button, window#waybar.right #workspaces button { padding: 0 2px; min-height: 17px; }
+window#waybar.left #workspaces label, window#waybar.right #workspaces label { padding: 0; }
+window#waybar.left #image.caratula, window#waybar.right #image.caratula,
+window#waybar.left #custom-musica, window#waybar.right #custom-musica,
+window#waybar.left #custom-musica_anterior, window#waybar.right #custom-musica_anterior,
+window#waybar.left #custom-musica_pausa, window#waybar.right #custom-musica_pausa,
+window#waybar.left #custom-musica_siguiente, window#waybar.right #custom-musica_siguiente,
+window#waybar.left #custom-musica_app, window#waybar.right #custom-musica_app {
+    border-width: 0 1px;
+    border-radius: 0;
+    margin: 0 3px;
+    padding: 2px 0;
+}
+window#waybar.left #custom-musica, window#waybar.right #custom-musica { min-width: 0; min-height: 120px; }
+window#waybar.left #image.caratula, window#waybar.right #image.caratula,
+window#waybar.left #custom-musica.sinarte, window#waybar.right #custom-musica.sinarte { border-top-width: 1px; border-radius: 10px 10px 0 0; padding-top: 5px; }
+window#waybar.left #image.caratula.empty, window#waybar.right #image.caratula.empty { border-width: 0; padding: 0; margin: 0; }
+window#waybar.left #custom-musica_app, window#waybar.right #custom-musica_app { border-bottom-width: 1px; border-radius: 0 0 10px 10px; padding-bottom: 6px; }
+window#waybar.left #custom-nota, window#waybar.right #custom-nota { margin: 0 3px; padding: 8px 0; }
+/* Waybar no estira los modulos propios: con ancho minimo quedan centrados */
+window#waybar.left #custom-calendario, window#waybar.right #custom-calendario,
+window#waybar.left #custom-hint, window#waybar.right #custom-hint,
+window#waybar.left #custom-ajustes, window#waybar.right #custom-ajustes,
+window#waybar.left #custom-impresoras, window#waybar.right #custom-impresoras,
+window#waybar.left #custom-cycle_wall, window#waybar.right #custom-cycle_wall,
+window#waybar.left #custom-lock, window#waybar.right #custom-lock,
+window#waybar.left #custom-captura, window#waybar.right #custom-captura,
+window#waybar.left #custom-clima, window#waybar.right #custom-clima,
+window#waybar.left #custom-onda_izq, window#waybar.right #custom-onda_izq,
+window#waybar.left #custom-onda_der, window#waybar.right #custom-onda_der { min-width: 28px; padding-left: 2px; padding-right: 2px; }
+window#waybar.left #custom-menu, window#waybar.right #custom-menu,
+window#waybar.left #custom-cereza, window#waybar.right #custom-cereza,
+window#waybar.left #custom-updater, window#waybar.right #custom-updater,
+window#waybar.left #custom-swaync, window#waybar.right #custom-swaync,
+window#waybar.left #custom-bloqueos, window#waybar.right #custom-bloqueos,
+window#waybar.left #custom-idioma, window#waybar.right #custom-idioma,
+window#waybar.left #custom-nightlight, window#waybar.right #custom-nightlight,
+window#waybar.left #custom-power, window#waybar.right #custom-power { min-width: 34px; padding-left: 2px; padding-right: 2px; }
+window#waybar.left #custom-app_whatsapp, window#waybar.right #custom-app_whatsapp,
+window#waybar.left #custom-app_discord, window#waybar.right #custom-app_discord,
+window#waybar.left #custom-app_gmail, window#waybar.right #custom-app_gmail { min-width: 22px; }
+window#waybar.left #custom-nota, window#waybar.right #custom-nota,
+window#waybar.left #custom-musica, window#waybar.right #custom-musica,
+window#waybar.left #custom-musica_anterior, window#waybar.right #custom-musica_anterior,
+window#waybar.left #custom-musica_pausa, window#waybar.right #custom-musica_pausa,
+window#waybar.left #custom-musica_siguiente, window#waybar.right #custom-musica_siguiente,
+window#waybar.left #custom-musica_app, window#waybar.right #custom-musica_app { min-width: 24px; }

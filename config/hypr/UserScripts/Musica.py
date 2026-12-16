@@ -13,6 +13,7 @@ spotify: Spotify de verdad, pequeno y flotante bajo la barra; otra vez lo escond
 """
 import json, os, subprocess, sys
 from gi.repository import Gio, GLib
+import Barras
 from Traduccion import tr
 
 BASE, RUTA = "org.mpris.MediaPlayer2.", "/org/mpris/MediaPlayer2"
@@ -21,7 +22,7 @@ ESPERA = 120            # segundos visible tras pausar
 # Icono del final: (texto que se busca en el reproductor, icono, clase para el color)
 APPS = (("spotify", "󰓇", "spotify"), ("youtube", "󰗃", "youtube"), ("vlc", "󰕼", "vlc"), ("mpv", "󰐌", "mpv"),
         ("edge", "󰇩", "edge"), ("firefox", "󰈹", "firefox"), ("chrom", "󰊯", "chrome"), ("brave", "󰖟", "firefox"))
-LARGO = 28              # letras del titulo que caben en la barra
+LARGO = 16 if Barras.de_pie(0) else 28              # letras del titulo que caben en la barra
 DATOS = os.environ["XDG_RUNTIME_DIR"] + "/musica-barra"
 SENAL = "-RTMIN+11"     # la misma ("signal": 11) en UserModules
 bus = Gio.bus_get_sync(Gio.BusType.SESSION)
@@ -391,11 +392,10 @@ def panel():
             cur, mons = hypr("cursorpos"), hypr("monitors")
             mon = next((m for m in mons if 0 <= cur["x"] - m["x"] < m["width"] / m["scale"]
                         and 0 <= cur["y"] - m["y"] < m["height"] / m["scale"]), mons[0])
-            ancho = int(mon["width"] / mon["scale"])
-            izq = max(8, min(int(cur["x"] - mon["x"] - ANCHO / 2), ancho - ANCHO - 34))
-            marco = Gtk.EventBox(halign=Gtk.Align.START, valign=Gtk.Align.START, margin_start=izq, margin_top=6)
+            marco = Gtk.EventBox()
             marco.connect("button-press-event", lambda *_: True)
             marco.add(self.caja)
+            Barras.colocar(marco, 0)
             pantalla = Gdk.Display.get_default()
             principal = pantalla.get_monitor_at_point(mon["x"] + 1, mon["y"] + 1)
             for m in (pantalla.get_monitor(i) for i in range(pantalla.get_n_monitors())):

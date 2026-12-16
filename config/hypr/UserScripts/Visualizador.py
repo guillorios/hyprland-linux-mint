@@ -2,10 +2,12 @@
 """Visualizadores a los lados de la cancion.  Visualizador.py izq | der (en espejo)
 Solo trabajan mientras la cancion esta en la barra (aviso de Musica.py)."""
 import os, signal, subprocess, sys, tempfile, time
+import Barras
 
-BARRAS = 20
+DE_PIE = Barras.de_pie(0)          # a un lado caben la mitad
+BARRAS = 10 if DE_PIE else 20
 COLORES = ("ff1f6b ff1f8f ff24b4 ff2bd9 f03cff d048ff b054ff 9560ff 7a6cff 5f7bff "
-           "458dff 2ba2ff 14b8ff 00cfff 00e5f5 00f0d0 00f7a6 1dfc7c 5aff50 9dff2e").split()
+           "458dff 2ba2ff 14b8ff 00cfff 00e5f5 00f0d0 00f7a6 1dfc7c 5aff50 9dff2e").split()[::2 if DE_PIE else 1]
 # Altura (0-7) para cada nivel de cava (0-20): mas baja = menos sensible
 ALTURAS = [0, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 6, 6, 6, 7]
 VISIBLE = os.environ["XDG_RUNTIME_DIR"] + "/musica-barra/visible"
@@ -25,7 +27,7 @@ ascii_max_range = 20
 [smoothing]
 noise_reduction = 60
 """
-espejo = sys.argv[1:] == ["der"]
+espejo = (sys.argv[1:] == ["der"]) != DE_PIE      # de pie, el texto se lee de abajo arriba
 padre = os.getppid()
 cava = None
 

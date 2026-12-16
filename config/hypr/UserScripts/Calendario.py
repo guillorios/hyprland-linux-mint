@@ -22,6 +22,7 @@ for lib, ver in (("Gtk", "3.0"), ("Gdk", "3.0"), ("GtkLayerShell", "0.1")):
     gi.require_version(lib, ver)
 from gi.repository import Gdk, GLib, Gtk, GtkLayerShell as Layer, Pango
 import Agenda
+import Barras
 from Traduccion import DIAS, ES, MESES, dia_mes, dia_mes_corto, tr
 
 WIDTH, LADO = 340, 350          # calendario / citas y tareas
@@ -150,17 +151,14 @@ class Panel:
         css.load_from_data(CSS)
         Gtk.StyleContext.add_provider_for_screen(screen, css, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
 
-        mon, x = {"x": 0, "y": 0, "width": 1920, "scale": 1}, None
+        mon = {"x": 0, "y": 0, "width": 1920, "scale": 1}
         try:
             cur = json.loads(subprocess.check_output(["hyprctl", "cursorpos", "-j"], timeout=2))
             for m in json.loads(subprocess.check_output(["hyprctl", "monitors", "-j"], timeout=2)):
                 if 0 <= cur["x"] - m["x"] < m["width"] / m["scale"] and 0 <= cur["y"] - m["y"] < m["height"] / m["scale"]:
-                    mon, x = m, cur["x"] - m["x"]
+                    mon = m
         except (OSError, ValueError, KeyError, subprocess.SubprocessError):
             pass
-        width = int(mon["width"] / mon["scale"])
-        x = width / 2 if x is None else x
-        left = max(8, min(int(x - WIDTH / 2), width - WIDTH - LADO - 60))
 
         # Una capa por pantalla, para cerrar al pulsar fuera en cualquiera
         display = Gdk.Display.get_default()
@@ -181,17 +179,18 @@ class Panel:
             if m == main:
                 Layer.set_keyboard_mode(win, Layer.KeyboardMode.EXCLUSIVE)
                 win.connect("key-press-event", self.on_key)
-                win.add(self.content(left))
+                win.add(self.content())
             win.show_all()
 
-    def content(self, left):
-        holder = Gtk.EventBox(halign=Gtk.Align.START, valign=Gtk.Align.START, margin_start=left, margin_top=6)
+    def content(self):
+        holder = Gtk.EventBox()
         holder.add_events(Gdk.EventMask.SCROLL_MASK | Gdk.EventMask.SMOOTH_SCROLL_MASK)
         holder.connect("button-press-event", lambda *_: True)   # no cerrar al pulsar dentro
         holder.connect("scroll-event", self.on_scroll)
         todo = Gtk.Box(spacing=14)
         todo.get_style_context().add_class("panel")
         holder.add(todo)
+        Barras.colocar(holder, 0)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         box.set_size_request(WIDTH, -1)
         todo.pack_start(box, False, False, 0)

@@ -15,6 +15,7 @@ import shutil
 import subprocess
 import sys
 import time
+import Barras
 from Traduccion import tr
 
 ESCONDITE = "special:ventanitas"
@@ -144,10 +145,12 @@ def alternar(app, normal=False):
         despachar(f'hl.dsp.window.float({{ action = "set", {cual} }})')
     despachar(f'hl.dsp.window.resize({{ x = {w}, y = {h}, {cual} }})')
     despachar(f'hl.dsp.window.move({{ workspace = "{aqui}", follow = false, {cual} }})')
-    if app == "spotify":                                # baja desde la musica, al centro
-        x, y = mon["x"] + (ancho - w) / 2, mon["y"] + mon["reserved"][1] + 7
-    else:                                               # sube desde los iconos, junto a la gotica
-        x, y = mon["x"] + 10, mon["y"] + alto - mon["reserved"][3] - h - 7
+    # Spotify sale junto a la musica, en el centro de su barra; las demas, junto a la gotica, donde empieza la suya
+    r, musica = mon["reserved"], app == "spotify"
+    lado = Barras.lado(0 if musica else 1)
+    x = {"left": r[0] + 7, "right": ancho - r[2] - w - 7}.get(lado, (ancho - w) / 2 if musica else r[0] + 10)
+    y = {"top": r[1] + 7, "bottom": alto - r[3] - h - 7}.get(lado, (alto - h) / 2 if musica else r[1] + 10)
+    x, y = mon["x"] + x, mon["y"] + y
     despachar(f'hl.dsp.window.move({{ x = {int(x)}, y = {int(y)}, {cual} }})')
     despachar(f'hl.dsp.focus({{ {cual} }})')
     despachar(f'hl.dsp.window.alter_zorder({{ mode = "top", {cual} }})')
@@ -163,7 +166,7 @@ def leer_numero(ruta):
 
 def escribir_avisos(carpeta, ventanas, guardados):
     """Deja en carpeta/app-* el icono de cada una con sus mensajes sin leer; dice si algo cambio."""
-    cambio = False
+    cambio, salto = False, "\n" if Barras.de_pie(1) else ""
     for app, a in APPS.items():
         if "icono" not in a:
             continue
@@ -179,7 +182,7 @@ def escribir_avisos(carpeta, ventanas, guardados):
             elif app == "gmail" and not re.search(r"Recibidos|Inbox", v["title"]):
                 # Gmail solo lo dice en la bandeja: al leer un correo queda el ultimo numero
                 n = guardados.get(app, {}).get("n") or leer_numero(f"{carpeta}/app-{app}")
-        texto = a["icono"] + (f"<span color='#ff6b81' size='80%'>{'  ' if app == 'discord' else ' '}{n}</span>" if n else "")
+        texto = a["icono"] + (f"<span color='#ff6b81' size='80%'>{salto or ('  ' if app == 'discord' else ' ')}{n}</span>" if n else "")
         ayuda = f"{a['nombre']}" + (tr(": hay algo nuevo") if n == "•" else tr(": {} sin leer").format(n) if n else "" if v else tr(" (cerrado)"))
         datos = {"text": texto, "class": ["abierta"] if v else ["cerrada"], "tooltip": ayuda, "n": n}
         if guardados.get(app, {}).get("datos") != datos:

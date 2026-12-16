@@ -5,7 +5,7 @@ Inicio     usuario, equipo, musica, hora y botones rapidos (wifi, bluetooth...)
 Colores    automaticos (segun el fondo) o un tema fijo, con wallust   -> hypr/wallpaper_effects/.tema
 Ventanas   desenfoque, transparencia, esquinas, espacios              -> hypr/ajustes.lua (lo lee hyprland.lua)
 Animacion  estilos de hypr/animations                                 -> hypr/UserConfigs/UserAnimations.conf
-Barra      esconde o muestra modulos en su linea                 -> waybar/config
+Barra      lado de cada barra (Barras.py) y modulos visibles       -> waybar/config
 Escritorio reloj y medidores (ags-widgets/ocultos) y el gatico        -> Mascota.sh
 Pantalla   brillo y luz nocturna                                      -> Hyprsunset.sh
 Sonido     aparatos y volumen de cada programa, con las funciones de Volumen.py
@@ -13,6 +13,7 @@ Ecualizador 10 bandas para todo lo que suena                          -> Ecualiz
 """
 import getpass
 import json
+import math
 import os
 import platform
 import re
@@ -25,6 +26,7 @@ from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import Barras
 import cairo
 import Ecualizador
 import Fondos
@@ -39,18 +41,19 @@ HYPR = Path.home() / ".config/hypr"
 TEMA = HYPR / "wallpaper_effects/.tema"          # dos lineas: tema y saturacion
 AJUSTES_LUA, AJUSTES = HYPR / "ajustes.lua", HYPR / "ajustes.json"
 ANIMACIONES, ANIMACION = HYPR / "animations", HYPR / "UserConfigs/UserAnimations.conf"
-BARRA = Path.home() / ".config/waybar/config"
+BARRA = Barras.CONFIG
+LADOS = [("top", tr("󰁝  Arriba")), ("bottom", tr("󰁅  Abajo")), ("left", tr("󰁍  Izquierda")), ("right", tr("󰁔  Derecha"))]
 WIDGETS = Path.home() / ".config/ags-widgets/ocultos"
 TEMPERATURA = Path.home() / ".cache/.hyprsunset_temp"
 EFECTOS_DIR = HYPR / "wallpaper_effects/efectos"
 EFECTOS = [("original", "󰋩  Original"), ("gris", tr("󰌁  Blanco y negro")), ("vivo", tr("󰃠  Más vivo")), ("oscuro", tr("󰖔  Oscuro")),
            ("suave", tr("󰂵  Desenfocado")), ("sepia", "󰄀  Sepia"), ("vineta", tr("󰝥  Viñeta")), ("neon", tr("󱐋  Noche neón"))]
-MODULOS = [(tr("Barra de arriba"), [
+MODULOS = [(tr("Barra de la hora y la música"), [
     ("group/medidores", "󰓅", tr("Medidores")), ("group/hora", "󰥔", tr("Hora")), ("custom/calendario", "󰃰", "Agenda"), ("custom/hint", "󰌵", tr("Bombillo")), ("custom/ajustes", "󰒓", tr("Configuración")),
     ("custom/onda_izq custom/nota group/musica custom/onda_der", "󰝚", tr("Música")), ("group/clima", "󰖕", tr("Clima")), ("battery", "󰁹", tr("Batería")),
     ("backlight", "󰃠", tr("Brillo")), ("bluetooth", "󰂯", "Bluetooth"), ("network", "󰖩", "Wifi"), ("custom/impresoras", "󰐪", tr("Impresoras")),
     ("custom/cycle_wall", "󰸉", tr("Fondos")), ("custom/lock", "󰌾", tr("Bloquear")), ("custom/captura", "󰹑", tr("Capturas")), ("idle_inhibitor", "󰈈", tr("No dormir"))]),
-  (tr("Barra de abajo"), [
+  (tr("Barra de las ventanas y el gatico"), [
     ("group/apps", "󰖲", tr("Ventanitas")), ("wlr/taskbar", "󱂬", tr("Ventanas")), ("custom/texto", "󰅺", tr("Texto del gatico")), ("custom/oneko", "󰄛", tr("Gatico")),
     ("tray", "󱊔", tr("Bandeja")), ("custom/updater", "󰚰", tr("Actualizaciones")), ("group/notify", "󰂚", tr("Notificaciones")), ("custom/bloqueos", "󰘲", tr("Mayúsculas")),
     ("custom/idioma", "󰌌", tr("Idioma")), ("pulseaudio", "󰕾", tr("Volumen")), ("pulseaudio#microphone", "󰍬", tr("Micrófono")), ("custom/nightlight", "󰖔", tr("Luz nocturna"))])]
@@ -117,6 +120,7 @@ def estilo():
     .lado button {{ background: transparent; border-color: transparent; padding: 9px 12px; }}
     .lado button:hover {{ background: rgba(255,255,255,0.08); }}
     .lado button.si {{ background: {rgba(fuerte, .85)}; border-color: {rgba(v, .8)}; }}
+    button.junto {{ padding: 9px 4px; }}
     button.redondo {{ border-radius: 20px; min-width: 34px; min-height: 34px; padding: 0; }}
     .tarjeta {{ background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 12px 16px; }}
     scale {{ padding: 8px 4px; }}
@@ -983,9 +987,31 @@ class App(Gtk.Application):
 
     # ---------------- Barra ----------------
     def hoja_barra(self):
-        hoja = columna(texto(tr("Pulsa para mostrar u ocultar. Lo iluminado se ve."), "tenue"), sep=12, margin_end=8)
+        hoja = columna(sep=12, margin_end=8)
         self.b_barra, self.espera_barra = {}, 0
         t = BARRA.read_text()
+        self.lados, self.b_lado = Barras.leer(t), [{}, {}]
+        try:
+            movibles = len(self.lados) == 2 and bool(Barras.escribir(t, self.lados))
+        except ValueError:                  # otra forma de barra, elegida en su menu
+            movibles = False
+        if movibles:
+            self.plano = Gtk.DrawingArea(valign=Gtk.Align.CENTER)
+            self.plano.set_size_request(150, 88)
+            self.plano.connect("draw", self.dibujar_plano)
+            filas = columna(sep=8)
+            for i, (titulo, _) in enumerate(MODULOS):
+                filas.pack_start(texto(titulo, "seccion"), False, False, 0)
+                filas.pack_start(self.malla([(nombre, lambda i=i, l=l: self.mover_barra(i, l), self.b_lado[i], l) for l, nombre in LADOS], 4), False, False, 0)
+                self.marcar_uno(self.b_lado[i], self.lados[i])
+                for b in self.b_lado[i].values():
+                    clase(b, "junto")
+            filas.pack_start(texto(tr("Si el sitio está ocupado, las dos barras se cambian."), "tenue"), False, False, 0)
+            sitio = clase(Gtk.Box(spacing=18), "tarjeta")
+            sitio.pack_start(self.plano, False, False, 0)
+            sitio.pack_start(filas, True, True, 0)
+            hoja.pack_start(sitio, False, False, 0)
+        hoja.pack_start(texto(tr("Pulsa para mostrar u ocultar. Lo iluminado se ve."), "tenue"), False, False, 0)
         for titulo, modulos in MODULOS:
             hay = [(n, f"{glifo}  {nombre}") for n, glifo, nombre in modulos if linea_modulo(n.split()[0]).search(t)]
             hoja.pack_start(texto(titulo, "seccion"), False, False, 0)
@@ -995,10 +1021,49 @@ class App(Gtk.Application):
         hoja.pack_start(fila(boton(tr("󰦛  Mostrar todo"), self.mostrar_todo)), False, False, 0)
         return hoja
 
+    def mover_barra(self, cual, a):
+        if self.lados[cual] == a:
+            return
+        self.lados = Barras.mover(cual, a)
+        for botones, l in zip(self.b_lado, self.lados):
+            self.marcar_uno(botones, l)
+        self.plano.queue_draw()
+        self.recargar_luego()
+
+    def dibujar_plano(self, w, c):
+        """La pantalla en pequeño, con cada barra de su color."""
+        p = Fondos.paleta()
+        an, al = w.get_allocated_width(), w.get_allocated_height()
+
+        def caja(x, y, ancho, alto, r, color, a):
+            c.new_sub_path()
+            for cx, cy, g in ((x + ancho - r, y + r, -1), (x + ancho - r, y + alto - r, 0), (x + r, y + alto - r, 1), (x + r, y + r, 2)):
+                c.arc(cx, cy, r, g * math.pi / 2, (g + 1) * math.pi / 2)
+            c.close_path()
+            c.set_source_rgba(*color, a)
+            c.fill_preserve()
+        caja(1, 1, an - 2, al - 2, 10, p["base"], .9)
+        c.set_source_rgba(*p["vivo"], .5)
+        c.set_line_width(1.5)
+        c.stroke()
+        acostadas = [l for l in self.lados if l in ("top", "bottom")]
+        for l, color in zip(self.lados, (p["vivo"], p["otro"])):
+            g, m = 9, 7
+            if l in ("top", "bottom"):
+                x, y, ancho, alto = m, m if l == "top" else al - m - g, an - 2 * m, g
+            else:
+                arr, aba = m + (g + 4) * ("top" in acostadas), m + (g + 4) * ("bottom" in acostadas)
+                x, y, ancho, alto = m if l == "left" else an - m - g, arr, g, al - arr - aba
+            caja(x, y, ancho, alto, 4, color, .95)
+            c.new_path()
+
     def alternar_modulo(self, nombres, si=None):
         si = not modulo_visible(BARRA.read_text(), nombres) if si is None else si
         cambiar_modulo(nombres, si)
         marcar(self.b_barra[nombres], si)
+        self.recargar_luego()
+
+    def recargar_luego(self):
         if self.espera_barra:                # varios seguidos: la barra se rehace una sola vez
             GLib.source_remove(self.espera_barra)
         self.espera_barra = GLib.timeout_add(900, self.recargar_barra)

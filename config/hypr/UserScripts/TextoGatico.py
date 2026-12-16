@@ -17,10 +17,11 @@ import sys
 import time
 from pathlib import Path
 
+import Barras
 from Traduccion import tr
 
 VOZ = True                  # False: avisos con texto normal
-LARGO = 30                  # letras como máximo
+LARGO = 14 if Barras.de_pie(1) else 30                  # letras como máximo
 CALOR, FRESCO = 90, 84      # °C: avisa desde / deja de avisar por debajo
 CALOR_SEGUNDOS = 60         # cuánto debe durar el calor
 BATERIA = 15                # %

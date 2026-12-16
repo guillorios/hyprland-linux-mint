@@ -1,6 +1,7 @@
 #!/usr/bin/python3
 """Idioma del teclado para waybar.  Idioma.py = mostrar | Idioma.py alternar = cambiar"""
 import json, os, select, socket, subprocess, sys, time
+import Barras
 from Traduccion import tr
 RUN = os.environ["XDG_RUNTIME_DIR"]
 DIR = f"{RUN}/hypr/{os.environ['HYPRLAND_INSTANCE_SIGNATURE']}"
@@ -28,7 +29,7 @@ def mostrar():
     k = principal()
     ingles = k["active_keymap"].startswith("English")
     print(json.dumps({
-        "text": "󰌌 " + ("EN" if ingles else "ES"),
+        "text": "󰌌" + ("\n" if Barras.de_pie(1) else " ") + ("EN" if ingles else "ES"),
         "class": "en" if ingles else "es",
         "tooltip": tr("Teclado: ") + (tr("inglés (internacional)") if ingles else tr("español (latinoamericano)"))
                    + tr("\nClic o Alt+Shift: cambiar idioma")}), flush=True)
