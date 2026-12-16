@@ -34,6 +34,8 @@ window { background: transparent; }
 .panel button:hover, .panel button:focus { background: rgba(255,255,255,0.16); }
 .panel button.fuerte { background: #6d46b8; border-color: #a78bfa; }
 .panel button.fuerte:hover, .panel button.fuerte:focus { background: #8058d0; }
+.panel button.abrir { background: rgba(187,154,247,0.16); border-color: transparent; } .panel button.abrir label { color: #d3bdfb; }
+.panel button.abrir:hover, .panel button.abrir:focus { background: rgba(187,154,247,0.34); }
 .panel entry { background: rgba(255,255,255,0.07); color: #fff; caret-color: #fff; border-radius: 10px;
                border: 1px solid rgba(255,255,255,0.18); padding: 6px 10px; }
 .panel entry:focus { border-color: #a78bfa; }
@@ -134,15 +136,19 @@ class Menu:
         caja.add(self.texto)
         caja.add(fila(*(boton(n, lambda m=m: self.anotar(time.time() + m * 60))
                         for n, m in (("30 min", 30), ("1 h", 60), ("2 h", 120)))))
-        caja.add(etiqueta(tr("o elige el día y la hora:"), "dim"))
-        self.dias = 0
+        self.con_hora, self.dias = False, 0
+        self.b_hora = boton("", lambda: self.poner_hora(not self.con_hora))
+        self.b_hora.get_style_context().add_class("abrir")
+        self.b_hora.set_tooltip_text(tr("Elegir el día y la hora"))
+        caja.add(self.b_hora)
+        self.reloj_dia = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
         self.dia = etiqueta("")
         self.dia.set_xalign(0.5)
         f = Gtk.Box(spacing=8)
         f.pack_start(boton("‹", lambda: self.mover_dia(-1)), False, False, 0)
         f.pack_start(self.dia, True, True, 0)
         f.pack_start(boton("›", lambda: self.mover_dia(1)), False, False, 0)
-        caja.add(f)
+        self.reloj_dia.add(f)
         self.cuando = SelectorHora.Hora(self.pintar_dia)
         if self.cuando.minutos < 30:            # casi medianoche: la proxima media hora es mañana
             self.dias = 1
@@ -151,8 +157,11 @@ class Menu:
         guardar = boton(tr("Guardar"), self.a_la_hora, True)
         guardar.set_valign(Gtk.Align.CENTER)
         f.pack_start(guardar, False, False, 0)
-        caja.add(f)
-        self.pintar_dia()
+        self.reloj_dia.add(f)
+        self.reloj_dia.show_all()
+        self.reloj_dia.set_no_show_all(True)
+        caja.add(self.reloj_dia)
+        self.poner_hora(False)
         caja.add(self.error)
 
         citas = [c for c in tg.leer(tg.DIR / "agenda.json", []) if c["t"] > time.time()][:3]
@@ -192,6 +201,12 @@ class Menu:
         self.error.show()
         campo.grab_focus()
 
+    def poner_hora(self, si):
+        """Muestra u oculta el dia y el reloj."""
+        self.con_hora = si
+        self.reloj_dia.set_visible(si)
+        self.pintar_dia()
+
     def mover_dia(self, n):
         self.dias = max(0, self.dias + n)
         self.pintar_dia()
@@ -200,9 +215,12 @@ class Menu:
         d = dt.date.today() + dt.timedelta(days=self.dias)
         cerca = {0: tr("Hoy, "), 1: tr("Mañana, ")}.get(self.dias)
         self.dia.set_text(f"{cerca}{DIAS[d.weekday()]} {d.day}" if cerca else f"{DIAS[d.weekday()].capitalize()}, {dia_mes_corto(d)}")
+        self.b_hora.get_child().set_text(f"󰥔  {self.cuando.texto()}  󰅖" if self.con_hora else tr("󰥔  Poner hora"))
         self.error.hide()
 
     def a_la_hora(self):
+        if not self.con_hora:                   # Enter en el texto: primero muestra el reloj
+            return self.poner_hora(True)
         t = dt.datetime.combine(dt.date.today() + dt.timedelta(days=self.dias), self.cuando.hora()).timestamp()
         if t <= time.time():
             self.fallo(tr("Esa hora ya pasó: cambia la hora o el día"), self.texto)

@@ -12,12 +12,12 @@ import sys
 import time
 from pathlib import Path
 
+import Sonido
 from Traduccion import tr
 
 DIR = Path(os.environ.get("TEXTO_GATICO_DIR", Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "texto-gatico"))
 DIA_AVISADO = Path(os.environ.get("TEXTO_GATICO_DIR", Path.home() / ".cache/gatico")) / "tareas-avisadas"
 MINUTOS, HORA_TAREAS = 10, 8
-SONIDO = "/usr/share/sounds/freedesktop/stereo/message-new-instant.oga"
 
 
 def leer(ruta):
@@ -91,12 +91,7 @@ def revisar(ahora):
 
 def notificar(que, dia, titulo, texto):
     """Espera hasta una hora por si la pulsan, tambien desde la campana."""
-    try:
-        callado = subprocess.run(["swaync-client", "-D", "-sw"], capture_output=True, text=True, timeout=3).stdout.strip() == "true"
-    except (OSError, subprocess.SubprocessError):
-        callado = False
-    if not callado and os.path.exists(SONIDO):
-        subprocess.Popen(["paplay", SONIDO], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    Sonido.sonar("agenda")
     texto = texto.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
     r = subprocess.run(["timeout", "3600", "notify-send", "-a", tr("Agenda"), "-i", "org.gnome.Calendar" if que == "calendario" else "org.gnome.Todo",
                         "-t", "20000", "-A", "default=" + tr("Abrir"), "--", titulo, texto], capture_output=True, text=True).stdout

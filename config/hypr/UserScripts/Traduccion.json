@@ -798,9 +798,10 @@
  "Las horas": "Hours",
  "Minutos": "Minutes",
  "Mañana o tarde": "Morning or afternoon",
- "o elige el día y la hora:": "or pick the day and time:",
+ "Elegir el día y la hora": "Pick the day and time",
  "Esa hora ya pasó: cambia la hora o el día": "That time has passed: change time or day",
  "Elegir la hora, o quitarla": "Pick the time, or remove it",
  "󰥔  Poner hora": "󰥔  Set time",
- "Las tareas no llevan hora: usa Cita": "Tasks have no time: use Event"
+ "Las tareas no llevan hora: usa Cita": "Tasks have no time: use Event",
+ "NOTIFICACIONES": "NOTIFICATIONS"
 }

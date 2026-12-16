@@ -11,6 +11,7 @@ gi.require_version("Gdk", "3.0")
 gi.require_version("GtkLayerShell", "0.1")
 from gi.repository import Gdk, Gio, GLib, Gtk, GtkLayerShell as Layer, Pango
 import Barras
+import Sonido
 from Traduccion import tr
 
 ANCHO, TOPE = 400, 100      # mas de 100 % distorsiona
@@ -246,6 +247,68 @@ class App(Gtk.Application):
         fila.pack_start(cifra, False, False, 4)
         return fila
 
+    def control_avisos(self):
+        """Volumen de las campanitas de citas, tareas y temporizador. Al soltar suena una muestra."""
+        fila = Gtk.Box(spacing=4)
+        valor, mudo = Sonido.ajuste()
+        e = {"valor": valor, "mudo": mudo, "reloj": 0, "muestra": None}
+        boton = Gtk.Button(valign=Gtk.Align.CENTER, tooltip_text=tr("Silenciar o activar"))
+        dibujo = self.glifo("")
+        boton.add(dibujo)
+        barra = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, TOPE, 1)
+        barra.set_draw_value(False)
+        barra.set_increments(1, 5)
+        barra.set_value(valor)
+        cifra = Gtk.Label(width_chars=5, xalign=1)
+
+        def pintar():
+            dibujo.set_text("󰂛" if e["mudo"] else "󰂚")
+            cifra.set_text(f"{e['valor']}%")
+            for w in (boton, barra):
+                estilo = w.get_style_context()
+                (estilo.add_class if e["mudo"] else estilo.remove_class)("mudo")
+
+        def guardar():
+            e["reloj"] = 0
+            Sonido.guardar_ajuste(e["valor"], e["mudo"])
+            if e["muestra"] and e["muestra"].poll() is None:
+                e["muestra"].terminate()
+            e["muestra"] = None if e["mudo"] else Sonido.sonar("prueba")
+            return False
+
+        def programar(espera):
+            if e["reloj"]:
+                GLib.source_remove(e["reloj"])
+            e["reloj"] = GLib.timeout_add(espera, guardar)
+
+        def movido(_b, _como, v):
+            v = max(0, min(TOPE, v))
+            self.tocado = time.time()
+            e.update(valor=100 if v >= 98 else round(v), mudo=False)
+            barra.set_value(e["valor"])
+            pintar()
+            programar(350)
+            return True
+
+        def silenciar(_b):
+            e["mudo"] = not e["mudo"]
+            pintar()
+            programar(10)
+
+        def cerrar(_f):                         # si se cierra o redibuja antes de guardar
+            if e["reloj"]:
+                GLib.source_remove(e["reloj"])
+                e["reloj"] = 0
+                Sonido.guardar_ajuste(e["valor"], e["mudo"])
+        barra.connect("change-value", movido)
+        boton.connect("clicked", silenciar)
+        fila.connect("destroy", cerrar)
+        fila.pack_start(boton, False, False, 0)
+        fila.pack_start(barra, True, True, 0)
+        fila.pack_start(cifra, False, False, 4)
+        pintar()
+        return fila
+
     def cifra(self, f, valor):
         f["cifra"].set_text(f"{valor}%")
         estilo = f["cifra"].get_style_context()
@@ -298,6 +361,9 @@ class App(Gtk.Application):
                 poner(self.control(tipo, i, ("󰕾", "󰝟") if aparato == "sink" else ("󰍬", "󰍭")))
 
         aparatos("sink", tr("SONIDO"), ("󰕾", "󰝟"))
+        poner(Gtk.Separator(margin_top=4, margin_bottom=2))
+        poner(self.texto(tr("NOTIFICACIONES"), "seccion"))
+        poner(self.control_avisos())
         poner(Gtk.Separator(margin_top=4, margin_bottom=2))
         poner(self.texto(tr("PROGRAMAS"), "seccion"))
         if not e["sink-input"]:

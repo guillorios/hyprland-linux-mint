@@ -273,13 +273,10 @@ class Agenda:
 RELOJ = DIR / "temporizador.json"
 
 
-SONIDO = "/usr/share/sounds/freedesktop/stereo/complete.oga"       # al terminar el trabajo y el descanso
-
-
 def notificar(titulo, texto, sonido=False):
-    if sonido:                                  # con «No molestar» no suena
-        subprocess.Popen(["sh", "-c", '[ "$(timeout 3 swaync-client -D -sw)" = true ] || exec paplay "$1"', "sh", SONIDO],
-                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if sonido:
+        import Sonido
+        Sonido.sonar("descanso")
     subprocess.Popen(["notify-send", "-a", "Gatico", "-i", "alarm-clock", "--", titulo, texto],
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
