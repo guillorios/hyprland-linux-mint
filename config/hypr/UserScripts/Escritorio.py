@@ -18,6 +18,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 gi.require_version("GtkLayerShell", "0.1")
 from gi.repository import Gtk, Gdk, Gio, GLib, Pango, GtkLayerShell as LS
+import Aplicaciones
 import Barras
 from Traduccion import tr
 
@@ -720,7 +721,7 @@ class Barra(Gtk.Window):
                 app = Gio.DesktopAppInfo.new(id_)
             except TypeError:
                 continue        # desinstalada; se conserva en la lista por si vuelve
-            b = self.boton(app.get_icon(), app.get_name(), lambda a=app: a.launch([], None), [
+            b = self.boton(app.get_icon(), app.get_name(), lambda a=app: self.lanzar(a), [
                 (tr("Subir"), lambda i=id_: self.mover(i, -1)),
                 (tr("Bajar"), lambda i=id_: self.mover(i, 1)),
                 None,
@@ -748,6 +749,13 @@ class Barra(Gtk.Window):
             caja.pack_start(self.boton(l.icono, l.nombre, l.abrir, l.opciones), False, False, 0)
         self.rev.add(caja)
         caja.show_all()
+
+    def lanzar(self, app):
+        app.launch([], None)
+        try:
+            Aplicaciones.anotar(app.get_id())       # para «Más usadas», en Super+D
+        except OSError:
+            pass
 
     def cambiar(self, apps):
         self.apps = apps

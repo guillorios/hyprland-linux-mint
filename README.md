@@ -52,6 +52,10 @@ Cinnamon no se toca: eliges uno u otro al iniciar sesión.
 **Super+D**, o un clic en la gota de la barra de abajo, abre todas tus aplicaciones a pantalla completa. Escribe para buscar, o elige
 una categoría: *Más usadas* trae las que más abres y las recientes. Arriba están los escritorios de esa pantalla, en miniatura.
 
+- **Carpetas propias:** arrastra una aplicación encima de otra. Dentro de la carpeta, un clic en el nombre lo cambia.
+- **Clic derecho:** abrir, mover a una carpeta, esconder o desinstalar. Las escondidas quedan en su propia categoría.
+- Desinstalar usa la herramienta de Linux Mint y siempre pregunta antes. Los juegos de Steam los quita Steam.
+
 ![Rejilla de aplicaciones con buscador, escritorios y categorías](capturas/rejilla.webp)
 
 ### Panel de configuración
