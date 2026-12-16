@@ -87,6 +87,15 @@ tooltip {
 #workspaces.pacman button.active { color: #ffe135; }
 #workspaces.pacman button:not(.active):not(.empty):not(.urgent):nth-child(-n+5) { color: #ff8ad8; }
 #workspaces.pacman button:not(.active):not(.empty):not(.urgent):nth-child(n+6) { color: #4da6ff; }
+/* Lupa suave al pasar el raton: crecen dentro de su sitio, sin mover a los demas. El tamaño va aqui y no en ModulesWorkspaces */
+#workspaces.pacman button { padding-left: 4px; padding-right: 4px; transition: all 180ms ease-out; }
+#workspaces.pacman button.active { padding-left: 8px; padding-right: 8px; }
+#workspaces.pacman button label { font-size: 16px; min-width: 12px; transition: all 180ms ease-out; }
+#workspaces.pacman button.empty:not(.active) label { min-width: 8px; }
+#workspaces.pacman button:hover { padding-left: 4px; padding-right: 4px; background: transparent; border-color: transparent; transition: all 180ms ease-out; }
+#workspaces.pacman button.active:hover { padding-left: 8px; padding-right: 8px; }
+#workspaces.pacman button:hover label { font-size: 20px; margin-top: -2px; margin-bottom: -3px; }
+#workspaces.pacman button.empty:not(.active):hover label { margin-top: -2px; margin-bottom: -2px; }
 
 #workspaces button.urgent {
     background-color: #eb4d4b;

@@ -44,6 +44,10 @@ ANIMACIONES, ANIMACION = HYPR / "animations", HYPR / "UserConfigs/UserAnimations
 BARRA = Barras.CONFIG
 LADOS = [("top", tr("󰁝  Arriba")), ("bottom", tr("󰁅  Abajo")), ("left", tr("󰁍  Izquierda")), ("right", tr("󰁔  Derecha"))]
 WIDGETS = Path.home() / ".config/ags-widgets/ocultos"
+APARIENCIA = HYPR / "apariencia.dconf"           # iconos, letra y tema; hyprland.lua lo carga al entrar
+ICONOS = [("Mint-Y-Aqua", "Aqua"), ("Mint-Y-Blue", tr("Azul")), ("Mint-Y-Purple", tr("Morado")), ("Mint-Y-Pink", tr("Rosa")),
+          ("Mint-Y-Orange", tr("Naranja")), ("Mint-Y-Grey", tr("Gris")), ("Papirus-Dark", "Papirus"), ("Flat-Remix-Blue-Dark", "Flat Remix")]
+LETRAS = ["Ubuntu", "Noto Sans", "Inter", "Cantarell", "Roboto", "DejaVu Sans"]        # salen las instaladas
 TEMPERATURA = Path.home() / ".cache/.hyprsunset_temp"
 EFECTOS_DIR = HYPR / "wallpaper_effects/efectos"
 EFECTOS = [("original", "󰋩  Original"), ("gris", tr("󰌁  Blanco y negro")), ("vivo", tr("󰃠  Más vivo")), ("oscuro", tr("󰖔  Oscuro")),
@@ -376,6 +380,19 @@ def cambiar_modulo(nombres, si):
     for n in nombres.split():
         t = linea_modulo(n).sub(lambda m: m[1] + (m[2] or m[3] if si else f'/*{m[2] or m[3]}*/""'), t)
     BARRA.write_text(t)
+
+
+def guardar_apariencia(**cambios):
+    """Cambia iconos, letra o tema de los programas y lo deja escrito para los proximos inicios."""
+    ajustes = Gio.Settings.new("org.gnome.desktop.interface")
+    for clave, valor in cambios.items():
+        ajustes.set_string(clave.replace("_", "-"), valor)
+    Gio.Settings.sync()
+    claves = ("color-scheme", "cursor-size", "cursor-theme", "document-font-name", "font-name", "gtk-theme", "icon-theme",
+              "monospace-font-name", "scaling-factor", "text-scaling-factor", "toolbar-style")
+    nuevo = APARIENCIA.with_suffix(".nuevo")
+    nuevo.write_text("[/]\n" + "".join(f"{c}={ajustes.get_value(c).print_(True)}\n" for c in claves))
+    nuevo.replace(APARIENCIA)
 
 
 def leer_tema():
@@ -1102,12 +1119,66 @@ class App(Gtk.Application):
                 WIDGETS.write_text("\n".join(sorted(ocultos)) + "\n")
             return cambiar
         mascota = HYPR / "UserScripts/Mascota.sh"
-        return columna(
+        hoja = columna(
             self.interruptor("󰥔", tr("Reloj"), tr("La hora grande en el centro"), "reloj" not in ocultos, widget("reloj")),
             self.interruptor("󰓅", tr("Medidores"), tr("CPU, RAM, disco y batería"), "anillos" not in ocultos, widget("anillos")),
             self.interruptor("󰄛", tr("Gatico suelto"), tr("Sale de la barra a perseguir el ratón"),
                              "activa" in salida(mascota, "estado"), lambda _si: lanzar(mascota, "alternar")),
             sep=12, margin_end=8)
+        self.hoja_programas(hoja)
+        return hoja
+
+    def hoja_programas(self, hoja):
+        """Iconos, letra y modo oscuro de los programas."""
+        ajustes = Gio.Settings.new("org.gnome.desktop.interface")
+        hoja.pack_start(texto(tr("Iconos"), "seccion"), False, False, 0)
+        self.b_iconos, self.b_letra = {}, {}
+        g, n = Gtk.Grid(row_spacing=10, column_spacing=10, column_homogeneous=True), 0
+        for tema, nombre in ICONOS:
+            dibujos = Gtk.IconTheme()
+            dibujos.set_custom_theme(tema)
+            carpeta = dibujos.lookup_icon("folder", 32, 0)
+            if not carpeta or not dibujos.has_icon("google-drive"):        # sin instalar, o dejaria iconos rotos
+                continue
+            b = boton(fila(Gtk.Image.new_from_pixbuf(carpeta.load_icon().scale_simple(28, 28, GdkPixbuf.InterpType.BILINEAR)), texto(nombre), sep=10),
+                      lambda t=tema: self.poner_iconos(t))
+            self.b_iconos[tema] = b
+            g.attach(b, n % 4, n // 4, 1, 1)
+            n += 1
+        hoja.pack_start(g, False, False, 0)
+        self.marcar_uno(self.b_iconos, ajustes.get_string("icon-theme"))
+
+        hoja.pack_start(texto(tr("Letra de los programas"), "seccion"), False, False, 0)
+        hay = {f.get_name() for f in self.hojas.get_pango_context().list_families()}
+        letra = Pango.FontDescription(ajustes.get_string("font-name"))
+        self.letra, self.cuerpo = letra.get_family() or "Ubuntu", round(letra.get_size() / Pango.SCALE) or 10
+        familias = [x for x in LETRAS if x in hay]
+        if self.letra not in familias:
+            familias.insert(0, self.letra)
+        hoja.pack_start(self.malla([(x, lambda x=x: self.poner_letra(familia=x), self.b_letra, x) for x in familias[:4]], 4), False, False, 0)
+        for x, b in self.b_letra.items():           # cada una escrita con su propia letra
+            b.get_child().set_markup(f'<span font_family="{GLib.markup_escape_text(x)}">{GLib.markup_escape_text(x)}</span>')
+        self.marcar_uno(self.b_letra, self.letra)
+        hoja.pack_start(self.barra_valor("󰛖", self.cuerpo, 8, 16, " pt", lambda n: self.poner_letra(cuerpo=n)), False, False, 0)
+        hoja.pack_start(self.interruptor("󰔎", tr("Modo oscuro"), tr("En los programas que lo siguen"),
+                                         ajustes.get_string("color-scheme") == "prefer-dark", self.poner_oscuro), False, False, 0)
+
+    def poner_iconos(self, tema):
+        self.marcar_uno(self.b_iconos, tema)
+        guardar_apariencia(icon_theme=tema)
+
+    def poner_letra(self, familia=None, cuerpo=None):
+        self.letra, self.cuerpo = familia or self.letra, cuerpo or self.cuerpo
+        self.marcar_uno(self.b_letra, self.letra)
+        guardar_apariencia(font_name=f"{self.letra} {self.cuerpo}")
+
+    def poner_oscuro(self, si):
+        tema = Gio.Settings.new("org.gnome.desktop.interface").get_string("gtk-theme")
+        claro = tema.replace("-Dark", "")
+        otro = re.sub(r"^(Mint-[LXY])", r"\1-Dark", claro) if si else claro          # Mint-Y-Aqua <-> Mint-Y-Dark-Aqua
+        if not any((d / otro).is_dir() for d in (Path("/usr/share/themes"), Path.home() / ".themes")):
+            otro = tema
+        guardar_apariencia(color_scheme="prefer-dark" if si else "prefer-light", gtk_theme=otro)
 
     # ---------------- Pantalla ----------------
     def hoja_pantalla(self):

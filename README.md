@@ -181,7 +181,7 @@ WhatsApp, Discord, Gmail y Spotify son maquetas; en tu equipo se abren las aplic
 - **Pantalla de bloqueo** con reloj analógico y avisos de mayúsculas e idioma del teclado.
 - **Avisos de actualizaciones de Linux Mint** en la barra.
 - **Avisos con la voz del gatico**, temporizador de trabajo y pendientes desde la barra.
-- **Escritorios de Pac-Man**, y un gatico que corre según la CPU, duerme y sale a perseguir el ratón.
+- **Escritorios de Pac-Man**, que crecen un poco al pasar el ratón, y un gatico que corre según la CPU, duerme y sale a perseguir el ratón.
 - **Colores automáticos** según el fondo de pantalla (esto ya venía en el original, con wallust).
 
 Los paneles están en español. La lista de atajos y varios menús heredados siguen en inglés.
@@ -377,7 +377,7 @@ Se abre con **Super+C**. Los cambios se ven al momento y se conservan al reinici
 | Vidrio y ventanas | Desenfoque, opacidad, esquinas, espacios, bordes y cómo se acomodan |
 | Animaciones | Cómo entran, salen y se mueven las ventanas |
 | Barra | El lado de cada barra (arriba, abajo, izquierda o derecha) y qué iconos se ven |
-| Escritorio | El reloj, los medidores y el gatico suelto |
+| Escritorio | El reloj, los medidores y el gatico suelto. También los iconos, la letra y el modo oscuro de los programas |
 | Pantalla | Brillo del portátil y luz nocturna. Con `nwg-displays` instalado, también la posición de los monitores. Con el teclado USB compatible, grabar su efecto |
 | Sonido | Salida, micrófono y volumen de cada programa |
 | Ecualizador | Diez bandas y ocho estilos, de *Graves* a *Noche* |
@@ -389,6 +389,7 @@ Se abre con **Super+C**. Los cambios se ven al momento y se conservan al reinici
 - **Barra**: si eliges un lado ocupado, las dos barras se cambian. A los lados, los textos se acortan o se giran, y los paneles
   salen junto a su barra. Está pensado para el estilo y la disposición que trae el instalador; con muchas ventanas abiertas,
   la de las ventanas puede no caber entera. También desde la terminal: `~/.config/hypr/UserScripts/Barras.py 0 left`.
+- **Escritorio**: solo salen los iconos y las letras que tengas instalados. Se guarda en `~/.config/hypr/apariencia.dconf`.
 - **Vidrio y ventanas** se guarda en `~/.config/hypr/ajustes.lua`. Para volver al principio, usa el botón *Dejar como estaba*.
   Si `personal.lua` cambia lo mismo, manda `personal.lua`.
 - **El ecualizador** viene apagado. Funciona con PipeWire, el sonido que ya trae Mint 22, y no instala nada. Encendido gasta unos

@@ -78,6 +78,7 @@ hl.env("GSK_RENDERER", "ngl")
 ---------------- INICIO ----------------
 local startup = {
     hypr .. "/initial-boot.sh",
+    "test -f " .. hypr .. "/apariencia.dconf && dconf load /org/gnome/desktop/interface/ < " .. hypr .. "/apariencia.dconf",   -- iconos y letra elegidos en Super+C, aunque otro escritorio los cambie
     "swww-daemon --format xrgb",
     userScripts .. "/Fondo.sh restaurar",
     userScripts .. "/Escritorio.py",         -- iconos del escritorio y barra lateral

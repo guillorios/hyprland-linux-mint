@@ -94,7 +94,7 @@ instalar_programas() {
         python3-gi python3-gi-cairo python3-cairo python3-pil gir1.2-gtk-3.0 gir1.2-gtklayershell-0.1 \
         gir1.2-nm-1.0 gir1.2-ecal-2.0 gir1.2-edataserver-1.2 gir1.2-ical-3.0 gnome-calendar baobab \
         gir1.2-gmenu-3.0 gir1.2-cmenu-3.0 gir1.2-gdkpixbuf-2.0 \
-        fonts-noto-core fonts-noto-color-emoji fonts-font-awesome
+        dconf-cli fonts-noto-core fonts-noto-color-emoji fonts-font-awesome
 
     paso "Herramientas para compilar lo que no está en los repositorios"
     sudo apt-get install -y build-essential meson ninja-build pkg-config cmake bison flex gettext scdoc \

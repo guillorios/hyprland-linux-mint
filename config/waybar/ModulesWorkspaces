@@ -61,9 +61,9 @@
 	},
 	"format": "{icon}",
 	"format-icons": {
-            "active": "<span font='12'>󰮯</span>",
-            "empty": "<span font='8'></span>",
-            "default": "<span font='12'>󰊠</span>",
+            "active": "󰮯",
+            "empty": "<span size='67%'></span>",
+            "default": "󰊠",
 	},
 },
 // Kanji / Japanese style
