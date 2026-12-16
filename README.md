@@ -609,6 +609,20 @@ Dependen de AGS, que es opcional. Repite `./instalar.sh --solo-programas` y mira
 </details>
 
 <details>
+<summary><b>La música salta o se calla en los audífonos Bluetooth</b></summary>
+
+Prueba en este orden:
+
+1. Apaga y prende el Bluetooth del computador, y vuelve a conectar los audífonos.
+2. Mira si también están conectados al teléfono. Déjalo solo para llamadas, o quita en la aplicación de los audífonos la conexión
+   a dos aparatos a la vez.
+3. Mira si Blueman busca cada minuto un aparato que ya no usas: `gsettings get org.blueman.plugins.autoconnect services`.
+   Si sale alguno, vacía la lista con `gsettings set org.blueman.plugins.autoconnect services "[]"`.
+
+Si el sonido sale distorsionado, revisa en **Super+C → Sonido** que ningún programa pase del 100 %.
+</details>
+
+<details>
 <summary><b>Una actualización de Hyprland rompió algo</b></summary>
 
 Hyprland cambia deprisa. `hyprctl configerrors` dice qué línea falla. Abre un *issue* con ese texto y la salida de
