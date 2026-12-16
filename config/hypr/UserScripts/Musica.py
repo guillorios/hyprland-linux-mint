@@ -426,18 +426,19 @@ def panel():
     App(application_id="local.MusicaPanel").run()
 
 
-orden = sys.argv[1] if len(sys.argv) > 1 else "barra"
-if orden == "panel":
-    panel()
-elif orden == "nota":
-    nota()
-elif orden == "spotify":
-    spotify()
-elif orden == "abrir":
-    abrir(*sys.argv[2:3])
-elif orden in ("pausa", "anterior", "siguiente"):
-    for p in reproductores()[:1]:
-        mandar(p["bus"], {"pausa": "PlayPause", "anterior": "Previous", "siguiente": "Next"}[orden])
-        bus.flush_sync(None)
-else:
-    barra()
+if __name__ == "__main__":
+    orden = sys.argv[1] if len(sys.argv) > 1 else "barra"
+    if orden == "panel":
+        panel()
+    elif orden == "nota":
+        nota()
+    elif orden == "spotify":
+        spotify()
+    elif orden == "abrir":
+        abrir(*sys.argv[2:3])
+    elif orden in ("pausa", "anterior", "siguiente"):
+        for p in reproductores()[:1]:
+            mandar(p["bus"], {"pausa": "PlayPause", "anterior": "Previous", "siguiente": "Next"}[orden])
+            bus.flush_sync(None)
+    else:
+        barra()

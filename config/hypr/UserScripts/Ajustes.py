@@ -1,6 +1,7 @@
 #!/usr/bin/python3
 """Panel de configuracion del escritorio. Otra vez lo cierra; Esc tambien.
 
+Inicio     usuario, equipo, musica, hora y botones rapidos (wifi, bluetooth...)
 Colores    automaticos (segun el fondo) o un tema fijo, con wallust   -> hypr/wallpaper_effects/.tema
 Ventanas   desenfoque, transparencia, esquinas, espacios              -> hypr/ajustes.lua (lo lee hyprland.lua)
 Animacion  estilos de hypr/animations                                 -> hypr/UserConfigs/UserAnimations.conf
@@ -10,7 +11,10 @@ Pantalla   brillo y luz nocturna                                      -> Hyprsun
 Sonido     aparatos y volumen de cada programa, con las funciones de Volumen.py
 Ecualizador 10 bandas para todo lo que suena                          -> Ecualizador.py
 """
+import getpass
 import json
+import os
+import platform
 import re
 import shutil
 import subprocess
@@ -23,8 +27,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cairo
 import Ecualizador
 import Fondos
+import Musica
 import Volumen
-from gi.repository import Gdk, Gio, GLib, Gtk, GtkLayerShell as Layer, Pango
+from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, GtkLayerShell as Layer, Pango
 
 HYPR = Path.home() / ".config/hypr"
 TEMA = HYPR / "wallpaper_effects/.tema"          # dos lineas: tema y saturacion
@@ -115,6 +120,14 @@ def estilo():
     scale highlight {{ background-image: linear-gradient(90deg, {rgba(v)}, {rgba(o)}); border: none; border-radius: 6px; min-height: 6px; }}
     scale slider {{ background: #fff; border: none; border-radius: 10px; min-width: 16px; min-height: 16px; margin: -6px; }}
     scale.mudo highlight {{ background-image: none; background: rgba(255,255,255,0.25); }}
+    .nombre {{ font-size: 23px; font-weight: bold; color: #fff; }}
+    .sobre {{ color: rgba(255,255,255,0.80); font-size: 12px; }}
+    .hora {{ font-size: 34px; font-weight: bold; color: {rgba(m(v, t, .25))}; }}
+    .azulejo {{ padding: 8px 6px; border-radius: 16px; }}
+    .azulejo .glifo {{ font-size: 22px; }}
+    .azulejo.si .tenue {{ color: rgba(255,255,255,0.80); font-weight: normal; }}
+    progressbar trough {{ background: rgba(255,255,255,0.14); border: none; border-radius: 5px; min-height: 7px; min-width: 40px; }}
+    progressbar progress {{ background-image: linear-gradient(90deg, {rgba(v)}, {rgba(o)}); border: none; border-radius: 5px; min-height: 7px; min-width: 7px; }}
     undershoot, overshoot {{ background: none; border: none; }}
     scrollbar {{ background: transparent; border: none; }}
     scrollbar slider {{ background: rgba(255,255,255,0.22); border: none; border-radius: 6px; min-width: 5px; }}
@@ -210,6 +223,82 @@ def salida(*orden):
         return subprocess.run([str(x) for x in orden], capture_output=True, text=True, timeout=3).stdout.strip()
     except (OSError, subprocess.SubprocessError):
         return ""
+
+
+# ---------------- Equipo ----------------
+PERFILES = {"performance": ("󰓅", "Rendimiento"), "balanced": ("󰾅", "Equilibrado"), "power-saver": ("󰌪", "Ahorro")}
+
+
+# hypridle sigue vivo, porque tambien es quien bloquea cuando se pide; solo se le avisa de que no cuente el tiempo
+DESPIERTO = "^systemd-inhibit --what=idle --who=no-dormir"
+
+
+def leer(ruta, si_no=""):
+    try:
+        return Path(ruta).read_text().strip()
+    except OSError:
+        return si_no
+
+
+def sistema():
+    d = dict(re.findall(r'^(\w+)="?([^"\n]*)"?$', leer("/etc/os-release"), re.M))
+    return d.get("PRETTY_NAME", platform.system())
+
+
+def procesador():
+    m = re.search(r"^model name\s*: (.+)$", leer("/proc/cpuinfo"), re.M)
+    return re.sub(r"\((R|TM)\)|\d+th Gen |CPU|Processor|@.*", "", m[1]).strip() if m else platform.machine()
+
+
+def encendido():
+    s = int(float(leer("/proc/uptime", "0").split()[0]))
+    d, h, m = s // 86400, s // 3600 % 24, s // 60 % 60
+    return " ".join(x for x in (f"{d} d" if d else "", f"{h} h" if h else "", f"{m} min") if x)
+
+
+def medidas(antes):
+    """Uso en % y detalle de cada cosa; antes guarda la lectura anterior de la CPU."""
+    n = [int(x) for x in leer("/proc/stat").split("\n")[0].split()[1:9]]
+    total, libre = sum(n), n[3] + n[4]
+    dt, dl = total - antes.get("t", 0), libre - antes.get("l", 0)
+    cpu = 100 * (1 - dl / dt) if dt else 0
+    antes.update(t=total, l=libre)
+    mem = {k: int(v) / 1048576 for k, v in re.findall(r"^(\w+):\s+(\d+)", leer("/proc/meminfo"), re.M)}
+    usada = mem["MemTotal"] - mem["MemAvailable"]
+    disco = shutil.disk_usage("/")
+    r = {"cpu": (cpu, f"{cpu:.0f} %"), "ram": (100 * usada / mem["MemTotal"], f"{usada:.1f} de {mem['MemTotal']:.0f} GB".replace(".", ",")),
+         "disco": (100 * disco.used / disco.total, f"{disco.free / 1e9:.0f} GB libres")}
+    bat = next(iter(sorted(Path("/sys/class/power_supply").glob("BAT*"))), None)
+    if bat:
+        p = int(leer(bat / "capacity", "0") or 0)
+        r["bateria"] = (p, f"{p} %" + (" 󰉁" if leer(bat / "status") == "Charging" else ""))
+    return r
+
+
+def estado_rapido():
+    """Como esta cada boton de Inicio: {clave: (encendido, detalle)}; falta el que el equipo no tenga."""
+    r = {}
+    wifi = salida("nmcli", "radio", "wifi")
+    if wifi and "wifi" in salida("nmcli", "-t", "-f", "TYPE", "device").split("\n"):
+        redes = [l.rsplit(":", 1)[0] for l in salida("nmcli", "-t", "-f", "NAME,TYPE", "connection", "show", "--active").split("\n")
+                 if l.endswith(":802-11-wireless")]
+        r["wifi"] = (wifi == "enabled", "Apagado" if wifi != "enabled" else redes[0].replace("\\:", ":") if redes else "Sin conectar")
+    if list(Path("/sys/class/bluetooth").glob("hci*")):
+        si = "Powered: yes" in salida("bluetoothctl", "show")
+        n = len(re.findall(r"^Device ", salida("bluetoothctl", "devices", "Connected"), re.M)) if si else 0
+        r["bluetooth"] = (si, "Apagado" if not si else "Encendido" if not n else "1 conectado" if n == 1 else f"{n} conectados")
+    callado = salida("swaync-client", "-D", "-sw") == "true"
+    r["molestar"] = (callado, "Sin avisos" if callado else "Con avisos")
+    noche = bool(salida("pgrep", "-x", "hyprsunset"))
+    r["noche"] = (noche, "Encendida" if noche else "Apagada")
+    if shutil.which("hypridle"):
+        quieto = bool(salida("pgrep", "-x", "hypridle")) and not salida("pgrep", "-f", DESPIERTO)
+        r["despierto"] = (not quieto, "Se bloquea solo" if quieto else "No se bloquea")
+    perfil = salida("powerprofilesctl", "get")
+    if perfil in PERFILES:
+        r["energia"] = (perfil == "performance", PERFILES[perfil][1])
+        r["perfil"] = perfil
+    return r
 
 
 # ---------------- Efectos del fondo ----------------
@@ -309,7 +398,8 @@ class App(Gtk.Application):
         self.menu = {}
         lado = clase(columna(fila(texto("󰒓", "glifo"), texto("Configuración", "marca"), margin_start=10, margin_bottom=8), sep=4), "lado")
         lado.set_size_request(210, -1)
-        for clave, glifo, nombre, hacer in (("colores", "󰏘", "Colores", self.hoja_colores),
+        for clave, glifo, nombre, hacer in (("inicio", "󰋜", "Inicio", self.hoja_inicio),
+                                            ("colores", "󰏘", "Colores", self.hoja_colores),
                                             ("ventanas", "󰂵", "Vidrio y ventanas", self.hoja_ventanas),
                                             ("animaciones", "󰑮", "Animaciones", self.hoja_animaciones),
                                             ("barra", "󰍜", "Barra", self.hoja_barra),
@@ -332,6 +422,12 @@ class App(Gtk.Application):
         arriba.pack_start(self.glifo, False, False, 0)
         arriba.pack_start(self.titulo, True, True, 0)
         arriba.pack_end(cerrar, False, False, 0)
+        apagar = boton(texto("󰐥", "glifo", x=0.5), lambda: self.abrir_y_cerrar(HYPR / "scripts/Wlogout.sh"), "redondo")
+        apagar.set_tooltip_text("Apagar, reiniciar o salir")
+        arriba.pack_end(apagar, False, False, 0)
+        bloquear = boton(texto("󰌾", "glifo", x=0.5), lambda: self.abrir_y_cerrar(HYPR / "scripts/LockScreen.sh"), "redondo")
+        bloquear.set_tooltip_text("Bloquear la pantalla")
+        arriba.pack_end(bloquear, False, False, 0)
         derecha = columna(arriba, sep=14)
         derecha.pack_start(self.hojas, True, True, 0)
         self.panel = clase(Gtk.Box(spacing=20), "panel")
@@ -339,7 +435,7 @@ class App(Gtk.Application):
         self.panel.pack_start(lado, False, False, 0)
         self.panel.pack_start(derecha, True, True, 0)
         self.ventana()
-        self.abrir(sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in self.menu else "colores")
+        self.abrir(sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in self.menu else "inicio")
 
     def do_shutdown(self):
         if getattr(self, "oir", None):
@@ -387,10 +483,287 @@ class App(Gtk.Application):
             marcar(b, c == clave)
         if clave == "sonido":
             self.pintar_sonido()
+        if clave == "inicio":
+            self.latido()
 
     def recolorear(self):
         self.css.load_from_data(estilo())
+        self.cargar_portada()
         return False
+
+    # ---------------- Inicio ----------------
+    def hoja_inicio(self):
+        self.late, self.cpu_antes, self.manual, self.foto_fondo, self.caratula_de = 0, {}, {}, None, None
+        self.rapido, self.leyendo = {}, False
+        hoja = columna(sep=12, margin_end=8)
+
+        # quien eres y en que equipo, sobre el fondo de pantalla
+        nombre = (re.search(rf"^{re.escape(getpass.getuser())}:(?:[^:]*:){{3}}([^:,]+)", leer("/etc/passwd"), re.M) or [0, getpass.getuser()])[1]
+        self.l_encendido = texto("", "sobre")
+        version = re.search(r"Hyprland (\S+)", salida("hyprctl", "version"))
+        datos = columna(texto(nombre, "nombre"), texto(f"{getpass.getuser()}@{platform.node()}", "sobre"), self.l_encendido,
+                        texto(f"󰣭  {sistema()}" if "Mint" in sistema() else f"󰌽  {sistema()}", "sobre"),
+                        texto(f"󰖲  Hyprland {version[1] if version else ''}", "sobre"),
+                        texto(f"󰻠  {procesador()}", "sobre"), sep=3, valign=Gtk.Align.CENTER, margin_start=172)
+        try:
+            self.cara = GdkPixbuf.Pixbuf.new_from_file(str(Path.home() / ".face"))
+        except GLib.Error:
+            self.cara = None
+        self.inicial = nombre[:1].upper()
+        self.portada = Gtk.DrawingArea(height_request=178)
+        self.portada.connect("draw", self.dibujar_portada)
+        encima = Gtk.Overlay()
+        encima.add(self.portada)
+        encima.add_overlay(datos)
+        hoja.pack_start(encima, False, False, 0)
+        self.cargar_portada()
+
+        # a la izquierda musica, hora y equipo; a la derecha los botones rapidos
+        self.caratula, self.l_cancion, self.l_artista = Gtk.Image(), texto(""), texto("", "tenue")
+        self.b_musica = {}
+        for metodo, glifo in (("Previous", "󰒮"), ("PlayPause", "󰐊"), ("Next", "󰒭")):
+            self.b_musica[metodo] = boton(texto(glifo, "glifo", x=0.5), lambda m=metodo: self.mandar_musica(m), "redondo")
+        musica = clase(Gtk.Box(spacing=12), "tarjeta")
+        musica.pack_start(self.caratula, False, False, 0)
+        musica.pack_start(columna(self.l_cancion, self.l_artista, sep=2, valign=Gtk.Align.CENTER), True, True, 0)
+        self.mandos = fila(*self.b_musica.values(), sep=6, valign=Gtk.Align.CENTER)
+        musica.pack_end(self.mandos, False, False, 0)
+        musica.set_size_request(-1, 90)
+
+        self.l_hora, self.l_dia, self.l_clima = texto("", "hora"), texto(""), texto("", "tenue")
+        hora = boton(fila(self.l_hora, columna(self.l_dia, self.l_clima, sep=2, valign=Gtk.Align.CENTER), sep=16),
+                     lambda: self.abrir_y_cerrar(HYPR / "UserScripts/Horas.py"), "tarjeta")
+        hora.set_tooltip_text("Ver las horas del mundo")
+
+        self.medidor = {}
+        equipo = clase(Gtk.Grid(row_spacing=4, column_spacing=12, row_homogeneous=True), "tarjeta")
+        for i, (clave, glifo, n) in enumerate((("cpu", "󰻠", "Procesador"), ("ram", "󰍛", "Memoria"), ("disco", "󰋊", "Disco"), ("bateria", "󰁹", "Batería"))):
+            if clave == "bateria" and clave not in medidas({}):
+                continue
+            barra, cifra = Gtk.ProgressBar(valign=Gtk.Align.CENTER, hexpand=True), texto("", "tenue", x=1.0)
+            cifra.set_size_request(96, -1)
+            for x, w in enumerate((texto(glifo, "glifo"), texto(n), barra, cifra)):
+                w.set_vexpand(True)
+                equipo.attach(w, x, i, 1, 1)
+            self.medidor[clave] = (barra, cifra)
+
+        izquierda = columna(musica, hora, sep=12)
+        izquierda.pack_start(equipo, True, True, 0)
+        izquierda.set_size_request(396, -1)
+        izquierda.set_hexpand(False)         # si no, las barras la descentran
+
+        self.azulejo = {}
+        malla = Gtk.Grid(row_spacing=12, column_spacing=12, column_homogeneous=True, row_homogeneous=True)
+        hay = estado_rapido()
+        botones = [x for x in (("wifi", "󰖩", "Wifi"), ("bluetooth", "󰂯", "Bluetooth"), ("despierto", "󰅶", "No dormir"), ("noche", "󰖔", "Luz nocturna"),
+                               ("molestar", "󰂛", "No molestar"), ("energia", "󰓅", "Energía")) if x[0] in hay]
+        for i, (clave, glifo, n) in enumerate(botones):
+            g, detalle = texto(glifo, "glifo", x=0.5), texto("", "tenue", x=0.5)
+            detalle.set_max_width_chars(13)
+            b = boton(columna(g, texto(n, x=0.5), detalle, sep=1, valign=Gtk.Align.CENTER), lambda c=clave: self.tocar_azulejo(c), "azulejo")
+            self.azulejo[clave] = (b, g, detalle)
+            malla.attach(b, i % 2, i // 2, 1, 1)
+        abajo = Gtk.Box(spacing=12)
+        abajo.pack_start(izquierda, False, False, 0)
+        abajo.pack_start(malla, True, True, 0)
+        hoja.pack_start(abajo, True, True, 0)
+
+        self.pintar_rapido(hay)
+        self.pintar_musica()
+        Musica.vigilar(self.pintar_musica)
+        threading.Thread(target=self.leer_clima, daemon=True).start()
+        return hoja
+
+    def cargar_portada(self):
+        def cargar():
+            try:
+                mons = Fondos.hypr("monitors")
+                mon = next((m["name"] for m in mons if m["focused"]), "")
+                Fondos.MINIATURAS.mkdir(parents=True, exist_ok=True)
+                ruta = Fondos.miniatura(Path(Fondos.actuales()[mon]))
+            except Exception:                # un video u otro programa de fondos: queda el degradado
+                return
+            GLib.idle_add(listo, ruta)
+
+        def listo(ruta):
+            self.foto_fondo = GdkPixbuf.Pixbuf.new_from_file(ruta)
+            self.portada.queue_draw()
+            return False
+        threading.Thread(target=cargar, daemon=True).start()
+
+    def dibujar_portada(self, a, c):
+        w, h, p = a.get_allocated_width(), a.get_allocated_height(), Fondos.paleta()
+        Fondos.redondo(c, .5, .5, w - 1, h - 1, 18)
+        c.save()
+        c.clip_preserve()
+        g = cairo.LinearGradient(0, 0, w, h)
+        g.add_color_stop_rgb(0, *Fondos.mezcla(p["vivo"], p["base"], .6))
+        g.add_color_stop_rgb(1, *Fondos.mezcla(p["otro"], p["base"], .6))
+        c.set_source(g)
+        c.fill()
+        f = self.foto_fondo
+        if f:
+            k = max(w / f.get_width(), h / f.get_height())
+            c.save()
+            c.translate((w - f.get_width() * k) / 2, (h - f.get_height() * k) / 2)
+            c.scale(k, k)
+            Gdk.cairo_set_source_pixbuf(c, f, 0, 0)
+            c.paint()
+            c.restore()
+        g = cairo.LinearGradient(0, 0, w, 0)         # oscuro detras de las letras
+        for x, k in ((0, .78), (.55, .58), (1, .08)):
+            g.add_color_stop_rgba(x, *Fondos.mezcla(p["base"], (0, 0, 0), .4), k)
+        c.set_source(g)
+        c.paint()
+        c.restore()
+        Fondos.redondo(c, .5, .5, w - 1, h - 1, 18)
+        c.set_source_rgba(1, 1, 1, .14)
+        c.set_line_width(1)
+        c.stroke()
+        r, x, y = 58, 90, h / 2
+        c.arc(x, y, r, 0, 6.2832)
+        c.set_source_rgba(*Fondos.mezcla(p["vivo"], p["base"], .7), .75)      # por si la foto es transparente
+        c.fill_preserve()
+        if self.cara:
+            k = 2 * r / min(self.cara.get_width(), self.cara.get_height())
+            c.save()
+            c.clip()
+            c.translate(x - self.cara.get_width() * k / 2, y - self.cara.get_height() * k / 2)
+            c.scale(k, k)
+            Gdk.cairo_set_source_pixbuf(c, self.cara, 0, 0)
+            c.paint()
+            c.restore()
+        else:
+            c.set_source_rgb(*Fondos.mezcla(p["vivo"], p["base"], .45))
+            c.fill()
+            c.select_font_face("Noto Sans", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
+            c.set_font_size(52)
+            e = c.text_extents(self.inicial)
+            c.move_to(x - e.width / 2 - e.x_bearing, y - e.height / 2 - e.y_bearing)
+            c.set_source_rgb(1, 1, 1)
+            c.show_text(self.inicial)
+        g = cairo.LinearGradient(x - r, y - r, x + r, y + r)
+        g.add_color_stop_rgb(0, *p["vivo"])
+        g.add_color_stop_rgb(1, *p["otro"])
+        c.new_sub_path()
+        c.arc(x, y, r + 1, 0, 6.2832)
+        c.set_source(g)
+        c.set_line_width(3)
+        c.stroke()
+
+    def latido(self):
+        """Cada 2 segundos, solo mientras se ve Inicio."""
+        if self.late:
+            GLib.source_remove(self.late)
+            self.late = 0
+        if self.hojas.get_visible_child_name() != "inicio":
+            return False
+        self.l_encendido.set_text(f"󰅐  Encendido hace {encendido()}")
+        ahora = GLib.DateTime.new_now_local()
+        self.l_hora.set_text(ahora.format("%l:%M").strip())
+        self.l_dia.set_text(ahora.format("%A, %e de %B").replace("  ", " ").capitalize())
+        for clave, (n, detalle) in medidas(self.cpu_antes).items():
+            barra, cifra = self.medidor[clave]
+            barra.set_fraction(min(1, max(0, n / 100)))
+            cifra.set_text(detalle)
+        if not self.leyendo:
+            self.leyendo = True
+            threading.Thread(target=lambda: GLib.idle_add(self.pintar_rapido, estado_rapido()), daemon=True).start()
+        self.late = GLib.timeout_add(2000, self.latido)
+        return False
+
+    def pintar_rapido(self, estado):
+        self.leyendo = False
+        for clave, (b, glifo, detalle) in self.azulejo.items():
+            # recien pulsado: esperar a que el equipo termine de cambiar
+            if clave not in estado or time.monotonic() < self.manual.get(clave, 0):
+                continue
+            si, t = estado[clave]
+            self.rapido[clave] = si
+            marcar(b, si)
+            detalle.set_text(t)
+            b.set_tooltip_text(t)
+            if clave == "energia":
+                self.perfil = estado["perfil"]
+                glifo.set_text(PERFILES[self.perfil][0])
+            if clave == "noche" and hasattr(self, "b_noche"):
+                marcar(self.b_noche, si)
+        return False
+
+    def tocar_azulejo(self, clave):
+        si = not self.rapido[clave]
+        b, glifo, detalle = self.azulejo[clave]
+        self.manual[clave] = time.monotonic() + (4 if clave in ("wifi", "bluetooth") else 1.5)
+        if clave == "energia":
+            orden = list(PERFILES)
+            self.perfil = orden[(orden.index(self.perfil) + 1) % len(orden)]
+            si = self.perfil == "performance"
+            glifo.set_text(PERFILES[self.perfil][0])
+            detalle.set_text(PERFILES[self.perfil][1])
+            lanzar("powerprofilesctl", "set", self.perfil)
+        else:
+            detalle.set_text("Encendiendo…" if si and clave in ("wifi", "bluetooth") else "Activado" if si else "Apagado")
+        self.rapido[clave] = si
+        marcar(b, si)
+        if clave == "wifi":
+            lanzar("nmcli", "radio", "wifi", "on" if si else "off")
+        elif clave == "bluetooth":
+            lanzar("sh", "-c", "rfkill unblock bluetooth; bluetoothctl power on" if si else "bluetoothctl power off")
+        elif clave == "molestar":
+            lanzar("swaync-client", "-dn" if si else "-df", "-sw")
+        elif clave == "noche":
+            marcar(self.b_noche, si)
+            lanzar(HYPR / "scripts/Hyprsunset.sh", "toggle")
+        elif clave == "despierto":
+            if si:
+                lanzar(*DESPIERTO[1:].split(), "--why=Panel de configuracion", "sleep", "infinity")
+            else:
+                lanzar("pkill", "-f", DESPIERTO)
+            if not salida("pgrep", "-x", "hypridle"):
+                lanzar("hypridle")
+
+    def leer_clima(self):
+        try:
+            t = json.loads(subprocess.run([HYPR / "UserScripts/Clima.py", "barra"], capture_output=True, text=True, timeout=15).stdout)["text"]
+        except (OSError, ValueError, KeyError, subprocess.SubprocessError):
+            return
+        t = re.sub(r"</span> <span", "</span>  <span", t.replace("<span ", "<span size='large' ", 1))
+        GLib.idle_add(lambda: self.l_clima.set_markup(t) and False)
+
+    def mandar_musica(self, metodo):
+        if self.suena:
+            Musica.mandar(self.suena["bus"], metodo)
+
+    def pintar_musica(self):
+        p = self.suena = next(iter(Musica.reproductores()), None)
+        self.l_cancion.set_text(p["titulo"] if p else "Nada está sonando")
+        self.l_artista.set_text((p["artista"] or p["app"]) if p else "Pon algo, que la música es vida")
+        self.mandos.set_no_show_all(not p)
+        self.mandos.set_visible(bool(p))
+        if p:
+            self.b_musica["PlayPause"].get_child().set_text("󰏤" if p["suena"] else "󰐊")
+            self.b_musica["Previous"].set_sensitive(p["ant"])
+            self.b_musica["Next"].set_sensitive(p["sig"])
+        url = p["arte"] if p else ""
+        if url == self.caratula_de:
+            return
+        self.caratula_de = url
+        self.caratula.set_from_icon_name("audio-x-generic-symbolic", Gtk.IconSize.DND)
+        self.caratula.set_pixel_size(34)
+        self.caratula.set_size_request(64, 64)
+
+        def listo(f, res):
+            try:
+                datos = Musica.miniatura(f.load_contents_finish(res)[1])
+                carga = GdkPixbuf.PixbufLoader()
+                carga.write(datos)
+                carga.close()
+            except (GLib.Error, OSError, ValueError):
+                return
+            if url == self.caratula_de:
+                self.caratula.set_from_pixbuf(carga.get_pixbuf())
+        if url:
+            Gio.File.new_for_uri(url).load_contents_async(None, listo)
 
     # ---------------- Colores ----------------
     def hoja_colores(self):
@@ -673,8 +1046,9 @@ class App(Gtk.Application):
         guion = HYPR / "scripts/Hyprsunset.sh"
         encendida = bool(salida("pgrep", "-x", "hyprsunset"))
         hoja.pack_start(texto("Luz nocturna", "seccion"), False, False, 0)
-        hoja.pack_start(self.interruptor("󰖔", "Luz nocturna", "Colores cálidos para descansar la vista", encendida,
-                                         lambda _si: lanzar(guion, "toggle")), False, False, 0)
+        self.b_noche = self.interruptor("󰖔", "Luz nocturna", "Colores cálidos para descansar la vista", encendida,
+                                        lambda _si: lanzar(guion, "toggle"))
+        hoja.pack_start(self.b_noche, False, False, 0)
         try:
             grados = int(TEMPERATURA.read_text())
         except (OSError, ValueError):

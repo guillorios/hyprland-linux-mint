@@ -44,6 +44,10 @@ Cinnamon no se toca: eliges uno u otro al iniciar sesión.
 
 Con **Super+C**, o con el engranaje de la barra, se cambia casi todo sin editar archivos: colores, vidrio, animaciones, qué sale en la barra, brillo y sonido.
 
+Abre en **Inicio**: tu foto, el equipo, la música, la hora y botones rápidos para el wifi, el Bluetooth, la luz nocturna y los avisos.
+
+![Panel de configuración, en la sección de inicio](capturas/inicio.webp)
+
 ![Panel de configuración, en la sección de colores](capturas/ajustes.webp)
 
 | Qué se ve en la barra | Sonido |
@@ -136,7 +140,7 @@ WhatsApp, Discord, Gmail y Spotify son maquetas; en tu equipo se abren las aplic
 
 - **Configuración en Lua** (`hyprland.lua`), el formato que lee Hyprland 0.57.
 - **Buscador con categorías** (Super+D), con las mismas del menú de Cinnamon.
-- **Panel de configuración** (Super+C) con nueve secciones, entre ellas un **ecualizador** para todo lo que suena.
+- **Panel de configuración** (Super+C) con diez secciones, entre ellas un **inicio** con botones rápidos y un **ecualizador** para todo lo que suena.
 - **Carrusel de fondos** (Super+W), con buscador.
 - **Notificaciones de vidrio** que cambian con el fondo.
 - **Iconos en el escritorio y barra lateral** que aparece al llevar el ratón al borde izquierdo.
@@ -339,6 +343,7 @@ Se abre con **Super+C**. Los cambios se ven al momento y se conservan al reinici
 
 | Sección | Qué cambia |
 |---|---|
+| Inicio | Wifi, Bluetooth, bloqueo automático, luz nocturna, avisos y modo de energía. También la música y cómo va el equipo |
 | Colores | Automáticos según el fondo, más o menos intensos, o uno de los temas fijos. También los efectos del fondo |
 | Vidrio y ventanas | Desenfoque, opacidad, esquinas, espacios, bordes y cómo se acomodan |
 | Animaciones | Cómo entran, salen y se mueven las ventanas |
@@ -349,6 +354,8 @@ Se abre con **Super+C**. Los cambios se ven al momento y se conservan al reinici
 | Ecualizador | Diez bandas y ocho estilos, de *Graves* a *Noche* |
 | Herramientas | Modo juego, atajos, portapapeles, calculadora y más |
 
+- **Inicio** usa la foto de `~/.face`; sin ella, pone tu inicial. Solo salen los botones de lo que tenga tu equipo.
+  *No dormir* evita el bloqueo automático, pero el candado de arriba sigue bloqueando.
 - **Vidrio y ventanas** se guarda en `~/.config/hypr/ajustes.lua`. Para volver al principio, usa el botón *Dejar como estaba*.
   Si `personal.lua` cambia lo mismo, manda `personal.lua`.
 - **El ecualizador** viene apagado. Funciona con PipeWire, el sonido que ya trae Mint 22, y no instala nada. Encendido gasta unos
