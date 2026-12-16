@@ -4,6 +4,7 @@
 Usa la ventana y los colores de Ajustes.py. Solo se ven los atajos que Hyprland tiene activos:
 si quitas uno desaparece, y los que agregues en personal.lua salen en «Más».
 Se escribe para buscar; las flechas cambian de seccion.
+Con un clic se hace lo que dice la tarjeta, sobre la ventana que estaba en uso: lo ejecuta hacer_atajo(), de hyprland.lua.
 """
 import json
 import re
@@ -15,7 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import Ajustes as A
 import Fondos
-from gi.repository import Gdk, Gtk
+from gi.repository import Gdk, GLib, Gtk
 from Ajustes import boton, clase, columna, fila, marcar, rgba, texto
 from Traduccion import tr
 
@@ -28,6 +29,12 @@ TECLAS = {"Enter": "return", "Esc": "escape", "←": "left", "→": "right", "�
           "Mudo": "xf86audiomute", "Micro": "xf86audiomicmute", "Play": "xf86audioplay", "Sig.": "xf86audionext", "Ant.": "xf86audioprev",
           "Avión": "xf86rfkill", "Dormir": "xf86sleep", "Brillo −": "xf86monbrightnessdown", "Brillo +": "xf86monbrightnessup",
           "Luz −": "xf86kbdbrightnessdown", "Luz +": "xf86kbdbrightnessup", "Touchpad": "xf86touchpadtoggle"}
+# sin clic: arrastrar y la rueda necesitan el raton; salir del modo ventana no hace falta desde aqui
+SIN_CLIC = {"mouse:272", "mouse:273", "mouse_up", "mouse_down"}
+SALIR_MODO = {("ventana", 0, "escape"), ("ventana", 0, "return"), ("ventana", 64, "r")}
+# piden un segundo clic
+DELICADAS = {("", 64, "q"), ("", 65, "q"), ("", 68, "escape"), ("", 12, "delete"), ("", 0, "xf86sleep"), ("", 0, "xf86rfkill")}
+ESTA = ("", 72, "h")
 GESTOS = ("3 dedos ↔", "3 dedos ↑", "4 dedos ↕")
 # no se repiten en «Más»: teclas gemelas de otras que ya salen
 GEMELAS = {(0, "xf86audiopause"), (0, "xf86audiostop"), (9, "alt_l"), (0, "xf86launch1"), (0, "xf86launch3"), (0, "xf86launch4")}   # launch: portatiles ASUS
@@ -174,6 +181,16 @@ def codigos(modo, mods, teclas):
     return r + [(modo, m, "mouse_down")] if "Rueda ↕" in teclas else r
 
 
+def acciones(modo, mods, teclas, hay):
+    """Por cada tecla de la tarjeta, el atajo que se hace al pulsarla, o None. Con «1 … 0» van los diez."""
+    if mods == ["*"]:
+        return [None] * len(teclas)
+    if teclas == ["1", "…", "0"]:
+        return codigos(modo, mods, teclas)
+    return [c if c in hay and c[2] not in SIN_CLIC and c not in SALIR_MODO else None
+            for c in (codigos(modo, mods, [k])[0] for k in teclas)]
+
+
 def activos():
     """{(modo, modificadores, tecla): descripcion} de lo que Hyprland atiende ahora."""
     r = {}
@@ -211,12 +228,13 @@ def hojas():
                 if not any(x in hay for x in c):
                     continue
                 dichas.update(c)
-            salen.append((mods, [tr(k) for k in teclas], tr(que), pantallas() if detalle == "{pantallas}" else tr(detalle)))
+            salen.append((mods, [tr(k) for k in teclas], tr(que), pantallas() if detalle == "{pantallas}" else tr(detalle),
+                          acciones(modo, mods, teclas, hay)))
         if salen:
             lista.append((clave, glifo, tr(nombre), salen))
     al_reves = {v: k for k, v in TECLAS.items()}
     mas = [([n for n, v in MODS.items() if m & v], [tr(al_reves[t]) if t in al_reves else (t.upper() if len(t) == 1 else t.capitalize())], que[:1].upper() + que[1:],
-            tr("Modo: {}").format(modo) if modo else "") for (modo, m, t), que in hay.items() if (modo, m, t) not in dichas and (m, t) not in GEMELAS
+            tr("Modo: {}").format(modo) if modo else "", [None if t in SIN_CLIC else (modo, m, t)]) for (modo, m, t), que in hay.items() if (modo, m, t) not in dichas and (m, t) not in GEMELAS
            and not (modo == "" and m == 0 and t == "escape")]   # Esc solo esconde las ventanitas
     if mas:
         lista.append(("mas", "󰐕", tr("Más"), mas))
@@ -233,16 +251,52 @@ def estilo():
                     border-bottom-color: rgba(0,0,0,0.40); color: #fff; }}
     .mas {{ color: {rgba(t, .45)}; font-size: 11px; }}
     .que {{ font-weight: 600; }}
-    .atajo {{ background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; }}
-    .atajo:hover {{ background: rgba(255,255,255,0.10); }}
+    .atajo {{ background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 0; }}
+    button.atajo:hover {{ background: {rgba(v, .20)}; border-color: {rgba(v, .65)}; }}
+    button.atajo:active {{ background: {rgba(v, .38)}; }}
+    button.suelta {{ background: transparent; border: none; border-radius: 8px; padding: 0; min-width: 0; min-height: 0; }}
+    button.suelta:hover .tecla {{ background-image: none; background-color: {rgba(Fondos.mezcla(v, b, .25), .95)}; border-color: {rgba(v, .9)}; color: #fff; }}
+    button.numero .tecla {{ padding: 2px 4px; min-width: 10px; }}
+    .seguro .que {{ color: #ffb454; }}
+    .atajo.seguro, button.atajo.seguro:hover {{ border-color: #ffb454; background: rgba(255,180,84,0.14); }}
     entry {{ background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.14); border-radius: 18px; padding: 7px 14px; color: {rgba(t)}; caret-color: {rgba(v)}; }}
     entry:focus {{ border-color: {rgba(v, .7)}; }}
     entry image {{ color: {rgba(t, .6)}; }}
     """.encode()
 
 
-def ficha(mods, teclas, que, detalle):
-    """Una tarjeta: que hace a la izquierda y las teclas a la derecha."""
+def ficha(mods, teclas, que, detalle, codigo, hacer):
+    """Una tarjeta: que hace a la izquierda y las teclas a la derecha. Con una sola tecla se pulsa entera;
+    con varias, cada tecla es un boton. hacer(codigo) lo ejecuta."""
+    diez = teclas == ["1", "…", "0"]
+    varias = len(teclas) > 1 and not diez
+
+    def pulsar(c):
+        if c not in DELICADAS or "seguro" in e.get_style_context().list_classes():
+            return hacer(c)
+        clase(e, "seguro")
+        titulo.set_text(tr("¿Seguro? Pulsa otra vez"))
+
+        def olvidar():
+            e.get_style_context().remove_class("seguro")
+            titulo.set_text(que)
+            return False
+        GLib.timeout_add(3000, olvidar)
+
+    def suelta(k, c):
+        b = clase(Gtk.Button(can_focus=False, valign=Gtk.Align.CENTER), "suelta")
+        b.add(texto(k, "tecla", x=.5))
+        b.connect("clicked", lambda *_: pulsar(c))
+        return b
+
+    def desplegar(*_):
+        """«1 … 0» se abre en los diez numeros."""
+        for w in t.get_children():
+            w.destroy()
+        t.set_spacing(1)
+        for c in codigo:
+            t.pack_start(clase(suelta(c[2], c), "numero"), False, False, 0)
+        t.show_all()
     t = Gtk.Box(spacing=5, valign=Gtk.Align.CENTER)
     for i, m in enumerate(x for x in mods if x != "*"):
         if i:
@@ -251,14 +305,19 @@ def ficha(mods, teclas, que, detalle):
     if t.get_children():
         t.pack_start(texto("+", "mas"), False, False, 0)
     for k in teclas:
-        t.pack_start(texto(k, *(["mas"] if k == "…" else ["tecla"]), x=.5), False, False, 0)
-    izq = columna(texto(que, "que"), *([texto(detalle, "tenue")] if detalle else []), sep=1, valign=Gtk.Align.CENTER)
+        c = codigo[teclas.index(k)] if varias else None
+        t.pack_start(suelta(k, c) if c else texto(k, *(["mas"] if k == "…" else ["tecla"]), x=.5), False, False, 0)
+    titulo = texto(que, "que")
+    izq = columna(titulo, *([texto(detalle, "tenue")] if detalle else []), sep=1, valign=Gtk.Align.CENTER)
     for w in izq.get_children():
         w.set_tooltip_text(w.get_text())
     c = Gtk.Box(spacing=12, margin_start=16, margin_end=14)      # el EventBox no hace caso del padding
     c.pack_start(izq, True, True, 0)
     c.pack_end(t, False, False, 0)
-    e = clase(Gtk.EventBox(), "atajo")
+    entera = not varias and codigo[0]
+    e = clase(Gtk.Button(can_focus=False) if entera else Gtk.EventBox(), "atajo")
+    if entera:
+        e.connect("clicked", desplegar if diez else lambda *_: pulsar(codigo[0]))
     e.add(c)
     e.set_size_request(-1, 58)
     return e
@@ -272,6 +331,10 @@ class Chuleta(A.App):
         self.css.load_from_data(estilo())
         Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), self.css, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
         self.todas, self.menu = hojas(), {}
+        try:                                         # la ventana en uso, sobre la que se haran los atajos
+            self.previa = Fondos.hypr("activewindow").get("address", "")
+        except (OSError, ValueError, subprocess.SubprocessError):
+            self.previa = ""
         lado = clase(columna(fila(texto("󰌌", "glifo"), texto(tr("Atajos"), "marca"), margin_start=10, margin_bottom=8), sep=4), "lado")
         lado.set_size_request(200, -1)
         for clave, glifo, nombre, _ in self.todas:
@@ -295,7 +358,7 @@ class Chuleta(A.App):
         self.rollo = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
         derecha = columna(arriba, sep=14)
         derecha.pack_start(self.rollo, True, True, 0)
-        derecha.pack_start(texto(tr("Escribe para buscar      ↑ ↓  cambiar de sección      Esc  cerrar"), "tenue", x=.5), False, False, 0)
+        derecha.pack_start(texto(tr("Clic  hacerlo ya      Escribe para buscar      ↑ ↓  cambiar de sección      Esc  cerrar"), "tenue", x=.5), False, False, 0)
         self.panel = clase(Gtk.Box(spacing=20), "panel")
         self.panel.set_size_request(1140, 690)
         self.panel.pack_start(lado, False, False, 0)
@@ -334,12 +397,26 @@ class Chuleta(A.App):
             viejo.destroy()
         malla = Gtk.Grid(row_spacing=10, column_spacing=10, column_homogeneous=True, margin_end=8, valign=Gtk.Align.START)
         for i, f in enumerate(filas):
-            malla.attach(ficha(*f), i % 2, i // 2, 1, 1)
+            malla.attach(ficha(*f, self.hacer), i % 2, i // 2, 1, 1)
         if len(filas) == 1:
             malla.attach(Gtk.Box(), 1, 0, 1, 1)
         self.rollo.add(malla)
         self.rollo.show_all()
         self.rollo.get_vadjustment().set_value(0)
+
+    def hacer(self, c):
+        """Cierra la chuleta y hace el atajo. Volumen, brillo y musica la dejan abierta, para pulsar varias veces."""
+        if c == ESTA:
+            return self.quit()
+        modo, m, t = c
+        sigue = not modo and not m and t not in ("xf86sleep", "mouse:274")
+        clave = json.dumps(f"{modo}|{m}|{t}")
+        orden = f"hacer_atajo({clave})" if sigue or not self.previa else f"hacer_atajo({clave}, {json.dumps(self.previa)})"
+        # la espera deja que la ventana recupere el teclado
+        A.lanzar("sh", "-c", 'sleep "$1"; r=$(hyprctl eval "$2"); case $r in error*) notify-send -a "$3" "$4" "$r";; esac',
+                 "sh", "0" if sigue else "0.3", orden, tr("Atajos"), tr("No se pudo hacer ese atajo"))
+        if not sigue:
+            self.quit()
 
     def salir(self):
         self.busca.set_text("") if self.busca.get_text() else self.quit()
@@ -358,7 +435,7 @@ class Chuleta(A.App):
 def lista():
     """Todo en texto, para el buscador de Super+Alt+K."""
     for _, _, seccion, filas in hojas():
-        for mods, teclas, que, detalle in filas:
+        for mods, teclas, que, detalle, _ in filas:
             print(" + ".join([*(m for m in mods if m != "*"), " ".join(teclas)]), "—", que + (f" ({detalle})" if detalle else ""), f"· {seccion}")
 
 

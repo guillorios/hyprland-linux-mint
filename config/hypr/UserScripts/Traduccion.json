@@ -688,5 +688,8 @@
  "Derecha": "Right",
  "Arriba": "Top",
  "Abajo": "Bottom",
- "Si el sitio está ocupado, las dos barras se cambian.": "If that side is taken, the two bars swap places."
+ "Si el sitio está ocupado, las dos barras se cambian.": "If that side is taken, the two bars swap places.",
+ "¿Seguro? Pulsa otra vez": "Sure? Click again",
+ "Clic  hacerlo ya      Escribe para buscar      ↑ ↓  cambiar de sección      Esc  cerrar": "Click  do it now      Type to search      ↑ ↓  change section      Esc  close",
+ "No se pudo hacer ese atajo": "That shortcut didn't work"
 }

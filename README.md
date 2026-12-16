@@ -76,6 +76,10 @@ En **Super+C → Sistema** se elige el idioma. Cambian las ventanas, la barra, l
 
 **Super+Alt+H**, o un clic en el bombillo de la barra. Solo salen los atajos que tienes activos, y se busca escribiendo.
 
+**Un clic hace la acción**, sobre la ventana que estabas usando. Si la tarjeta tiene varias teclas, cada una es un botón, y «1 … 0»
+se abre en los diez números. Cerrar ventanas, dormir, el modo avión o salir de Hyprland piden un segundo clic. Los atajos que
+agregues en `personal.lua` también se pueden pulsar.
+
 ![Chuleta de atajos, en inglés](capturas/atajos.webp)
 
 ### Notificaciones
@@ -163,6 +167,7 @@ WhatsApp, Discord, Gmail y Spotify son maquetas; en tu equipo se abren las aplic
 - **Configuración en Lua** (`hyprland.lua`), el formato que lee Hyprland 0.57.
 - **Buscador con categorías** (Super+D), con las mismas del menú de Cinnamon.
 - **Panel de configuración** (Super+C) con diez secciones, entre ellas un **inicio** con botones rápidos y un **ecualizador** para todo lo que suena.
+- **Chuleta de atajos que se puede pulsar** (Super+Alt+H): cada tarjeta hace lo que dice.
 - **Barras donde quieras**: cada una arriba, abajo, a la izquierda o a la derecha, desde el panel.
 - **Carrusel de fondos** (Super+W), con buscador.
 - **Luces de juego** en teclados compatibles: se iluminan WASD y las teclas que más se usan.

@@ -202,6 +202,56 @@ hl.gesture({ fingers = 4, direction = "down", action = zoom(1 / 1.5) })
 hl.gesture({ fingers = 3, direction = "up",   action = function() hl.exec_cmd(scripts .. "/OverviewToggle.sh") end })
 
 ---------------- ATAJOS ----------------
+-- Guarda que hace cada atajo, para poder pulsarlo con el raton en la chuleta (UserScripts/Atajos.py)
+atajos = {}                        -- "modo|modificadores|tecla" -> acciones
+local submapa = ""
+local function claveAtajo(keys)
+    local m, tecla = { SHIFT = false, CTRL = false, ALT = false, SUPER = false }, ""
+    for t in keys:gmatch("[^+]+") do
+        tecla = trim(t):upper()
+        for k in pairs(m) do m[k] = m[k] or tecla:find(k, 1, true) ~= nil end
+    end
+    local n = tonumber(tecla:match("^CODE:(%d+)$"))
+    if n and n >= 10 and n <= 19 then tecla = tostring((n - 9) % 10) end
+    return submapa .. "|" .. (m.SHIFT and 1 or 0) + (m.CTRL and 4 or 0) + (m.ALT and 8 or 0) + (m.SUPER and 64 or 0) .. "|" .. tecla:lower()
+end
+bind_original, unbind_original, submap_original = bind_original or hl.bind, unbind_original or hl.unbind, submap_original or hl.define_submap
+hl.bind = function(keys, accion, ...)
+    local c = claveAtajo(keys)
+    atajos[c] = atajos[c] or {}
+    table.insert(atajos[c], accion)
+    return bind_original(keys, accion, ...)
+end
+hl.unbind = function(keys, ...)
+    if type(keys) == "string" then
+        if keys == "all" then atajos = {} else atajos[claveAtajo(keys)] = nil end
+    end
+    return unbind_original(keys, ...)
+end
+hl.define_submap = function(nombre, ...)
+    local a = { ... }
+    for i, f in ipairs(a) do
+        if type(f) == "function" then
+            a[i] = function(...)
+                submapa = nombre
+                local ok, e = pcall(f, ...)
+                submapa = ""
+                if not ok then error(e, 0) end
+            end
+        end
+    end
+    return submap_original(nombre, table.unpack(a))
+end
+-- ventana: la que estaba en uso antes de abrir la chuleta
+function hacer_atajo(clave, ventana)
+    local acciones = atajos[clave] or error("sin atajo: " .. clave, 0)
+    local w = ventana and hl.get_window("address:" .. ventana)
+    if w then hl.dispatch(hl.dsp.focus({ window = "address:" .. ventana })) end
+    for _, a in ipairs(acciones) do
+        if type(a) == "function" then a() else hl.dispatch(a) end
+    end
+end
+
 local d = hl.dsp
 local function bind(keys, desc, action, opts)
     opts = opts or {}
