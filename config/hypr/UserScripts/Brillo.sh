@@ -6,7 +6,7 @@ disp=$(basename -a /sys/class/backlight/* 2>/dev/null | grep -m1 -E '^(intel_bac
     basename -a /sys/class/backlight/* 2>/dev/null | grep -v '[*]' | head -1)
 b=$(brightnessctl -m -d "$disp" 2>/dev/null | head -1 | cut -d, -f4 | tr -d '%')
 if [ -z "$b" ]; then
-    notify-send -u low -h string:x-canonical-private-synchronous:brillo \
+    notify-send -u low -i display-brightness -h string:x-canonical-private-synchronous:brillo \
         "$("$HOME/.config/hypr/UserScripts/Traduccion.py" tr "Brillo no disponible")" \
         "$("$HOME/.config/hypr/UserScripts/Traduccion.py" tr "Linux no encuentra el control de brillo del portátil.")"
     exit 1

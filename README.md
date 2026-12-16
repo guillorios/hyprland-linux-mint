@@ -153,6 +153,11 @@ hay sin leer.
 El calendario de la barra muestra y crea citas y tareas, también las de Google, y marca los festivos de Colombia.
 El icono lleva la cuenta de las citas que quedan hoy.
 
+- **Abrir** lleva a la aplicación Calendario, en el día elegido, o a Endeavour, la de tareas. El otro botón actualiza al momento.
+- **Notificaciones**: las citas, 10 minutos antes y al empezar; las tareas de hoy y las atrasadas, una vez al día desde las 8.
+  Un clic abre la aplicación. Con «No molestar» quedan en el centro de notificaciones, sin sonar.
+- Se sincroniza cada 5 minutos. Si Google rechaza un cambio y la sincronización se detiene, el panel lo dice en rojo.
+
 ![Calendario con citas y tareas](capturas/agenda.webp)
 
 [Cómo conectar Google](#conectar-el-calendario-de-google)
@@ -555,6 +560,10 @@ A las demás marcas no les sale la parte de Sony. El ecualizador de **Super+C** 
 
 Lo que anotes en la barra se guarda en esa cuenta. Sin cuenta también funciona: todo queda en el calendario del equipo.
 La contraseña la maneja el sistema; estos guiones no la ven.
+
+La bandeja de entrada de Endeavour guarda las tareas solo en el equipo. Si quieres que también lleguen a Google, ejecuta una vez
+`~/.config/hypr/UserScripts/Agenda.py google`: las tareas nuevas irán a tu lista de Google, y las pendientes de la lista
+«Personal» del equipo se pasarán allí solas, con nombre, fecha y nota, pero sin hora ni subtareas.
 
 ## Programas que combinan bien
 

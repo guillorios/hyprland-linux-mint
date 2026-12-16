@@ -162,7 +162,7 @@ def panel():
     from Cielo import Cielo
     d = datos()
     if not d:
-        os.execlp("notify-send", "notify-send", tr("Clima"), tr("Sin conexión y sin datos guardados") if LUGAR else
+        os.execlp("notify-send", "notify-send", "-i", "network-offline", tr("Clima"), tr("Sin conexión y sin datos guardados") if LUGAR else
                   tr("Elige tu ciudad: ~/.config/hypr/UserScripts/Clima.py ciudad \"Bogotá, Colombia\""))
 
     def lab(t, clase=None, x=0.5):

@@ -12,7 +12,7 @@ pkill -x rofi
 
 atajos=$("$u/Atajos.py" lista)
 if [[ -z "$atajos" ]]; then
-  notify-send "$("$u/Traduccion.py" tr "Buscar atajos")" "$("$u/Traduccion.py" tr "No pude leer los atajos de Hyprland.")"
+  notify-send -i preferences-desktop-keyboard-shortcuts "$("$u/Traduccion.py" tr "Buscar atajos")" "$("$u/Traduccion.py" tr "No pude leer los atajos de Hyprland.")"
   exit 1
 fi
 rofi -dmenu -i -config "$rofi_theme" -mesg "$("$u/Traduccion.py" tr "Escribe para buscar; Enter o un clic solo cierra la lista.")" <<< "$atajos" > /dev/null

@@ -126,7 +126,7 @@ class Carrusel(Gtk.Application):
         self.todas = sorted((f for f in carpeta.rglob("*") if f.suffix.lower() in TIPOS and f.is_file()),
                             key=lambda f: f.name.lower())
         if not self.todas:
-            subprocess.run(["notify-send", "-a", tr("Fondos"), tr("No hay imágenes"), tr("Guarda tus fondos en {}").format(carpeta)])
+            subprocess.run(["notify-send", "-a", tr("Fondos"), "-i", "preferences-desktop-wallpaper", tr("No hay imágenes"), tr("Guarda tus fondos en {}").format(carpeta)])
             return self.quit()
         MINIATURAS.mkdir(parents=True, exist_ok=True)
         self.col, self.ahora = paleta(), actuales()

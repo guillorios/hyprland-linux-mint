@@ -51,7 +51,7 @@ def web(ident, url):
         p = programa(*NAVEGADORES[n])
         if p:
             return [p, "--app=" + url]
-    subprocess.run(["notify-send", "-a", tr("Ventanitas"), tr("Se abre en tu navegador"),
+    subprocess.run(["notify-send", "-a", tr("Ventanitas"), "-i", "web-browser", tr("Se abre en tu navegador"),
                     tr("Para verla como ventanita hace falta Edge, Chrome, Brave, Chromium o Vivaldi")])
     subprocess.Popen(["xdg-open", url], start_new_session=True)
     sys.exit()
@@ -112,7 +112,7 @@ def alternar(app, normal=False):
         try:
             abrir(app)
         except OSError:
-            subprocess.run(["notify-send", "-a", tr("Ventanitas"), tr("{} no está instalado").format(a['nombre'])])
+            subprocess.run(["notify-send", "-a", tr("Ventanitas"), "-i", "dialog-error", tr("{} no está instalado").format(a['nombre'])])
             return
         for _ in range(130):
             time.sleep(0.15)

@@ -418,7 +418,7 @@ class Chuleta(A.App):
         clave = json.dumps(f"{modo}|{m}|{t}")
         orden = f"hacer_atajo({clave})" if sigue or not self.previa else f"hacer_atajo({clave}, {json.dumps(self.previa)})"
         # la espera deja que la ventana recupere el teclado
-        A.lanzar("sh", "-c", 'sleep "$1"; r=$(hyprctl eval "$2"); case $r in error*) notify-send -a "$3" "$4" "$r";; esac',
+        A.lanzar("sh", "-c", 'sleep "$1"; r=$(hyprctl eval "$2"); case $r in error*) notify-send -i preferences-desktop-keyboard-shortcuts -a "$3" "$4" "$r";; esac',
                  "sh", "0" if sigue else "0.3", orden, tr("Atajos"), tr("No se pudo hacer ese atajo"))
         if not sigue:
             self.quit()

@@ -171,7 +171,7 @@ class Menu:
                 f.pack_start(etiqueta(time.strftime("%I:%M %p", time.localtime(c["t"])).lstrip("0"), "hora"), False, False, 0)
                 f.pack_start(etiqueta(c["texto"]), True, True, 0)
                 caja.add(f)
-        caja.add(boton(tr("Abrir el calendario"), self.calendario))
+        caja.add(fila(boton(tr("󰃭  Calendario"), lambda: self.aplicacion("calendario")), boton(tr("󰄲  Tareas"), lambda: self.aplicacion("tareas"))))
         return marco
 
     def reloj(self, orden):
@@ -219,9 +219,12 @@ class Menu:
         tg.notificar(tr("Anotado"), f"{texto} · {time.strftime('%I:%M %p', time.localtime(t)).lstrip('0')}")
         self.app.quit()
 
-    def calendario(self):
-        tg.lanzar("gnome-calendar")
-        self.app.quit()
+    def aplicacion(self, que):
+        from Agenda import abrir
+        if abrir(que):
+            self.app.quit()
+        else:
+            self.fallo(tr("Esa aplicación no está instalada"), self.texto)
 
     def tecla(self, _w, ev):
         if ev.keyval == Gdk.KEY_Escape:

@@ -57,6 +57,8 @@ window { background: transparent; }
 .panel .today { background: #7da6ff; color: #1a1b26; font-weight: bold; }
 .panel button { background: transparent; border: none; border-radius: 10px; padding: 6px 10px; }
 .panel button:hover, .panel button:focus { background: rgba(255,255,255,0.10); }
+.panel button.abrir { padding: 2px 9px; background: rgba(187,154,247,0.16); } .panel button.abrir label { color: #d3bdfb; font-size: 12px; }
+.panel button.abrir:hover, .panel button.abrir:focus { background: rgba(187,154,247,0.34); }
 .panel separator { background: rgba(255,255,255,0.10); min-height: 1px; }
 """
 
@@ -134,7 +136,7 @@ class Panel:
         self.scrolled = 0.0
         self.day, self.picked = self.today, False       # dia elegido / lo eligio el usuario
         self.citas, self.tareas, self.hechas = {}, None, []
-        self.hilo, self.agenda = ThreadPoolExecutor(1), None
+        self.hilo, self.agenda, self.mal = ThreadPoolExecutor(1), None, False
         try:
             with open(CACHE, "rb") as f:                # lo de la ultima vez, mientras carga
                 self.citas = pickle.load(f)
@@ -222,10 +224,11 @@ class Panel:
         self.dia = label("", "sub", xalign=0, margin_top=6)
         self.lista_citas = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         self.lista_tareas = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        v.pack_start(self.dia, False, False, 0)
+        self.b_nuevo = button("󰑐", tr("Actualizar ahora"), self.actualizar)
+        v.pack_start(self.cabeza(self.dia, "calendario", tr("Abrir el calendario en este día"), self.b_nuevo), False, False, 0)
         v.pack_start(self.rodante(self.lista_citas, 130), False, False, 0)
         v.pack_start(Gtk.Separator(), False, False, 0)
-        v.pack_start(label(tr("󰄲  Tareas"), "sub", xalign=0), False, False, 0)
+        v.pack_start(self.cabeza(label(tr("󰄲  Tareas"), "sub", xalign=0), "tareas", tr("Abrir la aplicación de tareas")), False, False, 0)
         v.pack_start(self.rodante(self.lista_tareas, 170), True, True, 0)
         v.pack_start(Gtk.Separator(), False, False, 0)
         self.nuevo = Gtk.Entry(placeholder_text=tr("Nueva tarea o cita…"))
@@ -243,6 +246,26 @@ class Panel:
         self.nota = label("", "dim", xalign=0, ellipsize=Pango.EllipsizeMode.END)
         v.pack_start(self.nota, False, False, 0)
         return v
+
+    def cabeza(self, titulo, que, ayuda, *mas):
+        """Titulo con el boton que abre su aplicacion."""
+        f = Gtk.Box(spacing=6)
+        f.pack_start(titulo, True, True, 0)
+        for b in (*mas, button(tr("Abrir  󰏌"), ayuda, lambda: self.abrir(que))):
+            b.get_style_context().add_class("abrir")
+            b.set_valign(Gtk.Align.CENTER)
+            f.pack_start(b, False, False, 0)
+        return f
+
+    def abrir(self, que):
+        if Agenda.abrir(que, self.day):
+            self.app.quit()
+        else:
+            self.avisar(tr("Esa aplicación no está instalada"), True)
+
+    def actualizar(self):
+        self.avisar(tr("Actualizando…"))
+        self.cargar(sincronizar=True)
 
     def rodante(self, hijo, alto):
         s = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, min_content_height=alto, max_content_height=alto)
@@ -289,10 +312,19 @@ class Panel:
         self.en_hilo(lambda g: g.citas(a, b), citas)
         self.en_hilo(lambda g: g.tareas(), tareas)
         if sincronizar:
-            self.en_hilo(lambda g: g.sincronizar(),
-                         lambda _: GLib.timeout_add_seconds(3, lambda: (self.cargar(), False)[1]))
+            def luego(_):
+                for s in (3, 8):
+                    GLib.timeout_add_seconds(s, lambda: (self.cargar(), False)[1])
+                self.en_hilo(lambda g: g.atascada(), al_dia)
+
+            def al_dia(mal):
+                self.mal = mal
+                GLib.timeout_add_seconds(3, lambda: (self.avisar(), False)[1])
+            self.en_hilo(lambda g: g.sincronizar(), luego)
 
     def avisar(self, texto="", mal=False):
+        if not texto and self.mal and not self.picked:
+            texto, mal = tr("Google no acepta un cambio: puede faltar lo nuevo"), True
         e = self.nota.get_style_context()
         (e.add_class if mal else e.remove_class)("mal")
         if not texto:

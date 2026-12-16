@@ -777,5 +777,22 @@
  "Flor": "Flower",
  "Fuego": "Fire",
  "Estrellas": "Stars",
- "Clic: otro efecto": "Click: another effect"
+ "Clic: otro efecto": "Click: another effect",
+ "Actualizar ahora": "Refresh now",
+ "Abrir el calendario en este día": "Open the calendar on this day",
+ "Abrir la aplicación de tareas": "Open the tasks app",
+ "Abrir  󰏌": "Open  󰏌",
+ "Esa aplicación no está instalada": "That app is not installed",
+ "Actualizando…": "Refreshing…",
+ "Google no acepta un cambio: puede faltar lo nuevo": "Google rejects a change: new items may be missing",
+ "󰃭  Calendario": "󰃭  Calendar",
+ "󰄲  Tareas": "󰄲  Tasks",
+ "Empieza en {} min, a las {}": "Starts in {} min, at {}",
+ "Empieza ahora, a las {}": "Starts now, at {}",
+ "{} (atrasada)": "{} (overdue)",
+ "y {} más": "and {} more",
+ "Tienes 1 tarea para hoy": "You have 1 task for today",
+ "Tienes {} tareas para hoy": "You have {} tasks for today",
+ "Las tareas nuevas irán a Google": "New tasks will go to Google",
+ "No hay una cuenta de Google con tareas": "There is no Google account with tasks"
 }

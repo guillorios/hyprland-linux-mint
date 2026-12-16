@@ -222,17 +222,24 @@ class Claude:
 # ---------- Pendientes (calendario del sistema, con Agenda.py) ----------
 
 def agenda(sincronizar=True):
-    """Guarda las citas con hora de las próximas 24 h. Cada 10 min pide lo nuevo a los servidores."""
+    """Guarda las citas con hora de las próximas 24 h. Cada 5 min pide lo nuevo a los servidores."""
     import datetime as dt
     from Agenda import Agenda as Fuente
     ahora, hoy, g = time.time(), dt.date.today(), Fuente()
     citas = [{"t": c["t"], "texto": c["texto"], "id": c["id"]} for c in g.citas(hoy, hoy + dt.timedelta(days=2))
              if c["t"] and ahora - 600 <= c["t"] <= ahora + 86400]
     guardar(DIR / "agenda.json", citas)
+    guardar(DIR / "tareas.json", [{"texto": t["texto"], "vence": t["vence"].isoformat()} for t in g.tareas() if t["vence"] and t["vence"] <= hoy])
     marca = DIR / "sincronizado"
-    if sincronizar and (not marca.exists() or ahora - marca.stat().st_mtime > 600):
+    if sincronizar and (not marca.exists() or ahora - marca.stat().st_mtime > 300):
         marca.touch()
+        try:
+            g.subir_tareas()
+        except Exception as e:
+            print(e, file=sys.stderr)
         g.sincronizar()
+        time.sleep(12)                          # si se va antes, el servicio se apaga a medias
+        agenda(sincronizar=False)
 
 
 def crear_pendiente(texto, t):
@@ -355,11 +362,13 @@ def barra():
     padre = os.getppid()
     (DIR / "claude").mkdir(parents=True, exist_ok=True)
     eventos = None
+    import AvisosAgenda
     from Ventanita import escribir_avisos
     apps = {}
     eq, cl, ag, ultimo, actual = Equipo(), Claude(), Agenda(), None, None
     while os.getppid() == padre:
         ahora = time.time()
+        AvisosAgenda.revisar(ahora)
         v = hypr("j/activewindow") or {}
         activa = v.get("address")
         clientes = hypr("j/clients")

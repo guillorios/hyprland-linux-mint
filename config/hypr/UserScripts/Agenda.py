@@ -5,16 +5,21 @@ La usan Calendario.py y TextoGatico.py.   Agenda.py barra: icono para waybar.
 Las cuentas se conectan en «Cuentas en línea» (gnome-online-accounts-gtk).
 """
 import datetime as dt
+import fcntl
 import json
 import os
+import sqlite3
+import subprocess
 import sys
 import time
 from pathlib import Path
 
 import Barras
-from Traduccion import tr
+from Traduccion import IDIOMA, tr
 
 CITAS = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "texto-gatico/agenda.json"   # la escribe TextoGatico.py
+ATASCO = Path.home() / ".cache/gatico/agenda-pendiente.json"      # {calendario: desde cuando tiene cambios sin subir}
+MOVIDAS = Path.home() / ".cache/gatico/tareas-movidas.ics"        # copia de lo que subir_tareas() paso a Google
 E = None
 
 
@@ -27,6 +32,17 @@ def cargar():
         gi.require_version("EDataServer", "1.2")
         gi.require_version("ICalGLib", "3.0")
         from gi.repository import ECal, EDataServer as E, ICalGLib as ICal
+
+
+def abrir(que, dia=None):
+    """Las aplicaciones de GNOME, que usan las mismas cuentas: «calendario» (en ese dia) o «tareas»."""
+    orden = ["endeavour"] if que == "tareas" else ["gnome-calendar", *([f"--date={dia:%Y-%m-%d}"] if dia else [])]
+    try:
+        subprocess.Popen(orden, start_new_session=True, env={**os.environ, "LANGUAGE": IDIOMA, "GDK_BACKEND": "wayland,x11"},
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return True
+    except OSError:
+        return False
 
 
 class Agenda:
@@ -77,6 +93,32 @@ class Agenda:
                         c.refresh_sync(None)
                 except Exception as e:
                     print(s.get_uid(), e, file=sys.stderr)
+
+    def atascada(self):
+        """True si algo hecho aqui lleva mas de una hora sin poder subir: asi tampoco baja lo nuevo.
+        Pasa, por ejemplo, al cerrar el recordatorio de un cumpleaños que Google no deja modificar."""
+        try:
+            antes = json.loads(ATASCO.read_text())
+        except (OSError, ValueError):
+            antes = {}
+        ahora, sigue = time.time(), {}
+        for s, _ in self.fuentes(E.SOURCE_EXTENSION_CALENDAR):
+            f = Path.home() / f".cache/evolution/calendar/{s.get_uid()}/cache.db"
+            if not self.de_google(s) or not f.exists():
+                continue
+            try:
+                con = sqlite3.connect(f"file:{f}?mode=ro", uri=True, timeout=2)
+                try:
+                    if con.execute("select count(*) from ECacheObjects where ECacheState <> 0").fetchone()[0]:
+                        sigue[s.get_uid()] = antes.get(s.get_uid(), ahora)
+                finally:
+                    con.close()
+            except sqlite3.Error:
+                pass
+        if sigue != antes:
+            ATASCO.parent.mkdir(parents=True, exist_ok=True)
+            ATASCO.write_text(json.dumps(sigue))
+        return any(ahora - t > 3600 for t in sigue.values())
 
     # ---------- citas ----------
     def citas(self, desde, hasta):
@@ -153,6 +195,52 @@ class Agenda:
             c.set_due(fecha_ical(dia))
         return cli, cli.create_object_sync(c, ECal.OperationFlags.NONE, None)[1]
 
+    def subir_tareas(self):
+        """Pasa a Google las tareas sin hacer de la lista del equipo: la bandeja de entrada de
+        Endeavour siempre guarda ahi. Solo si la predeterminada es de Google (Agenda.py google). Espera 2 minutos, por si aun se estan escribiendo."""
+        equipo = next((s for s, _ in self.fuentes(E.SOURCE_EXTENSION_TASK_LIST) if s.get_uid() == "system-task-list"), None)
+        elegida = self.reg.ref_default_task_list()
+        if not equipo or not elegida or not self.de_google(elegida):
+            return 0
+        MOVIDAS.parent.mkdir(parents=True, exist_ok=True)
+        n = 0
+        with open(os.open(MOVIDAS, os.O_RDWR | os.O_APPEND | os.O_CREAT, 0o600), "a") as copia:
+            fcntl.flock(copia, fcntl.LOCK_EX)           # hay una copia del texto por cada barra
+            cli, destino = self.cliente(equipo, True), None
+            for c in cli.get_object_list_sync("#t", None)[1]:
+                if estado(c) in (ICal.PropertyStatus.COMPLETED, ICal.PropertyStatus.CANCELLED) or not (c.get_summary() or "").strip():
+                    continue
+                cambio = c.get_first_property(ICal.PropertyKind.LASTMODIFIED_PROPERTY) or c.get_first_property(ICal.PropertyKind.CREATED_PROPERTY)
+                if cambio and time.time() - ICal.Time.new_from_string(cambio.get_value_as_string()).as_timet() < 120:
+                    continue
+                destino = destino or self.para_escribir(True)
+                if not self.de_google(destino.get_source()):
+                    return n
+                nueva = ICal.Component.new_vtodo()
+                nueva.set_summary(c.get_summary())
+                nueva.set_status(ICal.PropertyStatus.NEEDSACTION)
+                if c.get_description():
+                    nueva.set_description(c.get_description())
+                v = c.get_due()
+                if v and not v.is_null_time():
+                    nueva.set_due(fecha_ical(dt.date(v.get_year(), v.get_month(), v.get_day())))
+                copia.write(c.as_ical_string() + "\n")
+                copia.flush()
+                uid = destino.create_object_sync(nueva, ECal.OperationFlags.NONE, None)[1]
+                if uid and destino.get_object_sync(uid, None, None)[0]:     # solo si ya esta alla se quita de aqui
+                    cli.remove_object_sync(c.get_uid(), None, ECal.ObjModType.ALL, ECal.OperationFlags.NONE, None)
+                    n += 1
+        return n
+
+    def preferir_google(self):
+        """Deja la lista principal de Google como predeterminada; asi se activa subir_tareas()."""
+        s = self.para_escribir(True).get_source()
+        if not self.de_google(s):
+            return False
+        self.reg.set_default_task_list(s)
+        time.sleep(1)                           # que alcance a guardarse
+        return True
+
     def marcar(self, tarea, hecha=True):
         c = tarea["comp"]
         c.set_status(ICal.PropertyStatus.COMPLETED if hecha else ICal.PropertyStatus.NEEDSACTION)
@@ -193,4 +281,7 @@ def barra():
 
 
 if __name__ == "__main__":
-    barra()
+    if sys.argv[1:] == ["google"]:
+        print(tr("Las tareas nuevas irán a Google") if Agenda().preferir_google() else tr("No hay una cuenta de Google con tareas"))
+    else:
+        barra()

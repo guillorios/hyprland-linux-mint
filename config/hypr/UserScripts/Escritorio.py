@@ -53,7 +53,7 @@ def correr(*cmd):
 
 
 def avisar(titulo, texto=""):
-    correr("notify-send", "-a", tr("Escritorio"), titulo, texto)
+    correr("notify-send", "-a", tr("Escritorio"), "-i", "user-desktop", titulo, texto)
 
 
 def abrir_carpeta(uri):

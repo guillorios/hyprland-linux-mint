@@ -89,7 +89,7 @@ def volver_a_musica(mac, nombre, perfil):
         for quien in sonaban:
             subprocess.run(["playerctl", "-p", quien, "play"], timeout=4)
     else:
-        subprocess.run(["notify-send", "-a", tr("Audífonos"), tr("Los audífonos no volvieron a conectarse"), tr("Apágalos y préndelos.")], timeout=4)
+        subprocess.run(["notify-send", "-a", tr("Audífonos"), "-i", "audio-headphones", tr("Los audífonos no volvieron a conectarse"), tr("Apágalos y préndelos.")], timeout=4)
 
 
 def poner(modo):
