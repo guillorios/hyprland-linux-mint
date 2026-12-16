@@ -62,6 +62,18 @@ class Ventana:
         c = cairo.Context(self.base)
         c.set_source_surface(base, -self.x * escala, -self.y * escala)
         c.paint()
+        if d.get("solo_azul"):                      # de esa altura para abajo hay cosas delante: cuenta solo el azul del vidrio
+            import numpy as np
+            from PIL import Image, ImageFilter
+            self.base.flush()
+            p = np.ndarray((H, self.base.get_stride() // 4, 4), np.uint8, self.base.get_data())[:, :W].astype(np.int16)
+            m = Image.fromarray(((p[..., 0] > p[..., 2] * 1.75) & (p[..., 0] > 62)).astype(np.uint8) * 255)
+            m = m.filter(ImageFilter.MedianFilter(3)).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(.7))
+            m = np.array(m)
+            m[:max(0, round((d["solo_azul"] - self.y) * escala))] = 255
+            capa = np.ndarray((H, self.mascara.get_stride()), np.uint8, self.mascara.get_data())[:, :W]
+            capa[:] = (capa.astype(np.uint16) * m // 255).astype(np.uint8)
+            self.mascara.mark_dirty()
         self.parche = None
         if d.get("borrar_lluvia"):
             self.parche = sin_lluvia(self.base)
@@ -205,7 +217,7 @@ class Luces:
         luz = ImageChops.lighter(ImageChops.lighter(r, g), b)
         brillo, umbral = luz, g0.get("umbral", 75)
         luz = luz.point([max(0, min(255, int((v - umbral) * 2.2))) for v in range(256)])
-        apagada = Image.new("RGB", im.size, (3, 4, 16))
+        apagada = Image.new("RGB", im.size, tuple(g0.get("apagado", (3, 4, 16))))
         if g0.get("tonos"):
             luz = Image.new("L", im.size)
             for tono in g0["tonos"]:
@@ -306,6 +318,7 @@ class Parlante:
         self.x, self.y = math.floor(cx - self.rx * 1.15), math.floor(cy - self.ry * 1.15)
         self.w, self.h = math.ceil(self.rx * 2.3), math.ceil(self.ry * 2.3)
         self.cx, self.cy = cx - self.x, cy - self.y
+        self.delante, self.fuerza, self.brillo = d.get("delante", []), d.get("fuerza", .075), d.get("brillo", .16)
         self.base = cairo.ImageSurface(cairo.FORMAT_RGB24, math.ceil(self.w * escala), math.ceil(self.h * escala))
         c = cairo.Context(self.base)
         c.set_source_surface(base, -self.x * escala, -self.y * escala)
@@ -317,7 +330,10 @@ class Parlante:
         self.k = math.exp(-p * 6) + .45 * math.exp(-((p - .5) % 1) * 9)
 
     def dibujar(self, c, _t):
-        k = 1 + .075 * self.k
+        k = 1 + self.fuerza * self.k
+        if self.delante:                            # lo que tapa el parlante no se mueve con el
+            c.push_group()
+        c.save()
         c.translate(self.cx, self.cy)
         c.scale(k, k)
         c.save()
@@ -327,8 +343,45 @@ class Parlante:
         c.clip()
         c.set_source_surface(self.base, -self.cx, -self.cy)
         c.paint()
-        c.set_source_rgba(1, .85, .45, .16 * self.k)
+        c.set_source_rgba(1, .85, .45, self.brillo * self.k)
         c.paint()
+        c.restore()
+        if self.delante:
+            c.set_operator(cairo.OPERATOR_DEST_OUT)
+            for p in self.delante:
+                camino(c, [(x - self.x, y - self.y) for x, y in p])
+                c.fill()
+            c.pop_group_to_source()
+            c.paint()
+
+
+class Leds:
+    """Una hilera de lucecitas que sube y baja con la musica, en una ventanita de cuatro esquinas."""
+
+    def __init__(self, d, _base, escala, semilla):
+        self.e, self.cuadro, self.n, self.az, self.nivel = escala, d["cuadro"], d.get("cuantas", 9), random.Random(semilla), .3
+        x, y, w, h = caja_de(self.cuadro)
+        self.x, self.y, self.w, self.h = x - 2, y - 2, w + 4, h + 4
+        (a, b), (p, q), _, (f, g) = self.cuadro
+        self.matriz = cairo.Matrix(p - a, q - b, f - a, g - b, a - self.x, b - self.y)
+
+    def avanzar(self, t, dt):
+        p = t * 1.45 % 1
+        meta = .25 + .6 * math.exp(-p * 4) + .3 * math.exp(-((p - .5) % 1) * 6) + .08 * math.sin(t * 7)
+        self.nivel += (meta - self.nivel) * min(1, dt * (18 if meta > self.nivel else 6))
+
+    def dibujar(self, c, _t):
+        c.transform(self.matriz)
+        c.rectangle(0, 0, 1, 1)
+        c.set_source_rgb(.035, .03, .045)
+        c.fill()
+        ancho = .94 / self.n
+        for i in range(self.n):
+            color = (.35, 1, .5) if i < self.n * .6 else (1, .75, .25) if i < self.n * .85 else (1, .3, .25)
+            luz = .16 + .74 * max(0, min(1, self.nivel * self.n - i))
+            c.rectangle(.03 + i * ancho + ancho * .14, .24, ancho * .72, .52)
+            c.set_source_rgb(*(k * luz for k in color))
+            c.fill()
 
 
 class Tele:
@@ -765,13 +818,46 @@ def a_cairo(im):
     return s
 
 
+RECORTES = {}
+
+
+def cuerpo(base, figura, cara, e):
+    clave = (id(base), str(figura))
+    if clave not in RECORTES:
+        RECORTES.clear()
+        RECORTES[clave] = recortar_cuerpo(base, figura, cara, e)
+    return RECORTES[clave]
+
+
+def recortar_cuerpo(base, figura, cara, e):
+    """La parte maciza de una figura en tinta (ropa, pelo tupido y cara), sin los mechones sueltos, que van aparte."""
+    import numpy as np
+    from PIL import Image, ImageDraw, ImageFilter
+    W, H = base.get_width(), base.get_height()
+    im = Image.frombuffer("RGB", (W, H), bytes(base.get_data()), "raw", "BGRX", base.get_stride()).convert("L")
+    a, b, w, h = caja_de(figura)
+    caja = [round(max(0, k) * e) for k in (a - 15, b - 15, min(W / e, a + w + 15), min(H / e, b + h + 15))]
+
+    def impar(k):
+        return max(3, round(k * e) // 2 * 2 + 1)
+    negro = im.crop(caja).point([255 if v < 40 else 0 for v in range(256)])
+    negro = negro.filter(ImageFilter.MaxFilter(impar(5))).filter(ImageFilter.MinFilter(impar(5)))
+    macizo = negro.filter(ImageFilter.MinFilter(impar(13))).filter(ImageFilter.MaxFilter(impar(13)))
+    entero = Image.new("L", (W, H))
+    entero.paste(macizo, caja[:2])
+    macizo = entero
+    ImageDraw.Draw(macizo).polygon([(x * e, y * e) for x, y in cara], fill=255)
+    fuera = silueta(figura, (0, 0, W / e, H / e), e, 1).point([255 if v > 127 else 0 for v in range(256)])
+    return im, Image.fromarray(np.minimum(np.asarray(macizo), np.asarray(fuera))).filter(ImageFilter.GaussianBlur(1.1 * e))
+
+
 class Mece:
     """El viento en el pelo, las hojas o una tela: dobla ese pedazo del fondo, mas en las puntas que en la raiz."""
     fps = 15
 
     def __init__(self, d, base, escala, semilla):
         import numpy as np
-        self.np, self.e, (self.x, self.y, self.w, self.h) = np, escala, d["zona"]
+        self.np, self.e, (self.x, self.y, self.w, self.h), self.debajo = np, escala, d["zona"], None
         e, W, H = escala, math.ceil(self.w * escala), math.ceil(self.h * escala)
         self.W, self.H, az = W, H, random.Random(semilla)
         todo = np.ndarray((base.get_height(), base.get_stride() // 4, 4), np.uint8, bytes(base.get_data()))
@@ -780,6 +866,30 @@ class Mece:
         trozo = todo[Y0:Y0 + H, X0:min(X0 + W, base.get_width())]
         self.im[:trozo.shape[0], :trozo.shape[1]] = trozo
         self.im[..., 3] = 255
+        if d.get("cara"):                           # solo la tinta: entre los mechones se ve lo de atras
+            from PIL import ImageFilter
+            gris, macizo = cuerpo(base, d["silueta"], d["cara"], e)
+            k = round(15 * e) // 2 * 2 + 1
+            trozo, claro = (X0, Y0, X0 + W, Y0 + H), gris.copy()
+            claro.paste(gris.crop(trozo).filter(ImageFilter.MaxFilter(k)).filter(ImageFilter.MinFilter(k)), (X0, Y0))
+            claro = np.asarray(claro, np.float32)
+            tinta = np.clip((1 - np.asarray(gris, np.float32) / np.maximum(claro, 1)) * 1.5 - .22, 0, 1)
+            tinta *= np.asarray(silueta(d["silueta"], (0, 0, base.get_width() / e, base.get_height() / e), e, 3), np.float32) / 255
+            m = np.asarray(macizo, np.float32) / 255
+            alfa = np.maximum(m, tinta)[Y0:Y0 + H, X0:X0 + W, None]
+            m = m[Y0:Y0 + H, X0:X0 + W, None]
+            self.im = (np.dstack([self.im[..., :3] * m + 6 * (1 - m) * alfa, 255 * alfa])).clip(0, 255).astype(np.uint8)
+            if d.get("ropa"):                       # dos capas: la ropa quieta debajo y el pelo que le cae encima
+                ropa, pelo = (silueta(d[k], d["zona"], e, b) for k, b in (("ropa", 1), ("pelo", 3)))
+                ancha = np.asarray(ropa.filter(ImageFilter.MaxFilter(5)), np.float32)[:H, :W, None] / 255
+                ropa, pelo = (np.asarray(k, np.float32)[:H, :W, None] / 255 for k in (ropa, pelo))
+                im = self.im.astype(np.float32)
+                tela = im[..., :3] * (1 - pelo) + 3 * pelo
+                self.ropa = (np.dstack([tela, im[..., 3:]]) * ancha).clip(0, 255).astype(np.uint8)
+                brillo = np.clip((im[..., :3].mean(2, keepdims=True) - 28) / 150, 0, 1) * pelo * 245      # sobre lo negro solo se ven los brillos
+                self.im = (im * (1 - ropa) + np.repeat(brillo, 4, 2) * ropa).clip(0, 255).astype(np.uint8)
+                self.debajo = cairo.ImageSurface.create_for_data(memoryview(self.ropa.copy()).cast("B"), cairo.FORMAT_ARGB32, W, H, W * 4)
+                self.debajo.set_device_scale(e, e)
         yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
         px, py = xx / e + self.x, yy / e + self.y
         self.ritmo = d.get("ritmo", 1.5)
@@ -789,7 +899,7 @@ class Mece:
             ux, uy = (c - a) / largo, (f - b) / largo
             s, n = ((px - a) * ux + (py - b) * uy) / largo, (px - a) * -uy + (py - b) * ux
             peso = np.clip(s, 0, 1) ** 1.6 * np.exp(-(n / ancho) ** 2) * np.exp(-(np.clip(s - 1, 0, 9) * largo / ancho) ** 2) * mueve
-            fase = 2.4 * s + az.uniform(0, 1.2)
+            fase = 2.4 * s + (0 if d.get("juntos") else az.uniform(0, 1.2))
             for i, v in enumerate((-uy * np.cos(fase), -uy * np.sin(fase), ux * np.cos(fase), ux * np.sin(fase))):
                 campos[i] += peso * v
         for x1, y1, x2, y2, mueve in d.get("follaje", []):
@@ -804,6 +914,9 @@ class Mece:
             m = {"verde": (g > r + 12) & (g > b - 22) & (g > 28), "claro": (r + g + b) > 330}[d["tono"]]
             m = Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(5 * e))
             campos *= np.asarray(m, np.float32) / 255
+        for p in d.get("fijo", []):                 # esto no lo mueve el viento: la ropa, la cara
+            m = np.asarray(silueta(p, d["zona"], e, 5), np.float32)[:H, :W] / 255
+            campos *= np.clip(1 - 2 * m, 0, 1)      # en el borde ya esta quieto del todo
         borde = np.minimum(np.minimum(xx, W - 1 - xx), np.minimum(yy, H - 1 - yy)) / (8 * e)
         campos *= np.clip(borde, 0, 1) * e
         self.ij = np.nonzero(np.abs(campos).sum(0) > .12)
@@ -811,11 +924,11 @@ class Mece:
         self.px, self.py = xx[self.ij], yy[self.ij]
         self.quieto = (self.im & np.uint8(255)).reshape(-1, 4)
         self.lugar = self.ij[0] * W + self.ij[1]
-        self.sale = np.zeros((H * W, 4), np.uint8)
+        self.sale = self.im.reshape(-1, 4).copy() if d.get("cara") else np.zeros((H * W, 4), np.uint8)
         self.sup = cairo.ImageSurface.create_for_data(memoryview(self.sale).cast("B"), cairo.FORMAT_ARGB32, W, H, W * 4)
         self.sup.set_device_scale(e, e)
         self.mascara = None
-        if d.get("silueta"):
+        if d.get("silueta") and not d.get("cara"):
             self.mascara = a_cairo(silueta(d["silueta"], d["zona"], e, d.get("borde", 12)))
             self.mascara.set_device_scale(e, e)
         self.avanzar(0, 0)
@@ -837,6 +950,9 @@ class Mece:
         self.sup.mark_dirty()
 
     def dibujar(self, c, _t):
+        if self.debajo:
+            c.set_source_surface(self.debajo)
+            c.paint()
         c.set_source_surface(self.sup)
         if self.mascara:
             c.mask_surface(self.mascara)
@@ -852,6 +968,10 @@ def sin_aves(base, cajas, e, figura=None, copia=(-390, 340)):
     im = np.ndarray((H, base.get_stride() // 4, 4), np.uint8, bytes(base.get_data()))[:, :W, :3].astype(np.float32)
     az = np.random.default_rng(1)
     for caja in cajas:
+        contorno = None if len(caja) == 4 and not isinstance(caja[0], list) else caja
+        if contorno:                                # dibujada a mano, cuando lo de atras es enredado
+            a, b, w, h = caja_de(contorno)
+            caja = a - 12, b - 12, a + w + 12, b + h + 12
         x, y, x2, y2 = (round(k * e) for k in caja)
         z = im[y:y2, x:x2]
         gris = z.mean(2)
@@ -859,6 +979,9 @@ def sin_aves(base, cajas, e, figura=None, copia=(-390, 340)):
         oscuro = (suave < np.median(gris) * .62) | (np.abs(gris - np.median(gris)) > 70) * (gris < np.median(gris))
         m = np.asarray(Image.fromarray((oscuro * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(15))) > 0
         m = m | (np.asarray(Image.fromarray(((np.abs(gris - suave) > 22) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(9))) > 0)
+        if contorno:
+            m = np.asarray(silueta(contorno, (caja[0], caja[1], (x2 - x) / e, (y2 - y) / e), e, 4))[:y2 - y, :x2 - x] > 12
+        m = m.copy()
         m[:2], m[-2:], m[:, :2], m[:, -2:] = False, False, False, False
         z[m] = z[~m].mean(0)
         for _ in range(500):                        # el color entra desde los bordes
@@ -890,40 +1013,169 @@ def sin_aves(base, cajas, e, figura=None, copia=(-390, 340)):
 
 
 class Nubes:
-    """El cielo camina despacio detras de una figura quieta. Son dos copias que se turnan, para que nunca salte."""
-    fps = 8
+    """El cielo camina detras de una figura quieta: lo de arriba despacio y lo de abajo mas rapido, como cuando hay viento."""
+    fps = 12
 
     def __init__(self, d, base, escala, _semilla):
-        self.e, (self.x, self.y, self.w, self.h), self.corre, self.dura = escala, d["zona"], d.get("corre", 40), d.get("dura", 34)
-        self.cielo = sin_aves(base, d.get("aves", []), escala, d["silueta"])
+        self.e, (self.x, self.y, self.w, self.h), self.rapidez = escala, d["zona"], d.get("rapidez", [3, 6, 10])
+        cielo = sin_aves(base, d.get("aves", []), escala, d["silueta"])
+        W, H = cielo.get_width(), cielo.get_height()
+        junta = round(W * .25)                      # el cielo y una copia mas grande de si mismo, unidos poco a poco
+        paso = W - junta
+        self.ancho = 2 * paso / escala
+        self.cielo = cairo.ImageSurface(cairo.FORMAT_RGB24, 2 * paso, H)
+        c = cairo.Context(self.cielo)
+        c.set_source_surface(cielo)
+        c.paint()
+        for x0, z, corrido in ((paso, 1.22, .13), (2 * paso, 1, 0)):
+            m = cairo.LinearGradient(x0, 0, x0 + junta, 0)
+            m.add_color_stop_rgba(0, 0, 0, 0, 0)
+            m.add_color_stop_rgba(1, 0, 0, 0, 1)
+            for vuelta in (0, -2 * paso):
+                c.save()
+                c.translate(vuelta, 0)
+                c.rectangle(x0, 0, W if x0 == paso else junta, H)
+                c.clip()
+                q = cairo.SurfacePattern(cielo)
+                q.set_matrix(cairo.Matrix(1 / z, 0, 0, 1 / z, W * corrido - x0 / z, H - H / z))
+                q.set_extend(cairo.EXTEND_PAD)
+                c.set_source(q)
+                c.mask(m)
+                c.restore()
         self.cielo.set_device_scale(escala, escala)
-        self.quieto = a_cairo(silueta(d["silueta"], d["zona"], escala, d.get("borde", 12)))
+        macizo = cuerpo(base, d["silueta"], d["cara"], escala)[1].copy()
+        for p in d.get("suelto", []):               # detras del pelo que se mueve tambien hay cielo
+            macizo.paste(0, (0, 0), silueta(p, (0, 0, W / escala, H / escala), escala, 2).crop((0, 0, W, H)))
+        self.quieto = a_cairo(macizo)
         self.quieto.set_device_scale(escala, escala)
+        self.firma = d.get("firma", [])
+        self.franjas = d.get("franjas", [[250, 420], [640, 800]])       # donde una altura del cielo se mezcla con la otra
+
+    def avanzar(self, _t, _dt):
+        pass
+
+    def capa(self, t, i):
+        p = cairo.SurfacePattern(self.cielo)
+        p.set_extend(cairo.EXTEND_REPEAT)
+        p.set_filter(cairo.FILTER_BILINEAR)
+        z = 1.012 + .011 * math.sin(t * .11 + i * 1.7)      # las nubes se hinchan un poco
+        m = cairo.Matrix()
+        m.translate(self.w / 2 - t * self.rapidez[i] % self.ancho, self.h)
+        m.scale(1 / z, 1 / z)
+        m.translate(-self.w / 2, -self.h)
+        p.set_matrix(m)
+        return p
+
+    def dibujar(self, c, t):
+        c.push_group()
+        c.set_source(self.capa(t, 1))
+        c.paint()
+        (a, b), (f, g) = self.franjas
+        for i, y, h, y1, y2 in ((0, 0, b, b, a), (2, f, self.h - f, f, g)):
+            m = cairo.LinearGradient(0, y1, 0, y2)
+            m.add_color_stop_rgba(0, 0, 0, 0, 0)
+            m.add_color_stop_rgba(1, 0, 0, 0, 1)
+            c.save()
+            c.rectangle(0, y, self.w, h)
+            c.clip()
+            c.set_source(self.capa(t, i))
+            c.mask(m)
+            c.restore()
+        c.set_operator(cairo.OPERATOR_DEST_OUT)
+        c.set_source_surface(self.quieto)
+        c.paint()
+        for x, y, w, h in self.firma:               # el nombre del autor se queda
+            c.rectangle(x - self.x, y - self.y, w, h)
+            c.fill()
+        c.pop_group_to_source()
+        c.paint()
+
+
+class Hebras:
+    """Pelos sueltos en tinta que ondean con el viento. cada uno: x, y, hacia donde (grados), largo y grueso."""
+
+    def __init__(self, d, _base, escala, semilla):
+        self.e, (self.x, self.y, self.w, self.h), self.pelos, az = escala, d["zona"], d["pelos"], random.Random(semilla)
+        self.f = [(az.uniform(0, 1.6), az.uniform(-70, 40)) for _ in self.pelos]
 
     def avanzar(self, _t, _dt):
         pass
 
     def dibujar(self, c, t):
-        c.push_group()
-        for i in (0, 1):
-            k = (t / self.dura + i / 2) % 1
-            z = 1.022 + .022 * k
-            c.save()
-            c.translate(self.w / 2 + (k - .5) * self.corre, self.h)
-            c.scale(z, z)
-            c.set_source_surface(self.cielo, -self.x - self.w / 2, -self.y - self.h)
-            c.get_source().set_extend(cairo.EXTEND_PAD)
-            c.get_source().set_filter(cairo.FILTER_BILINEAR)
-            if i == 0:
-                c.paint()
+        c.translate(-self.x, -self.y)
+        racha = .62 + .25 * math.sin(t * .37) + .13 * math.sin(t * .91 + 2)
+        for (x, y, hacia, largo, grueso), (f, riza) in zip(self.pelos, self.f):
+            n, izq, der = 16, [], []
+            for i in range(n + 1):
+                s = i / n
+                a = math.radians(hacia + riza * s ** 1.5 + 44 * racha * s * math.sin(t * 1.7 - s * 4 + f))
+                g = grueso * (1 - s) ** .8 / 2 + .15
+                izq.append((x + math.sin(a) * g, y - math.cos(a) * g))
+                der.append((x - math.sin(a) * g, y + math.cos(a) * g))
+                x, y = x + math.cos(a) * largo / n, y + math.sin(a) * largo / n
+            camino(c, izq + der[::-1])
+            c.set_source_rgba(.02, .02, .02, .95)
+            c.fill()
+
+
+class Pasito:
+    """Mueve un pedazo de un dibujo de pixeles un pixel entero, como en los juegos viejos: al golpe de la musica o al teclear."""
+
+    def __init__(self, d, base, escala, semilla):
+        self.e, self.az, self.figura, (self.dx, self.dy) = escala, random.Random(semilla), d["figura"], d["paso"]
+        x, y, w, h = caja_de(self.figura)
+        self.x, self.y, self.w, self.h = x - 6, y - 6, w + 12, h + 12
+        self.cuando, self.si, self.sig, self.faltan = d["cuando"], False, 0.0, 0
+        self.base = cairo.ImageSurface(cairo.FORMAT_RGB24, math.ceil(self.w * escala), math.ceil(self.h * escala))
+        c = cairo.Context(self.base)
+        c.set_source_surface(base, -self.x * escala, -self.y * escala)
+        c.paint()
+        self.base.set_device_scale(escala, escala)
+        datos, paso = bytes(base.get_data()), base.get_stride()
+        self.fondo = []                             # lo que se destapa toma el color de un punto cercano
+        for a, b, c2, f, px, py in d["fondo"]:
+            i = round(py * escala) * paso + round(px * escala) * 4
+            self.fondo.append((a - self.x, b - self.y, c2 - a, f - b, [v / 255 for v in datos[i:i + 3][::-1]]))
+        self.lleva = [Codigo(v, base, escala, semilla) for v in d.get("codigos", [])]
+
+    def avanzar(self, t, dt):
+        for v in self.lleva:
+            v.avanzar(t, dt)
+        if self.cuando == "golpe":
+            self.si = t * 1.45 % 1 < .42
+        elif t > self.sig:                          # teclea a rafagas y se detiene a pensar
+            self.si = not self.si
+            if self.si:
+                self.sig = t + self.az.uniform(.06, .12)
             else:
-                c.paint_with_alpha(1 - abs(1 - 2 * k))
+                self.faltan = self.faltan - 1 if self.faltan > 0 else self.az.randrange(6, 26)
+                self.sig = t + (self.az.uniform(.05, .22) if self.faltan else self.az.uniform(.8, 2.2))
+
+    def dibujar(self, c, t):
+        if self.si:
+            c.save()
+            camino(c, [(x - self.x, y - self.y) for x, y in self.figura])
+            c.clip()
+            for x, y, w, h, color in self.fondo:
+                c.rectangle(x, y, w, h)
+                c.set_source_rgb(*color)
+                c.fill()
             c.restore()
-        c.set_operator(cairo.OPERATOR_DEST_OUT)
-        c.set_source_surface(self.quieto)
-        c.paint()
-        c.pop_group_to_source()
-        c.paint()
+            c.translate(self.dx, self.dy)
+            c.save()
+            camino(c, [(x - self.x, y - self.y) for x, y in self.figura])
+            c.clip()
+            c.set_source_surface(self.base)
+            c.get_source().set_filter(cairo.FILTER_NEAREST)
+            c.paint()
+            c.restore()
+        for v in self.lleva:
+            c.save()
+            c.translate(v.x - self.x, v.y - self.y)
+            c.rectangle(0, 0, v.w, v.h)
+            c.clip()
+            v.dibujar(c, t)
+            c.restore()
 
 
 class Aves:
@@ -1064,41 +1316,112 @@ class Consola:
         a, b, _, f = self.cuadro
         self.largo, self.alto = math.dist(a, b), math.dist(a, f)
         self.matriz = cairo.Matrix((b[0] - a[0]) / self.largo, (b[1] - a[1]) / self.largo, (f[0] - a[0]) / self.alto, (f[1] - a[1]) / self.alto, a[0] - self.x, a[1] - self.y)
-        self.guion, self.letra, self.fondo, self.tinta = d["lineas"], d.get("letra", 10), d["fondo"], d["tinta"]
+        self.guion, self.letra, self.fondo, self.tinta = d["lineas"], d.get("letra", 10), d.get("fondo"), d["tinta"]
+        self.claro = d.get("claro", (1, 1, 1))
+        self.prisa, self.titulo = d.get("prisa", 1), d.get("titulo")
         self.i, self.va, self.espera, self.hechas = 0, 0.0, 0.0, []
+        self.caben = int((self.alto - (self.letra * 2.6 if self.titulo else 2)) / self.letra / 1.2) - 1
+        if d.get("llena"):
+            self.i = self.az.randrange(len(self.guion))
+            self.hechas = [self.guion[(self.i - k) % len(self.guion)] for k in range(self.caben, 0, -1)]
 
     def avanzar(self, _t, dt):
-        linea = self.guion[self.i]
+        linea, dt = self.guion[self.i], dt * self.prisa
         if self.va < len(linea):                    # lo que responde la maquina sale de una; lo demas se teclea
-            self.va += dt * (self.az.uniform(4, 17) if linea[0] in "$>" else 90)
+            self.va += dt * (self.az.uniform(4, 17) if linea[:1] in "$>" else 90)
             if self.va >= len(linea):
                 self.espera = self.az.uniform(.5, 1.6)
             return
         self.espera -= dt
         if self.espera <= 0:
-            self.hechas = (self.hechas + [linea])[-int(self.alto / self.letra / 1.2) + 1:]
+            self.hechas = (self.hechas + [linea])[-self.caben:]
             self.i, self.va = (self.i + 1) % len(self.guion), 0.0
 
     def dibujar(self, c, t):
         camino(c, [(x - self.x, y - self.y) for x, y in self.cuadro])
         c.clip()
-        c.set_source_rgb(*self.fondo)
-        c.paint()
+        if self.fondo:
+            c.set_source_rgb(*self.fondo)
+            c.paint()
         c.transform(self.matriz)
         c.select_font_face("monospace", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
         c.set_font_size(self.letra)
         y = self.letra + 2
+        if self.titulo:                             # la barra de arriba, con las letras caladas
+            c.set_source_rgba(*self.tinta, .88)
+            c.rectangle(0, 0, self.largo, self.letra * 1.35)
+            c.fill()
+            c.set_source_rgba(*self.claro, 1)
+            c.move_to(4, self.letra)
+            c.show_text(self.titulo)
+            y += self.letra * 1.45
         for n in self.hechas + [self.guion[self.i][:int(self.va)]]:
-            c.set_source_rgba(*self.tinta, 1 if n[:1] in "$>" else .78)
+            c.set_source_rgba(*self.tinta, 1 if n[:1] in "$>" else .5 if n.lstrip()[:1] == "#" else .86)
             c.move_to(4, y)
             c.show_text(n)
             y += self.letra * 1.2
         if t % 1 < .55:
             c.rectangle(5 + c.text_extents(n).x_advance, y - self.letra * 2, self.letra * .55, self.letra)
             c.fill()
+        if not self.fondo:
+            return
         c.set_source_rgba(*self.fondo, .30)
         for k in range(0, int(self.alto), 3):
             c.rectangle(0, k, self.largo, 1)
+        c.fill()
+
+
+class Grafica(Consola):
+    """El monitor del sistema: una curva que avanza y unas barras."""
+
+    def __init__(self, d, base, escala, semilla):
+        super().__init__({**d, "lineas": ["-"]}, base, escala, semilla)
+        self.curva, self.meta, self.barras, self.metas, self.sig = [.4] * 60, .4, [.5] * 8, [.5] * 8, 0.0
+
+    def avanzar(self, t, dt):
+        for i, m in enumerate(self.metas):
+            self.barras[i] += (m - self.barras[i]) * min(1, dt * 5)
+        if t > self.sig:
+            self.sig = t + .12
+            if self.az.random() < .18:
+                self.meta = self.az.uniform(.12, .95)
+            self.curva = self.curva[1:] + [self.curva[-1] + (self.meta - self.curva[-1]) * .3 + self.az.uniform(-.05, .05)]
+            self.metas[self.az.randrange(8)] = self.az.uniform(.1, 1)
+
+    def dibujar(self, c, _t):
+        camino(c, [(x - self.x, y - self.y) for x, y in self.cuadro])
+        c.clip()
+        c.transform(self.matriz)
+        w, h, f = self.largo, self.alto, self.letra
+        c.select_font_face("monospace", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
+        c.set_font_size(f)
+        c.set_source_rgba(*self.tinta, .88)
+        c.rectangle(0, 0, w, f * 1.35)
+        c.fill()
+        c.set_source_rgba(*self.claro, 1)
+        c.move_to(4, f)
+        c.show_text(f"{self.titulo} {max(1, min(99, int(self.curva[-1] * 100)))}%")
+        arriba, piso, der = f * 1.9, h - 5, w * .68
+        c.set_line_width(.6)
+        c.set_source_rgba(*self.tinta, .28)
+        for i in range(5):
+            y = arriba + (piso - arriba) * i / 4
+            c.move_to(5, y)
+            c.line_to(der, y)
+        c.stroke()
+        c.move_to(5, piso)
+        for i, v in enumerate(self.curva):
+            c.line_to(5 + (der - 5) * i / 59, piso - (piso - arriba) * max(0, min(1, v)))
+        c.line_to(der, piso)
+        c.close_path()
+        c.set_source_rgba(*self.tinta, .35)
+        c.fill_preserve()
+        c.set_source_rgba(*self.tinta, .95)
+        c.set_line_width(1.3)
+        c.stroke()
+        ancho = (w - der - 12) / 8
+        for i, v in enumerate(self.barras):
+            c.rectangle(der + 6 + i * ancho, piso - (piso - arriba) * v, ancho * .68, (piso - arriba) * v)
         c.fill()
 
 
@@ -1199,9 +1522,9 @@ def sin_lluvia(s):
     return n
 
 
-TIPOS = {"nubes": Nubes, "mece": Mece, "aves": Aves, "ventanas": Ventana, "aparatos": Luces, "parlantes": Parlante, "teles": Tele, "codigos": Codigo,
+TIPOS = {"nubes": Nubes, "aves": Aves, "mece": Mece, "hebras": Hebras, "pasitos": Pasito, "ventanas": Ventana, "aparatos": Luces, "parlantes": Parlante, "teles": Tele, "codigos": Codigo,
          "pantallas": Pantalla, "discos": Disco, "bombillos": Bombillos, "lavas": Lava, "vapores": Vapor,
-         "destellos": Destellos, "lluvias": Lluvia, "consolas": Consola, "notas": Notas, "naves": Naves}
+         "destellos": Destellos, "lluvias": Lluvia, "consolas": Consola, "graficas": Grafica, "leds": Leds, "notas": Notas, "naves": Naves}
 
 
 def escena(imagen):

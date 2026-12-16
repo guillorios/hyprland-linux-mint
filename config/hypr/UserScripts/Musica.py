@@ -420,7 +420,7 @@ def panel():
             self.caja.set_size_request(ANCHO, -1)
             self.lista = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)       # lo que suena: se rehace al cambiar
             self.caja.pack_start(self.lista, False, False, 0)
-            self.ondas = Ondas(ANCHO, 130)                  # solo cuando hay algo que oir
+            self.ondas = Ondas(ANCHO, 130)                  # en pausa queda una linea suave
             self.ondas.set_no_show_all(True)
             self.caja.pack_start(self.ondas, False, False, 0)
             self.caja.pack_start(self.fila_volumen(), False, False, 0)
@@ -456,7 +456,7 @@ def panel():
                 col.pack_start(bot, False, False, 0)
                 fila.pack_start(col, True, True, 0)
                 self.lista.pack_start(fila, False, False, 0)
-            self.ondas.set_visible(any(p["suena"] for p in r))
+            self.ondas.set_visible(bool(r))                # tambien en pausa: asi el panel no cambia de tamaño
             self.caja.show_all()
 
         def fila_volumen(self):

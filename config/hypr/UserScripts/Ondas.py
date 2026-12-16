@@ -49,7 +49,7 @@ class Sonido:
         self.cola = array.array("h", bytes(MUESTRAS * 4))
         self.onda, self.bandas = [0.0] * PUNTOS, [0.0] * BANDAS
         self.tope, self.techo, self.media, self.golpe, self.resto = .05, .05, 0.0, 0.0, b""
-        self.oye = None
+        self.oye, self.callado = None, 0.0
 
     def abrir(self):
         try:
@@ -73,10 +73,14 @@ class Sonido:
         pares = len(datos) // 2 * 2
         self.resto = datos[pares:]
         if pares:
+            self.callado = 0.0
             self.cola.frombytes(datos[:pares])
             del self.cola[:-MUESTRAS * 2]
 
     def medir(self, dt):
+        self.callado += dt
+        if self.callado > .25:                  # en pausa no llega nada: se va quedando en silencio
+            self.cola = array.array("h", [int(v * .8) for v in self.cola])
         x = [v / 32768 for v in self.cola]
         # Empieza donde la onda sube por el centro, para que no tiemble
         i = next((i for i in range(1, MUESTRAS) if x[i - 1] < 0 <= x[i]), 0)

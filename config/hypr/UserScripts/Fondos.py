@@ -146,7 +146,9 @@ class Carrusel(Gtk.Application):
         vivos = con_vida()
         self.vivos = {f for f in self.todas if f.name in vivos or f.suffix.lower() == ".gif"}
         self.activa = Path(self.ahora.get(self.mon["name"], ""))
-        self.sel = next((i for i, f in enumerate(self.todas) if f == self.activa), 0)
+        if self.activa in self.vivos:                    # si el puesto se mueve, se abre en su grupo
+            self.clase, self.lista = "vivos", [f for f in self.todas if f in self.vivos]
+        self.sel = next((i for i, f in enumerate(self.lista) if f == self.activa), 0)
         self.pos, self.antes, self.abre = self.sel - 2.5, None, 0.0      # entra deslizandose
         self.sup, self.pedidas, self.zonas, self.encima = {}, set(), [], None
         self.cola = threading.Condition()
@@ -254,6 +256,9 @@ class Carrusel(Gtk.Application):
         partes = texto.lower().split()
         self.lista = [f for f in self.todas if all(p in f.stem.lower() for p in partes)
                       and (self.clase == "todos" or (f in self.vivos) == (self.clase == "vivos"))]
+        if partes and not self.lista and self.clase != "todos":     # no esta en este grupo: se busca en todos
+            self.clase = "todos"
+            return self.filtrar(texto)
         self.sel = self.lista.index(elegida) if elegida in self.lista else self.lista.index(self.activa) if self.activa in self.lista else 0
         self.pos = self.sel
         self.pedir()

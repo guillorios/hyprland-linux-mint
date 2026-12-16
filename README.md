@@ -47,6 +47,23 @@ Cinnamon no se toca: eliges uno u otro al iniciar sesión.
 | **Redes wifi** | **Dispositivos Bluetooth** |
 | ![Panel de redes wifi](capturas/wifi.webp) | ![Panel de dispositivos Bluetooth](capturas/dispositivos.webp) |
 
+### Fondos que cobran vida
+
+Llueve detrás de la ventana, el pelo se mueve con el viento, las pantallas escriben código. No son videos: se dibuja solo lo
+que se mueve, encima de la imagen. Hay catorce, y se eligen con **Super+W**, en **Con movimiento**.
+
+![Cuarto de neón: llueve afuera y titilan las luces del equipo](capturas/fondo-anime-room.gif)
+
+| La lluvia rebota en la sombrilla | Teclea al ritmo de la música |
+|---|---|
+| ![Chica con sombrilla bajo la lluvia](capturas/fondo-manga-girl-rain.gif) | ![Programador en pixel art](capturas/fondo-retro-programmer.gif) |
+| **Código, registros y gráficas en cada pantalla** | **Nubes, pelo y aves con el viento** |
+| ![Técnico entre servidores](capturas/fondo-it-guy.gif) | ![Samurái frente a las nubes](capturas/fondo-miyamoto.gif) |
+| **Faroles y avisos de la ciudad** | **Rieles, vitrinas y banderas** |
+| ![Calle con cafés de noche](capturas/fondo-lofi-urban-nightscape.gif) | ![Calle morada de noche](capturas/fondo-purple-night-street.gif) |
+
+[Cuáles son y cómo usarlos](#fondos-con-movimiento) · [De quién son las imágenes](#créditos-y-licencia)
+
 ### Todas las aplicaciones
 
 **Super+D**, o un clic en la gota de la barra de abajo, abre todas tus aplicaciones a pantalla completa. Escribe para buscar, o elige
@@ -109,7 +126,7 @@ la aplicación que suena. Sin música queda solo una nota: un clic abre Spotify.
 mientras suena, y debajo está el volumen.
 
 Debajo se mueven unas **ondas psicodélicas** al ritmo de lo que suena, como las de Winamp. Un clic cambia entre los cinco efectos:
-*Ondas*, *Túnel*, *Flor*, *Fuego* y *Estrellas*.
+*Ondas*, *Túnel*, *Flor*, *Fuego* y *Estrellas*. En pausa se calman en una línea suave.
 
 ![Los cinco efectos: ondas, túnel, flor, fuego y estrellas](capturas/ondas.webp)
 
@@ -404,13 +421,14 @@ Con varias pantallas, cambia la activa.
 
 Algunos fondos cobran vida: llueve detrás de la ventana, titilan los equipos, se mueve el pelo con el viento. No son videos:
 `FondoVivo.py` dibuja solo esos pedazos encima de la imagen. Están en el carrusel, en **Con movimiento**, y llevan la marca ▶.
+Si el fondo puesto es uno de ellos, el carrusel se abre en ese grupo.
 
 | Fondo | Qué se mueve |
 |---|---|
 | `Anime-Room.png` | Lluvia en las ventanas y luces del equipo de sonido |
 | `Anime-Girl5.png` | Equipos, parlante y ciudad |
-| `IT_guy.png` | Servidores y código en las pantallas |
-| `Linux-user-Room.png` | Lluvia, terminal, radio y videojuego |
+| `IT_guy.png` | Servidores, y código, registros y gráficas en las pantallas |
+| `Linux-user-Room.png` | Lluvia, terminal, luces y parlante de la radio, y videojuego |
 | `Lofi - Chill Room.png` | Televisores, teclado y vapor |
 | `Lofi - Chill Room2.jpeg` | Lluvia, ciudad, parlante, televisor y código |
 | `Lofi-Cafe2.png` | Lluvia, toldo que gotea, bombillos, hojas y vapor |
@@ -736,9 +754,11 @@ salida de `hyprctl version`.
 - El clima viene de [Open-Meteo](https://open-meteo.com).
 - Hecho por [guillorios](https://github.com/guillorios) con ayuda de **[Claude](https://claude.com/claude-code)**, de Anthropic:
   los paneles, el carrusel, el ecualizador, el gatico y sus avisos, la música en la barra, las ventanitas, la agenda, el instalador y esta guía salieron de conversaciones con Claude Code.
-- El fondo de neón de las capturas es `Anime-Room.png`, de
-  [wallpaper-archive](https://github.com/santoshxshrestha/wallpaper-archive). No conozco a su autor ni su licencia, y no se
-  incluye aquí: si es tuyo, abre un *issue* y pongo tu nombre o lo retiro. Los demás del selector vienen con Linux Mint y Ubuntu.
+- Las imágenes de los fondos que salen en las capturas y en los GIF no son mías. Vienen de
+  [wallpaper-archive](https://github.com/santoshxshrestha/wallpaper-archive), una colección que no indica autores ni licencias.
+  La de la chica con sombrilla (`Manga-Girl-Rain.png`) lleva la firma de **BAKAIRIS**. Aquí solo se ven como muestra, en pequeño,
+  y los archivos originales no se incluyen: si una es tuya, abre un *issue* y pongo tu nombre o la retiro. Los demás fondos del
+  selector vienen con Linux Mint y Ubuntu.
 - El icono de Gmail viene de [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Gmail_icon_(2026).svg). Gmail, WhatsApp,
   Discord y Spotify son marcas de sus dueños; este proyecto no tiene relación con ellos.
 
