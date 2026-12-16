@@ -274,7 +274,7 @@ class Panel:
             self.note(tr("El Bluetooth está apagado") if adapter else tr("No se encontró adaptador Bluetooth"))
         elif not mine and not scanning:
             self.note(tr("No hay dispositivos guardados"))
-        for title, devs in (("MIS DISPOSITIVOS", mine), ("DISPONIBLES", others)):
+        for title, devs in ((tr("MIS DISPOSITIVOS"), mine), (tr("DISPONIBLES"), others)):
             if devs:
                 self.list.pack_start(label(title, "section", margin_start=8, margin_top=4), False, False, 2)
             for dev in devs:

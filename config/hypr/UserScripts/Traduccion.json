@@ -670,5 +670,7 @@
  "Al azar": "Random",
  "{} de {}": "{} of {}",
  "← →  pasar     Intro  poner     Esc  cerrar": "← →  browse     Enter  apply     Esc  close",
- "Abrir Spotify": "Open Spotify"
+ "Abrir Spotify": "Open Spotify",
+ "MIS DISPOSITIVOS": "MY DEVICES",
+ "DISPONIBLES": "AVAILABLE"
 }
