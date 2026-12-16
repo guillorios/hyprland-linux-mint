@@ -13,6 +13,7 @@ spotify: Spotify de verdad, pequeno y flotante bajo la barra; otra vez lo escond
 """
 import json, os, subprocess, sys
 from gi.repository import Gio, GLib
+from Traduccion import tr
 
 BASE, RUTA = "org.mpris.MediaPlayer2.", "/org/mpris/MediaPlayer2"
 JUGADOR = "org.mpris.MediaPlayer2.Player"
@@ -51,7 +52,7 @@ def reproductores():
         artista = m.get("xesam:artist") or ""
         lista.append({"bus": n, "app": n[len(BASE):].split(".")[0].capitalize(),
                       "suena": p["PlaybackStatus"] == "Playing",
-                      "titulo": m.get("xesam:title") or "Sin título",
+                      "titulo": m.get("xesam:title") or tr("Sin título"),
                       "artista": ", ".join(artista) if isinstance(artista, list) else str(artista),
                       "arte": m.get("mpris:artUrl") or "", "url": m.get("xesam:url") or "",
                       "ant": p.get("CanGoPrevious", False), "sig": p.get("CanGoNext", False)})
@@ -132,12 +133,12 @@ def barra():
         icono, clase_app, nombre = icono_app(p) if p else ("", "", "")
         cambios = [
             guardar("caratula.png", estado["arte"] if p else None),
-            guardar("anterior", boton("󰒮", "" if p and p["ant"] else "apagado", "Anterior")),
-            guardar("pausa", boton("󰏤" if suena else "󰐊", "", "Pausar" if suena else "Seguir")),
-            guardar("siguiente", boton("󰒭", "" if p and p["sig"] else "apagado", "Siguiente")),
-            guardar("app", boton(icono, clase_app, f"Abrir {nombre}" + ("\nClic derecho: ventana normal" if clase_app == "spotify" else ""))),
+            guardar("anterior", boton("󰒮", "" if p and p["ant"] else "apagado", tr("Anterior"))),
+            guardar("pausa", boton("󰏤" if suena else "󰐊", "", tr("Pausar") if suena else tr("Seguir"))),
+            guardar("siguiente", boton("󰒭", "" if p and p["sig"] else "apagado", tr("Siguiente"))),
+            guardar("app", boton(icono, clase_app, tr("Abrir {}").format(nombre) + (tr("\nClic derecho: ventana normal") if clase_app == "spotify" else ""))),
             guardar("nota", json.dumps({"text": "" if p else "󰝚", "class": "oculta" if p else "",
-                                        "tooltip": "Música\n\nClic: abrir el control   Clic derecho: Spotify"}).encode()),
+                                        "tooltip": tr("Música\n\nClic: abrir el control   Clic derecho: Spotify")}).encode()),
             guardar("visible", b"" if p else None)]
         if any(cambios) or estado["antes"] is None:
             subprocess.run(["pkill", SENAL, "-x", "waybar"])
@@ -147,7 +148,7 @@ def barra():
             t = t if len(t) <= LARGO else t[:LARGO - 1].rstrip() + "…"
             texto = GLib.markup_escape_text(t if estado["arte"] else "󰝚 " + t)
             ayuda = GLib.markup_escape_text(p["titulo"] + (f"\n{p['artista']}" if p["artista"] else "")) \
-                + "\n\nClic: abrir   Clic derecho: pausar o seguir"
+                + tr("\n\nClic: abrir   Clic derecho: pausar o seguir")
         clase = [] if not p else ["suena" if suena else "pausa"] + ([] if estado["arte"] else ["sinarte"])
         salida = json.dumps({"text": texto, "class": clase, "tooltip": ayuda})
         if salida != estado["antes"]:
@@ -357,7 +358,7 @@ def panel():
                 h.destroy()
             r = reproductores()
             if not r:
-                self.caja.pack_start(texto("No hay nada sonando", "dim"), False, False, 6)
+                self.caja.pack_start(texto(tr("No hay nada sonando"), "dim"), False, False, 6)
             for p in r:
                 fila = Gtk.Box(spacing=12)
                 marco = Gtk.Box(valign=Gtk.Align.CENTER)
@@ -371,14 +372,14 @@ def panel():
 
                 def orden(metodo, n=p["bus"]):
                     return lambda: mandar(n, metodo)
-                bot.pack_start(boton("󰒮", p["ant"], orden("Previous"), "Anterior"), False, False, 0)
+                bot.pack_start(boton("󰒮", p["ant"], orden("Previous"), tr("Anterior")), False, False, 0)
                 bot.pack_start(boton("󰏤" if p["suena"] else "󰐊", True, orden("PlayPause"),
-                                     "Pausar" if p["suena"] else "Seguir", "centro"), False, False, 0)
-                bot.pack_start(boton("󰒭", p["sig"], orden("Next"), "Siguiente"), False, False, 0)
+                                     tr("Pausar") if p["suena"] else tr("Seguir"), "centro"), False, False, 0)
+                bot.pack_start(boton("󰒭", p["sig"], orden("Next"), tr("Siguiente")), False, False, 0)
                 col.pack_start(bot, False, False, 0)
                 fila.pack_start(col, True, True, 0)
                 self.caja.pack_start(fila, False, False, 0)
-            b = Gtk.Button(label="󰝚  Abrir Spotify")
+            b = Gtk.Button(label=tr("󰝚  Abrir Spotify"))
             b.get_style_context().add_class("biblioteca")
             b.connect("clicked", lambda *_: (subprocess.Popen([os.path.abspath(__file__), "spotify"],
                                                               start_new_session=True), self.quit()))
@@ -398,7 +399,7 @@ def panel():
             pantalla = Gdk.Display.get_default()
             principal = pantalla.get_monitor_at_point(mon["x"] + 1, mon["y"] + 1)
             for m in (pantalla.get_monitor(i) for i in range(pantalla.get_n_monitors())):
-                v = Gtk.ApplicationWindow(application=self, title="Música")
+                v = Gtk.ApplicationWindow(application=self, title=tr("Música"))
                 v.set_app_paintable(True)
                 visual = v.get_screen().get_rgba_visual()
                 if visual:

@@ -14,17 +14,17 @@ import sys
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
+from Traduccion import fecha_larga, tr
+
 CIUDADES = [
     ("🇨🇱", "Rancagua", "Chile", "America/Santiago", -34.17, -70.74),
     ("🇨🇱", "Santiago", "Chile", "America/Santiago", -33.45, -70.67),
-    ("🇪🇸", "Madrid", "España", "Europe/Madrid", 40.42, -3.70),
-    ("🇺🇸", "Los Ángeles", "Estados Unidos", "America/Los_Angeles", 34.05, -118.24),
-    ("🇺🇸", "Nueva York", "Estados Unidos", "America/New_York", 40.71, -74.01),
-    ("🇫🇷", "París", "Francia", "Europe/Paris", 48.86, 2.35),
-    ("🇯🇵", "Tokio", "Japón", "Asia/Tokyo", 35.68, 139.69),
+    ("🇪🇸", "Madrid", tr("España"), "Europe/Madrid", 40.42, -3.70),
+    ("🇺🇸", tr("Los Ángeles"), tr("Estados Unidos"), "America/Los_Angeles", 34.05, -118.24),
+    ("🇺🇸", tr("Nueva York"), tr("Estados Unidos"), "America/New_York", 40.71, -74.01),
+    ("🇫🇷", tr("París"), tr("Francia"), "Europe/Paris", 48.86, 2.35),
+    ("🇯🇵", tr("Tokio"), tr("Japón"), "Asia/Tokyo", 35.68, 139.69),
 ]
-DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
-MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
 ANCHO = 560
 g = chr
 # momento del dia: icono y color (los mismos tonos del panel del clima)
@@ -50,16 +50,16 @@ def momento(h, sale, pone):
 
 
 def hora12(t):
-    return f"{t.hour % 12 or 12}:{t:%M}", "a. m." if t.hour < 12 else "p. m."
+    return f"{t.hour % 12 or 12}:{t:%M}", tr("a. m.") if t.hour < 12 else tr("p. m.")
 
 
 def diferencia(t, aqui):
     """'+5 h 30' respecto de este equipo, y si alla es otro dia."""
     m = int((t.utcoffset() - aqui.utcoffset()).total_seconds() // 60)
     signo, h, resto = "+" if m > 0 else "−", abs(m) // 60, abs(m) % 60
-    cuanto = "misma hora" if not m else f"{signo}{h} h" + (f" {resto}" if resto else "")
+    cuanto = tr("misma hora") if not m else f"{signo}{h} h" + (f" {resto}" if resto else "")
     d = (t.date() - aqui.date()).days
-    return cuanto, "mañana" if d > 0 else "ayer" if d < 0 else "hoy"
+    return cuanto, tr("mañana") if d > 0 else tr("ayer") if d < 0 else tr("hoy")
 
 
 CSS = b"""
@@ -135,8 +135,8 @@ def panel():
 
     # Arriba, la hora de aqui
     i_aqui, h_aqui, f_aqui = lab(clase="enorme"), lab(clase="grande"), lab()
-    donde = lab("Aquí, en Colombia" if datetime.now().astimezone().utcoffset().total_seconds() == -18000 and
-                os.path.realpath("/etc/localtime").endswith("Bogota") else "Aquí", "gris")
+    donde = lab(tr("Aquí, en Colombia") if datetime.now().astimezone().utcoffset().total_seconds() == -18000 and
+                os.path.realpath("/etc/localtime").endswith("Bogota") else tr("Aquí"), "gris")
     arriba = Gtk.Box(spacing=18)
     arriba.pack_start(i_aqui, False, False, 0)
     arriba.pack_start(columna(h_aqui, f_aqui, donde), False, False, 0)
@@ -165,7 +165,7 @@ def panel():
         pintar(i_aqui, col, ic)
         h, ap = hora12(aqui)
         h_aqui.set_markup(f"<span color='{col}'>{h}</span> <span size='50%'>{ap}</span>")
-        f_aqui.set_text(f"{DIAS[aqui.weekday()].capitalize()}, {aqui.day} de {MESES[aqui.month - 1]} de {aqui.year}")
+        f_aqui.set_text(fecha_larga(aqui))
         for huso, lat, lon, icono, hora, cuanto, area in filas:
             t = ya.astimezone(huso)
             sale, pone = sol(lat, lon, t)
@@ -175,9 +175,9 @@ def panel():
             h, ap = hora12(t)
             hora.set_markup(f"<span color='{col}'>{h}</span> <span size='60%'>{ap}</span>")
             dif, dia = diferencia(t, aqui)
-            cuanto.set_markup(dif if dif == "misma hora" else f"{dif} · " + (dia if dia == "hoy" else f"<span color='#ffc95c'>{dia}</span>"))
+            cuanto.set_markup(dif if dif == tr("misma hora") else f"{dif} · " + (dia if dia == tr("hoy") else f"<span color='#ffc95c'>{dia}</span>"))
             area.estado = dec, sale, pone, col
-            area.set_tooltip_text("Sale el sol a las {}:{:02} y se pone a las {}:{:02}".format(
+            area.set_tooltip_text(tr("Sale el sol a las {}:{:02} y se pone a las {}:{:02}").format(
                 *[v for x in (sale, pone) for v in divmod(round(x * 60) % 1440, 60)]))
             area.queue_draw()
         return True
@@ -186,7 +186,7 @@ def panel():
 
     caja = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
     caja.get_style_context().add_class("panel")
-    for x in (arriba, Gtk.Separator(), lab("En el mundo", "gris"), rejilla):
+    for x in (arriba, Gtk.Separator(), lab(tr("En el mundo"), "gris"), rejilla):
         caja.pack_start(x, False, False, 0)
 
     v = Gtk.Window()

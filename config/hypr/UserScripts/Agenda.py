@@ -11,6 +11,8 @@ import sys
 import time
 from pathlib import Path
 
+from Traduccion import tr
+
 CITAS = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "texto-gatico/agenda.json"   # la escribe TextoGatico.py
 E = None
 
@@ -91,7 +93,7 @@ class Agenda:
                 def anotar(comp, a, b, *_):
                     if estado(comp) == ICal.PropertyStatus.CANCELLED:
                         return True
-                    c = {"texto": comp.get_summary() or "(sin título)", "color": x.get_color() or "#7da6ff",
+                    c = {"texto": comp.get_summary() or tr("(sin título)"), "color": x.get_color() or "#7da6ff",
                          "id": comp.get_uid(), "t": None}
                     if a.is_date():
                         dia = dt.date(a.get_year(), a.get_month(), a.get_day())
@@ -137,7 +139,7 @@ class Agenda:
                         continue
                     v = c.get_due()
                     vence = dt.date(v.get_year(), v.get_month(), v.get_day()) if v and not v.is_null_time() else None
-                    res.append({"texto": c.get_summary() or "(sin título)", "vence": vence, "comp": c, "cli": cli})
+                    res.append({"texto": c.get_summary() or tr("(sin título)"), "vence": vence, "comp": c, "cli": cli})
             except Exception as e:
                 print(s.get_uid(), e, file=sys.stderr)
         return sorted(res, key=lambda x: (x["vence"] or dt.date.max, x["texto"].lower()))
@@ -186,7 +188,7 @@ def barra():
     from html import escape
     lineas = [f"{time.strftime('%I:%M %p', time.localtime(c['t'])).lstrip('0')}  {escape(c['texto'])}" for c in quedan[:6]]
     print(json.dumps({"text": "󰃭" + (f" {len(quedan)}" if quedan else ""), "class": "con-citas" if quedan else "",
-                      "tooltip": "\n".join(lineas or ["No quedan citas hoy"]) + "\n\nClic: calendario y tareas"}))
+                      "tooltip": "\n".join(lineas or [tr("No quedan citas hoy")]) + tr("\n\nClic: calendario y tareas")}))
 
 
 if __name__ == "__main__":

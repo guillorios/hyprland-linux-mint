@@ -1,7 +1,11 @@
 # Hyprland en Linux Mint
 
-Un escritorio [Hyprland](https://hypr.land) completo para **Linux Mint 22.x**, en español y con instalador.
+Un escritorio [Hyprland](https://hypr.land) completo para **Linux Mint 22.x**, en español o inglés y con instalador.
 Cinnamon no se toca: eliges uno u otro al iniciar sesión.
+
+> **In English:** a complete Hyprland desktop for Linux Mint 22.x, with an installer. The whole desktop speaks English or Spanish:
+> it follows your system language, and you can switch with one click in **Super+C → System**. [See it in English](capturas/ingles.webp).
+> This guide is in Spanish.
 
 ![Escritorio con el buscador de aplicaciones](capturas/colores.webp)
 
@@ -59,6 +63,20 @@ Abre en **Inicio**: tu foto, el equipo, la música, la hora y botones rápidos p
 | ![Desenfoque, opacidad, esquinas y espacios](capturas/ajustes-ventanas.webp) | ![Ecualizador de diez bandas](capturas/ecualizador.webp) |
 
 [Qué hace cada sección](#el-panel-de-configuración-a-fondo)
+
+### Español o inglés, con un clic
+
+En **Super+C → Sistema** se elige el idioma. Cambian las ventanas, la barra, los menús, el reloj, la pantalla de bloqueo y hasta lo que dice el gatico.
+
+| El idioma y las ventanas del sistema | El escritorio en inglés |
+|---|---|
+| ![Sección Sistema del panel](capturas/ajustes-sistema.webp) | ![Escritorio en inglés](capturas/ingles.webp) |
+
+### La chuleta de atajos
+
+**Super+Alt+H**, o un clic en el bombillo de la barra. Solo salen los atajos que tienes activos, y se busca escribiendo.
+
+![Chuleta de atajos, en inglés](capturas/atajos.webp)
 
 ### Notificaciones
 
@@ -232,7 +250,7 @@ Después puedes pedirle cambios con tus palabras: otros colores, otros iconos en
 
 ## Atajos de teclado
 
-**Super** es la tecla de Windows. Con **Super+Alt+K** buscas entre todos los atajos activos.
+**Super** es la tecla de Windows. Con **Super+Alt+H** se abre la chuleta con todos, y con **Super+Alt+K** una lista sencilla para buscar.
 
 ### Lo esencial
 
@@ -246,7 +264,7 @@ Después puedes pedirle cambios con tus palabras: otros colores, otros iconos en
 | `Super` + `Q` | Cerrar la ventana |
 | `Super` + `Shift` + `Q` | Forzar el cierre del programa |
 | `Super` + `A` | Vista general de escritorios |
-| `Super` + `Alt` + `H` | Ayuda rápida |
+| `Super` + `Alt` + `H` | Chuleta de atajos |
 | `Super` + `Alt` + `K` | Buscar atajos |
 | `Super` + `C` | Panel de configuración |
 | `Super` + `Shift` + `E` | Menú de ajustes |
@@ -357,6 +375,7 @@ Se abre con **Super+C**. Los cambios se ven al momento y se conservan al reinici
 | Sonido | Salida, micrófono y volumen de cada programa |
 | Ecualizador | Diez bandas y ocho estilos, de *Graves* a *Noche* |
 | Herramientas | Modo juego, atajos, portapapeles, calculadora y más |
+| Sistema | Español o inglés, y las ventanas de Linux Mint que también sirven en Hyprland: impresoras, usuarios, fecha, controladores… |
 
 - **Inicio** usa la foto de `~/.face`; sin ella, pone tu inicial. Solo salen los botones de lo que tenga tu equipo.
   *No dormir* evita el bloqueo automático, pero el candado de arriba sigue bloqueando.
@@ -462,6 +481,7 @@ hyprctl reload
 |---|---|
 | Colores, ventanas, barra y sonido | El panel: **Super+C** |
 | Teclado, pantallas, atajos, inicio | `~/.config/hypr/personal.lua` |
+| Idioma del escritorio | **Super+C → Sistema**. Los textos en inglés están en `~/.config/hypr/UserScripts/Traduccion.json` |
 | Ciudades de las horas del mundo | `CIUDADES`, en `~/.config/hypr/UserScripts/Horas.py` |
 | Ciudad del clima | `~/.config/hypr/UserScripts/Clima.py ciudad "Quito, Ecuador"` |
 | Qué muestra la barra | `~/.config/waybar/configs/[TOP & BOT] SummitSplit` |

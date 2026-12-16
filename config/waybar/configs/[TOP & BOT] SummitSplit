@@ -4,6 +4,7 @@
 
 [{
 "include": [
+  "$HOME/.config/waybar/Textos",
   "$HOME/.config/waybar/Modules",
   "$HOME/.config/waybar/ModulesWorkspaces",
   "$HOME/.config/waybar/ModulesCustom",
@@ -54,6 +55,7 @@
 
 {
 "include": [
+  "$HOME/.config/waybar/Textos",
   "$HOME/.config/waybar/Modules",
   "$HOME/.config/waybar/ModulesWorkspaces",
   "$HOME/.config/waybar/ModulesCustom",

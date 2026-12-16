@@ -4,6 +4,7 @@
 Sirve para no fallar la clave por tener el teclado en ingles o las mayusculas puestas.
 """
 import json, os, socket
+from Traduccion import tr
 
 SOCK = f"{os.environ['XDG_RUNTIME_DIR']}/hypr/{os.environ['HYPRLAND_INSTANCE_SIGNATURE']}/.socket.sock"
 try:
@@ -22,11 +23,11 @@ except (OSError, ValueError, IndexError, KeyError):
 
 partes = []
 if k["active_keymap"].startswith("English"):
-    partes.append("<span foreground='#ffb86c'>󰌌  Teclado en INGLÉS  (Alt+Shift para cambiar)</span>")
+    partes.append("<span foreground='#ffb86c'>󰌌  " + tr("Teclado en INGLÉS  (Alt+Shift para cambiar)") + "</span>")
 else:
-    partes.append("<span foreground='#bb9af7'>󰌌</span>  <span foreground='#c8d3f5'>Teclado en español</span>")
+    partes.append("<span foreground='#bb9af7'>󰌌</span>  <span foreground='#c8d3f5'>" + tr("Teclado en español") + "</span>")
 if k["capsLock"]:
-    partes.append("<span foreground='#ff7a93'>󰪛  MAYÚSCULAS ACTIVADAS</span>")
+    partes.append("<span foreground='#ff7a93'>󰪛  " + tr("MAYÚSCULAS ACTIVADAS") + "</span>")
 if not k["numLock"]:
-    partes.append("<span foreground='#ffb86c'>󰎦  Bloq Num apagado</span>")
+    partes.append("<span foreground='#ffb86c'>󰎦  " + tr("Bloq Num apagado") + "</span>")
 print("     ".join(partes))

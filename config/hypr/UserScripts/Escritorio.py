@@ -18,6 +18,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 gi.require_version("GtkLayerShell", "0.1")
 from gi.repository import Gtk, Gdk, Gio, GLib, Pango, GtkLayerShell as LS
+from Traduccion import tr
 
 ARCHIVOS = "nemo"
 CONFIG = os.path.expanduser("~/.config/escritorio/barra.json")
@@ -49,7 +50,7 @@ def correr(*cmd):
 
 
 def avisar(titulo, texto=""):
-    correr("notify-send", "-a", "Escritorio", titulo, texto)
+    correr("notify-send", "-a", tr("Escritorio"), titulo, texto)
 
 
 def abrir_carpeta(uri):
@@ -84,7 +85,7 @@ def menu(evento, opciones, al_cerrar=None):
 
 def confirmar(texto, detalle, boton):
     d = Gtk.MessageDialog(message_type=Gtk.MessageType.WARNING, text=texto, secondary_text=detalle)
-    d.add_button("Cancelar", Gtk.ResponseType.CANCEL)
+    d.add_button(tr("Cancelar"), Gtk.ResponseType.CANCEL)
     d.add_button(boton, Gtk.ResponseType.OK)
     d.set_default_response(Gtk.ResponseType.CANCEL)
     r = d.run()
@@ -95,7 +96,7 @@ def confirmar(texto, detalle, boton):
 def pedir_nombre(titulo, inicial, boton):
     """Ventanita para escribir un nombre; None si se cancela o no sirve."""
     d = Gtk.Dialog(title=titulo, resizable=False)
-    d.add_button("Cancelar", Gtk.ResponseType.CANCEL)
+    d.add_button(tr("Cancelar"), Gtk.ResponseType.CANCEL)
     d.add_button(boton, Gtk.ResponseType.OK)
     d.set_default_response(Gtk.ResponseType.OK)
     e = Gtk.Entry(text=inicial, activates_default=True, width_chars=34, margin=12)
@@ -107,7 +108,7 @@ def pedir_nombre(titulo, inicial, boton):
     if r != Gtk.ResponseType.OK or not n:
         return None
     if "/" in n or n.startswith(".") or n.endswith("~"):
-        avisar("Ese nombre no se puede usar", "No puede llevar / ni empezar por punto ni terminar en ~")
+        avisar(tr("Ese nombre no se puede usar"), tr("No puede llevar / ni empezar por punto ni terminar en ~"))
         return None
     return n
 
@@ -129,11 +130,11 @@ def traer(uris, modo, colocar=None):
         f = Gio.File.new_for_uri(uri)
         origen = f.get_path()
         if not origen or not os.path.lexists(origen):
-            avisar("No se pudo traer ese archivo", urllib.parse.unquote(uri))
+            avisar(tr("No se pudo traer ese archivo"), urllib.parse.unquote(uri))
             continue
         origen = os.path.normpath(origen)
         if (ESCRITORIO + "/").startswith(origen.rstrip("/") + "/"):
-            avisar("Esa carpeta contiene el escritorio", "No se puede poner dentro de sí misma.")
+            avisar(tr("Esa carpeta contiene el escritorio"), tr("No se puede poner dentro de sí misma."))
             continue
         en_casa = os.path.dirname(origen) == os.path.normpath(ESCRITORIO)
         if en_casa and modo != "copiar":
@@ -153,9 +154,9 @@ def traer(uris, modo, colocar=None):
         def fin(p, res, n=nombre, m=mover):
             try:
                 p.wait_check_finish(res)
-                avisar(f"{n}: {'movido' if m else 'copiado'} al escritorio")
+                avisar((tr("{}: movido al escritorio") if m else tr("{}: copiado al escritorio")).format(n))
             except GLib.Error as e:
-                avisar(f"No se pudo {'mover' if m else 'copiar'} {n} completo", e.message)
+                avisar((tr("No se pudo mover {} completo") if m else tr("No se pudo copiar {} completo")).format(n), e.message)
         Gio.Subprocess.new(cmd + ["--", origen, destino], 0).wait_check_async(None, fin)
 
 
@@ -171,7 +172,7 @@ def pegar():
     cortar = datos[:1] == ["cut"]
     uris = [u for u in datos or leer("text/uri-list") if "://" in u]
     if not uris:
-        avisar("No hay archivos para pegar", "Primero cópialos en el gestor de archivos.")
+        avisar(tr("No hay archivos para pegar"), tr("Primero cópialos en el gestor de archivos."))
         return
     traer(uris, "mover" if cortar else "copiar")
     if cortar:
@@ -200,7 +201,7 @@ def papelera_llena():
 
 
 def vaciar_papelera():
-    if confirmar("¿Vaciar la papelera?", "Los archivos se borrarán para siempre.", "Vaciar"):
+    if confirmar(tr("¿Vaciar la papelera?"), tr("Los archivos se borrarán para siempre."), tr("Vaciar")):
         correr("gio", "trash", "--empty")
 
 
@@ -210,7 +211,7 @@ def montar_y_abrir(vol):
             v.mount_finish(res)
         except GLib.Error as e:
             if not e.matches(Gio.io_error_quark(), Gio.IOErrorEnum.ALREADY_MOUNTED):
-                avisar(f"No se pudo montar {v.get_name()}", e.message)
+                avisar(tr("No se pudo montar {}").format(v.get_name()), e.message)
                 return
         raiz = v.get_mount().get_root() if v.get_mount() else v.get_activation_root()
         if raiz:
@@ -227,9 +228,9 @@ def desmontar(m):
     def listo(x, res, fin):
         try:
             fin(x, res)
-            avisar(f"{nombre}: ya se puede retirar")
+            avisar(tr("{}: ya se puede retirar").format(nombre))
         except GLib.Error as e:
-            avisar(f"No se pudo desmontar {nombre}", e.message)
+            avisar(tr("No se pudo desmontar {}").format(nombre), e.message)
     if m.can_eject():
         m.eject_with_operation(0, Gio.MountOperation(), None,
                                lambda x, r: listo(x, r, Gio.Mount.eject_with_operation_finish))
@@ -251,10 +252,10 @@ def es_drive(v):
 
 def lugares_fijos():
     r = [
-        Lugar("Computador", "computer", lambda: abrir_carpeta("computer:///")),
-        Lugar("Carpeta personal", "user-home", lambda: abrir_carpeta(GLib.get_home_dir())),
-        Lugar("Papelera", "user-trash-full" if papelera_llena() else "user-trash",
-              lambda: abrir_carpeta("trash:///"), [("Vaciar papelera…", vaciar_papelera)]),
+        Lugar(tr("Computador"), "computer", lambda: abrir_carpeta("computer:///")),
+        Lugar(tr("Carpeta personal"), "user-home", lambda: abrir_carpeta(GLib.get_home_dir())),
+        Lugar(tr("Papelera"), "user-trash-full" if papelera_llena() else "user-trash",
+              lambda: abrir_carpeta("trash:///"), [(tr("Vaciar papelera…"), vaciar_papelera)]),
     ]
     for v in volumenes.get_volumes():
         if es_drive(v):
@@ -269,7 +270,7 @@ def discos():
         if m.is_shadowed() or raiz.get_uri_scheme() == "google-drive" or raiz.get_uri() in vistos:
             continue
         vistos.add(raiz.get_uri())
-        ops = [("Desmontar", lambda m=m: desmontar(m))] if m.can_unmount() or m.can_eject() else []
+        ops = [(tr("Desmontar"), lambda m=m: desmontar(m))] if m.can_unmount() or m.can_eject() else []
         r.append(Lugar(m.get_name(), m.get_icon(), lambda u=raiz.get_uri(): abrir_carpeta(u), ops))
     for v in volumenes.get_volumes():
         if v.get_mount() is None and not es_drive(v):
@@ -284,15 +285,15 @@ def contenido_escritorio(al_renombrar):
         if n.startswith(".") or n.endswith("~"):
             continue
         f = Gio.File.new_for_path(ruta)
-        tirar = ("Mover a la papelera", lambda f=f: correr("gio", "trash", f.get_path()))
-        nombrar = ("Cambiar nombre…", lambda n=n: renombrar(n, al_renombrar))
+        tirar = (tr("Mover a la papelera"), lambda f=f: correr("gio", "trash", f.get_path()))
+        nombrar = (tr("Cambiar nombre…"), lambda n=n: renombrar(n, al_renombrar))
 
         def nuevo(lista, *a, n=n, f=f):
             l = Lugar(*a)
             l.clave, l.uri = "esc:" + n, f.get_uri()
             lista.append(l)
         if os.path.isdir(ruta):
-            term = ("Abrir terminal aquí", lambda p=ruta: correr("kitty", "--directory", p))
+            term = (tr("Abrir terminal aquí"), lambda p=ruta: correr("kitty", "--directory", p))
             nuevo(dirs, n, "folder", lambda p=ruta: abrir_carpeta(p), [term, nombrar, None, tirar])
             continue
         app = None
@@ -313,18 +314,18 @@ def contenido_escritorio(al_renombrar):
 
 
 def renombrar(nombre, al_cambiar):
-    n = pedir_nombre("Cambiar nombre", nombre, "Cambiar")
+    n = pedir_nombre(tr("Cambiar nombre"), nombre, tr("Cambiar"))
     if not n or n == nombre:
         return
     destino = os.path.join(ESCRITORIO, n)
     if os.path.lexists(destino):
-        avisar("Ya existe algo con ese nombre", n)
+        avisar(tr("Ya existe algo con ese nombre"), n)
         return
     try:
         os.rename(os.path.join(ESCRITORIO, nombre), destino)
         al_cambiar("esc:" + nombre, "esc:" + n)
     except OSError as e:
-        avisar("No se pudo cambiar el nombre", e.strerror)
+        avisar(tr("No se pudo cambiar el nombre"), e.strerror)
 
 
 def leer_posiciones():
@@ -528,14 +529,14 @@ class Iconos(Gtk.Window):
 
     # --- clics ---
     def nueva_carpeta(self, x, y):
-        n = pedir_nombre("Nueva carpeta", "Nueva carpeta", "Crear")
+        n = pedir_nombre(tr("Nueva carpeta"), tr("Nueva carpeta"), tr("Crear"))
         if not n:
             return
         ruta = nombre_libre(n)
         try:
             os.mkdir(ruta)
         except OSError as e:
-            avisar("No se pudo crear la carpeta", e.strerror)
+            avisar(tr("No se pudo crear la carpeta"), e.strerror)
             return
         self.colocar_nuevo("esc:" + os.path.basename(ruta), x, y)
 
@@ -550,13 +551,13 @@ class Iconos(Gtk.Window):
         self.marcar(None)
         if e.type == Gdk.EventType.BUTTON_PRESS and e.button == 3:
             x, y = e.x, e.y
-            menu(e, [("Nueva carpeta…", lambda: self.nueva_carpeta(x, y)),
-                     ("Pegar", pegar),
+            menu(e, [(tr("Nueva carpeta…"), lambda: self.nueva_carpeta(x, y)),
+                     (tr("Pegar"), pegar),
                      None,
-                     ("Abrir carpeta del escritorio", lambda: abrir_carpeta(ESCRITORIO)),
-                     ("Abrir terminal aquí", lambda: correr("kitty", "--directory", ESCRITORIO)),
+                     (tr("Abrir carpeta del escritorio"), lambda: abrir_carpeta(ESCRITORIO)),
+                     (tr("Abrir terminal aquí"), lambda: correr("kitty", "--directory", ESCRITORIO)),
                      None,
-                     ("Volver a ordenar los iconos", self.ordenar)])
+                     (tr("Volver a ordenar los iconos"), self.ordenar)])
         return True
 
     def clic(self, _w, e, lugar, caja):
@@ -564,7 +565,7 @@ class Iconos(Gtk.Window):
         if e.type == Gdk.EventType.DOUBLE_BUTTON_PRESS and e.button == 1:
             lugar.abrir()
         elif e.type == Gdk.EventType.BUTTON_PRESS and e.button == 3:
-            menu(e, [("Abrir", lugar.abrir)] + lugar.opciones)
+            menu(e, [(tr("Abrir"), lugar.abrir)] + lugar.opciones)
         return True
 
 
@@ -664,10 +665,10 @@ class Barra(Gtk.Window):
             except TypeError:
                 continue        # desinstalada; se conserva en la lista por si vuelve
             lista.pack_start(self.boton(app.get_icon(), app.get_name(), lambda a=app: a.launch([], None), [
-                ("Subir", lambda i=id_: self.mover(i, -1)),
-                ("Bajar", lambda i=id_: self.mover(i, 1)),
+                (tr("Subir"), lambda i=id_: self.mover(i, -1)),
+                (tr("Bajar"), lambda i=id_: self.mover(i, 1)),
                 None,
-                ("Quitar de la barra", lambda i=id_: self.quitar(i)),
+                (tr("Quitar de la barra"), lambda i=id_: self.quitar(i)),
             ]), False, False, 0)
         sc = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, vscrollbar_policy=Gtk.PolicyType.EXTERNAL)
         sc.set_propagate_natural_width(True)
@@ -676,7 +677,7 @@ class Barra(Gtk.Window):
         # Alto explicito: la ventana solo respeta el minimo; si no caben, se desplazan
         sc.set_min_content_height(min(lista.get_preferred_height()[1], self.max_alto - 260))
         caja.pack_start(sc, True, True, 0)
-        caja.pack_start(self.boton("list-add-symbolic", "Agregar aplicación", self.elegir), False, False, 0)
+        caja.pack_start(self.boton("list-add-symbolic", tr("Agregar aplicación"), self.elegir), False, False, 0)
         caja.pack_start(Gtk.Separator(), False, False, 0)
         for l in lugares_fijos():
             caja.pack_start(self.boton(l.icono, l.nombre, l.abrir, l.opciones), False, False, 0)
@@ -708,17 +709,17 @@ class Barra(Gtk.Window):
             try:
                 Gio.DesktopAppInfo.new(n)
             except TypeError:
-                avisar("Solo se pueden agregar aplicaciones instaladas", "Usa el botón + para buscarla.")
+                avisar(tr("Solo se pueden agregar aplicaciones instaladas"), tr("Usa el botón + para buscarla."))
                 continue
             self.agregar(n)
         ctx.finish(True, False, t)
 
     def elegir(self):
         self.fija = True
-        v = Gtk.Window(title="Agregar a la barra", default_width=420, default_height=560)
+        v = Gtk.Window(title=tr("Agregar a la barra"), default_width=420, default_height=560)
         v.set_wmclass("escritorio-agregar", "escritorio-agregar")
         caja = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin=10)
-        buscar = Gtk.SearchEntry(placeholder_text="Buscar aplicación…")
+        buscar = Gtk.SearchEntry(placeholder_text=tr("Buscar aplicación…"))
         lista = Gtk.ListBox()
         apps = [a for a in Gio.AppInfo.get_all() if a.should_show() and a.get_id() not in self.apps]
         for a in sorted(apps, key=lambda a: a.get_name().lower()):

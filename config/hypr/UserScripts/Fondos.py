@@ -25,6 +25,7 @@ gi.require_version("PangoCairo", "1.0")
 import cairo
 from gi.repository import Gdk, GdkPixbuf, GLib, Gtk, GtkLayerShell as Layer, Pango, PangoCairo
 from PIL import Image, ImageOps
+from Traduccion import tr
 
 CARPETAS = [Path(os.environ.get("WALLPAPERS") or Path.home() / "Wallpapers")]   # la primera que exista
 TIPOS = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".tiff"}
@@ -125,7 +126,7 @@ class Carrusel(Gtk.Application):
         self.todas = sorted((f for f in carpeta.rglob("*") if f.suffix.lower() in TIPOS and f.is_file()),
                             key=lambda f: f.name.lower())
         if not self.todas:
-            subprocess.run(["notify-send", "-a", "Fondos", "No hay imágenes", f"Guarda tus fondos en {carpeta}"])
+            subprocess.run(["notify-send", "-a", tr("Fondos"), tr("No hay imágenes"), tr("Guarda tus fondos en {}").format(carpeta)])
             return self.quit()
         MINIATURAS.mkdir(parents=True, exist_ok=True)
         self.col, self.ahora = paleta(), actuales()
@@ -142,7 +143,7 @@ class Carrusel(Gtk.Application):
         for _ in range(4):
             threading.Thread(target=self.cargar, daemon=True).start()
 
-        v = self.ventana = Gtk.ApplicationWindow(application=self, title="Fondos")
+        v = self.ventana = Gtk.ApplicationWindow(application=self, title=tr("Fondos"))
         v.set_app_paintable(True)
         v.set_visual(v.get_screen().get_rgba_visual() or v.get_visual())
         Layer.init_for_window(v)
@@ -404,7 +405,7 @@ class Carrusel(Gtk.Application):
             redondo(c, x1 - 72 * esc, cy - h / 2 + 12, 60, 22, 11)
             c.set_source_rgba(*self.col["vivo"], .95 * (1 - m / 1.5))
             c.fill()
-            self.letra(c, "Puesto", x1 - 72 * esc + 30, cy - h / 2 + 23, 8.5, 700, 1 - m / 1.5, centro=True, col=(1, 1, 1))
+            self.letra(c, tr("Puesto"), x1 - 72 * esc + 30, cy - h / 2 + 23, 8.5, 700, 1 - m / 1.5, centro=True, col=(1, 1, 1))
         self.zonas.append((x0, cy - h / 2, w, h, f"i{i}", self.aplicar if i == self.sel else lambda: self.ir(i)))
 
     def dibujar(self, a, c):
@@ -432,12 +433,12 @@ class Carrusel(Gtk.Application):
         c.stroke()
         # arriba
         ty = y + 38
-        px = x + 26 + self.letra(c, "󰸉  Fondos", x + 26, ty, 14.5, 700) + 22
+        px = x + 26 + self.letra(c, tr("󰸉  Fondos"), x + 26, ty, 14.5, 700) + 22
         if len(self.pantallas) > 1:
-            px += self.pastilla(c, "Esta pantalla", px, ty, "esta", lambda: self.cambiar_pantallas(False), not self.en_todas) + 6
-            px += self.pastilla(c, "Todas", px, ty, "todas", lambda: self.cambiar_pantallas(True), self.en_todas) + 6
+            px += self.pastilla(c, tr("Esta pantalla"), px, ty, "esta", lambda: self.cambiar_pantallas(False), not self.en_todas) + 6
+            px += self.pastilla(c, tr("Todas"), px, ty, "todas", lambda: self.cambiar_pantallas(True), self.en_todas) + 6
         cerrar = self.pastilla(c, "✕", x + an - 24, ty, "cerrar", self.quit, derecha=True)
-        self.pastilla(c, "󰒝  Al azar", x + an - 32 - cerrar, ty, "azar", self.azar, derecha=True)
+        self.pastilla(c, tr("󰒝  Al azar"), x + an - 32 - cerrar, ty, "azar", self.azar, derecha=True)
         # imagenes
         cx, cy = W / 2, y + ALTO / 2 + 4
         c.save()
@@ -448,14 +449,14 @@ class Carrusel(Gtk.Application):
             self.carta(c, i, cx, cy)
         c.restore()
         if not self.lista:
-            self.letra(c, "Ningún fondo se llama así", cx, cy, 13, 500, .8, centro=True)
+            self.letra(c, tr("Ningún fondo se llama así"), cx, cy, 13, 500, .8, centro=True)
         # abajo
         by = y + ALTO - 30
         if self.lista:
             self.letra(c, self.lista[self.sel].stem.replace("_", " ").replace("-", " "), cx, by - 14, 11.5, 600, ancho=None, centro=True)
-            self.letra(c, f"{self.sel + 1} de {len(self.lista)}", cx, by + 7, 9, 500, .6, centro=True)
-        self.letra(c, f"󰍉  {self.busca}▏" if self.busca else "󰍉  Escribe para buscar", x + 26, by, 10, 500, 1 if self.busca else .6, ancho=300)
-        ayuda = "← →  pasar     Intro  poner     Esc  cerrar"
+            self.letra(c, tr("{} de {}").format(self.sel + 1, len(self.lista)), cx, by + 7, 9, 500, .6, centro=True)
+        self.letra(c, f"󰍉  {self.busca}▏" if self.busca else tr("󰍉  Escribe para buscar"), x + 26, by, 10, 500, 1 if self.busca else .6, ancho=300)
+        ayuda = tr("← →  pasar     Intro  poner     Esc  cerrar")
         l = PangoCairo.create_layout(c)
         l.set_font_description(Pango.FontDescription("Noto Sans Medium 9.5"))
         l.set_text(ayuda, -1)

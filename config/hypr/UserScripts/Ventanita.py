@@ -15,6 +15,7 @@ import shutil
 import subprocess
 import sys
 import time
+from Traduccion import tr
 
 ESCONDITE = "special:ventanitas"
 WHATSAPP, GMAIL = "hnpfjngllnobngcgfapefoaidbinmjnm", "fmgjjmmmlfnkbppncabfkddbjimcfncm"     # si estan instaladas
@@ -49,8 +50,8 @@ def web(ident, url):
         p = programa(*NAVEGADORES[n])
         if p:
             return [p, "--app=" + url]
-    subprocess.run(["notify-send", "-a", "Ventanitas", "Se abre en tu navegador",
-                    "Para verla como ventanita hace falta Edge, Chrome, Brave, Chromium o Vivaldi"])
+    subprocess.run(["notify-send", "-a", tr("Ventanitas"), tr("Se abre en tu navegador"),
+                    tr("Para verla como ventanita hace falta Edge, Chrome, Brave, Chromium o Vivaldi")])
     subprocess.Popen(["xdg-open", url], start_new_session=True)
     sys.exit()
 
@@ -110,7 +111,7 @@ def alternar(app, normal=False):
         try:
             abrir(app)
         except OSError:
-            subprocess.run(["notify-send", "-a", "Ventanitas", f"{a['nombre']} no está instalado"])
+            subprocess.run(["notify-send", "-a", tr("Ventanitas"), tr("{} no está instalado").format(a['nombre'])])
             return
         for _ in range(130):
             time.sleep(0.15)
@@ -179,7 +180,7 @@ def escribir_avisos(carpeta, ventanas, guardados):
                 # Gmail solo lo dice en la bandeja: al leer un correo queda el ultimo numero
                 n = guardados.get(app, {}).get("n") or leer_numero(f"{carpeta}/app-{app}")
         texto = a["icono"] + (f"<span color='#ff6b81' size='80%'>{'  ' if app == 'discord' else ' '}{n}</span>" if n else "")
-        ayuda = f"{a['nombre']}" + (": hay algo nuevo" if n == "•" else f": {n} sin leer" if n else "" if v else " (cerrado)")
+        ayuda = f"{a['nombre']}" + (tr(": hay algo nuevo") if n == "•" else tr(": {} sin leer").format(n) if n else "" if v else tr(" (cerrado)"))
         datos = {"text": texto, "class": ["abierta"] if v else ["cerrada"], "tooltip": ayuda, "n": n}
         if guardados.get(app, {}).get("datos") != datos:
             guardados[app] = {"datos": datos, "n": n}

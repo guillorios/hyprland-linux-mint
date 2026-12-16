@@ -10,6 +10,7 @@ gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
 gi.require_version("GtkLayerShell", "0.1")
 from gi.repository import Gdk, Gio, GLib, Gtk, GtkLayerShell as Layer, Pango
+from Traduccion import tr
 
 ANCHO, TOPE = 400, 150
 CSS = b"""
@@ -35,9 +36,9 @@ window { background: transparent; }
 .panel scale slider { background: #fff; border: none; border-radius: 10px; min-width: 16px; min-height: 16px; margin: -6px; }
 .panel scale.mudo highlight { background: rgba(255,255,255,0.25); }
 """
-NOMBRES = ((r"HDMI / DisplayPort (\d)", r"Pantalla (HDMI \1)"), (r"^Speaker", "Parlantes del portátil"),
-           (r"^Headphones Stereo Microphone", "Micrófono de los audífonos"), (r"^Headphones", "Audífonos"),
-           (r"^Digital Microphone", "Micrófono del portátil"))
+NOMBRES = ((r"HDMI / DisplayPort (\d)", tr(r"Pantalla (HDMI \1)")), (r"^Speaker", tr("Parlantes del portátil")),
+           (r"^Headphones Stereo Microphone", tr("Micrófono de los audífonos")), (r"^Headphones", tr("Audífonos")),
+           (r"^Digital Microphone", tr("Micrófono del portátil")))
 
 
 def pactl(*args):
@@ -115,7 +116,7 @@ class App(Gtk.Application):
         rollo.add(self.lista)
         self.caja.pack_start(rollo, False, False, 0)
         self.caja.pack_start(Gtk.Separator(), False, False, 0)
-        self.caja.pack_start(self.boton_fila("󰒓", "Más ajustes", self.avanzado), False, False, 0)
+        self.caja.pack_start(self.boton_fila("󰒓", tr("Más ajustes"), self.avanzado), False, False, 0)
         self.refrescar()
         self.ventanas()
         self.oir = Gio.Subprocess.new(["pactl", "subscribe"], Gio.SubprocessFlags.STDOUT_PIPE)
@@ -194,7 +195,7 @@ class App(Gtk.Application):
 
     def titulo(self, p):
         x = p["properties"]
-        app = x.get("application.name") or x.get("node.name") or "Programa"
+        app = x.get("application.name") or x.get("node.name") or tr("Programa")
         medio = x.get("media.name") or ""
         return app, ("" if medio.lower() in (app.lower(), "playback", "audiostream", "audio stream") else medio)
 
@@ -212,7 +213,7 @@ class App(Gtk.Application):
     def control(self, tipo, quien, glifos):
         """Boton de silencio + barra + porcentaje."""
         fila = Gtk.Box(spacing=4)
-        mudo = Gtk.Button(valign=Gtk.Align.CENTER, tooltip_text="Silenciar o activar")
+        mudo = Gtk.Button(valign=Gtk.Align.CENTER, tooltip_text=tr("Silenciar o activar"))
         dibujo = self.glifo(glifos[0])
         mudo.add(dibujo)
         mudo.connect("clicked", lambda *_: pactl(f"set-{tipo}-mute", quien, "toggle"))
@@ -270,7 +271,7 @@ class App(Gtk.Application):
         def aparatos(tipo, titulo, glifos):
             poner(self.texto(titulo, "seccion"))
             if not any(d["name"] == e["def"][tipo] for d in e[tipo]):
-                return poner(self.texto("No hay ninguno conectado", "dim"))
+                return poner(self.texto(tr("No hay ninguno conectado"), "dim"))
             poner(self.control(tipo, e["def"][tipo], glifos))
             for d in e[tipo]:
                 poner(self.boton_fila(self.dibujo(tipo, d), nombre(d),
@@ -285,7 +286,7 @@ class App(Gtk.Application):
                 cab.pack_start(self.texto(app + (f" · {medio}" if medio else "")), True, True, 0)
                 if len(e[aparato]) > 1:
                     b = Gtk.Button(label="󰓃" if aparato == "sink" else "󰍬",
-                                   tooltip_text="Elegir por dónde suena" if aparato == "sink" else "Elegir micrófono")
+                                   tooltip_text=tr("Elegir por dónde suena") if aparato == "sink" else tr("Elegir micrófono"))
                     b.connect("clicked", lambda *_, c=(tipo, i): self.desplegar(c))
                     cab.pack_end(b, False, False, 0)
                 poner(cab)
@@ -295,22 +296,22 @@ class App(Gtk.Application):
                                               lambda n=d["name"], i=i: self.mover(orden, i, n), d["index"] == p[aparato]))
                 poner(self.control(tipo, i, ("󰕾", "󰝟") if aparato == "sink" else ("󰍬", "󰍭")))
 
-        aparatos("sink", "SONIDO", ("󰕾", "󰝟"))
+        aparatos("sink", tr("SONIDO"), ("󰕾", "󰝟"))
         poner(Gtk.Separator(margin_top=4, margin_bottom=2))
-        poner(self.texto("PROGRAMAS", "seccion"))
+        poner(self.texto(tr("PROGRAMAS"), "seccion"))
         if not e["sink-input"]:
-            poner(self.texto("Nada está sonando ahora", "dim"))
+            poner(self.texto(tr("Nada está sonando ahora"), "dim"))
         programas("sink-input", "sink", "move-sink-input")
         poner(Gtk.Separator(margin_top=4, margin_bottom=2))
-        aparatos("source", "MICRÓFONO", ("󰍬", "󰍭"))
+        aparatos("source", tr("MICRÓFONO"), ("󰍬", "󰍭"))
         if e["source-output"]:
-            poner(self.texto("USANDO EL MICRÓFONO", "seccion"))
+            poner(self.texto(tr("USANDO EL MICRÓFONO"), "seccion"))
             programas("source-output", "source", "move-source-output")
         self.lista.show_all()
 
     def dibujo(self, tipo, d):
         n = nombre(d)
-        if d["name"].startswith("bluez") or "udífonos" in n:
+        if d["name"].startswith("bluez") or re.search("udífonos|eadphones", n):
             return "󰋋"
         return "󰍬" if tipo == "source" else "󰍹" if "HDMI" in n else "󰓃"
 
@@ -345,7 +346,7 @@ class App(Gtk.Application):
         pantalla = Gdk.Display.get_default()
         principal = pantalla.get_monitor_at_point(mon["x"] + 1, mon["y"] + 1)
         for m in (pantalla.get_monitor(i) for i in range(pantalla.get_n_monitors())):
-            v = Gtk.ApplicationWindow(application=self, title="Volumen")
+            v = Gtk.ApplicationWindow(application=self, title=tr("Volumen"))
             v.set_app_paintable(True)
             visual = v.get_screen().get_rgba_visual()
             if visual:
@@ -399,8 +400,8 @@ def ajustes():
     Layer.set_anchor(v, Layer.Edge.LEFT, True)
     caja = Gtk.Box(spacing=8)
     caja.get_style_context().add_class("titulo")
-    caja.pack_start(Gtk.Label(label="󰒓  Más ajustes de sonido", xalign=0), True, True, 0)
-    cerrar = Gtk.Button(label="󰅖  Cerrar")
+    caja.pack_start(Gtk.Label(label=tr("󰒓  Más ajustes de sonido"), xalign=0), True, True, 0)
+    cerrar = Gtk.Button(label=tr("󰅖  Cerrar"))
     cerrar.connect("clicked", lambda *_: programa.terminate())
     caja.pack_end(cerrar, False, False, 0)
     v.add(caja)

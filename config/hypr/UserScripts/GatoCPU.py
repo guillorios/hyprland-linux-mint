@@ -3,6 +3,7 @@
 Con un clic (Mascota.sh alternar) sale a pasear y en la barra queda su huella.
 Dibujos de RunCat (Kyome22), tomados de win0err/gnome-runcat (GPL-3)."""
 import json, os, subprocess, time
+from Traduccion import tr
 
 DUERME, DESPIERTA = 6, 10      # % de CPU: se duerme por debajo / despierta por encima
 LENTO, RAPIDO = 4, 20          # dibujos por segundo con poca / mucha CPU
@@ -30,10 +31,10 @@ def leer():
     return sum(n), n[3] + n[4]          # total, inactivo
 
 def mostrar(texto, clase, uso):
-    estado = {"dormido": "durmiendo", "fuera": "de paseo"}.get(clase, "corriendo")
-    clic = "volver a la barra" if clase == "fuera" else "sacarlo a pasear"
+    estado = {"dormido": tr("durmiendo"), "fuera": tr("de paseo")}.get(clase, tr("corriendo"))
+    clic = tr("volver a la barra") if clase == "fuera" else tr("sacarlo a pasear")
     print(json.dumps({"text": texto, "class": clase,
-                      "tooltip": f"CPU {uso:.0f} % · gatico {estado}\nClic: {clic}"}), flush=True)
+                      "tooltip": tr("CPU {:.0f} % · gatico {}\nClic: {}").format(uso, estado, clic)}), flush=True)
 
 def main():
     total, libre = leer()

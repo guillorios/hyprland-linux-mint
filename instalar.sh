@@ -88,7 +88,7 @@ instalar_programas() {
         hyprland hypridle hyprlock hyprsunset hyprpicker xdg-desktop-portal-hyprland waybar \
         sway-notification-center wlogout kitty thunar nemo mate-polkit \
         grim slurp wl-clipboard cliphist cava playerctl pavucontrol pamixer pulseaudio-utils brightnessctl \
-        network-manager-gnome blueman imagemagick ffmpeg jq bc yad socat psmisc rsync unzip libnotify-bin \
+        network-manager-gnome blueman imagemagick ffmpeg jq bc socat psmisc rsync unzip libnotify-bin \
         btop nvtop qalc gnome-calculator gnome-system-monitor loupe mousepad cups-client \
         qt5ct qt6ct qt5-style-kvantum qt5-style-kvantum-themes \
         python3-gi python3-gi-cairo python3-cairo python3-pil gir1.2-gtk-3.0 gir1.2-gtklayershell-0.1 \
@@ -190,6 +190,11 @@ instalar_config() {
     if [ -z "$CIUDAD" ] && [ ! -e ~/.config/escritorio/clima.json ] && [ -t 0 ]; then
         read -rp "    Ciudad para el clima (ej.: Bogotá, Colombia; Enter para omitir): " CIUDAD || true
     fi
+    # Idioma de las ventanas: el del equipo (español o inglés). Se cambia con un clic en Super+C > Sistema
+    [ -e ~/.config/hypr/idioma ] || ~/.config/hypr/UserScripts/Traduccion.py > ~/.config/hypr/idioma
+    ~/.config/hypr/UserScripts/Traduccion.py aplicar
+    nota "Idioma: $(cat ~/.config/hypr/idioma)"
+
     if [ -n "$CIUDAD" ]; then
         ~/.config/hypr/UserScripts/Clima.py ciudad "$CIUDAD" || PENDIENTE+=("Clima: no se pudo guardar la ciudad")
     fi

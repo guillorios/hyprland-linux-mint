@@ -13,6 +13,7 @@ for lib, ver in (("Gtk", "3.0"), ("Gdk", "3.0"), ("GtkLayerShell", "0.1")):
     gi.require_version(lib, ver)
 from gi.repository import Gdk, GLib, Gtk, GtkLayerShell as Layer, Pango
 import TextoGatico as tg
+from Traduccion import tr
 
 ANCHO = 340
 CSS = b"""
@@ -134,30 +135,30 @@ class Menu:
         caja.set_size_request(ANCHO, -1)
         marco.add(caja)
 
-        caja.add(etiqueta("󰔛  Temporizador", "titulo"))
+        caja.add(etiqueta(tr("󰔛  Temporizador"), "titulo"))
         self.hora = etiqueta("", "reloj")
         self.hora.set_xalign(0.5)
         caja.add(self.hora)
         self.parado = fila(boton(f"{tg.TRABAJO} min", lambda: self.reloj(str(tg.TRABAJO)), True),
                            boton("50 min", lambda: self.reloj("50")))
-        self.b_pausa = boton("Pausar", lambda: self.reloj("pausa"), True)
-        self.andando = fila(self.b_pausa, boton("Quitar", lambda: self.reloj("quitar")))
+        self.b_pausa = boton(tr("Pausar"), lambda: self.reloj("pausa"), True)
+        self.andando = fila(self.b_pausa, boton(tr("Quitar"), lambda: self.reloj("quitar")))
         caja.add(self.parado)
         caja.add(self.andando)
-        caja.add(etiqueta(f"Al terminar, {tg.DESCANSO} minutos de descanso", "dim"))
+        caja.add(etiqueta(tr("Al terminar, {} minutos de descanso").format(tg.DESCANSO), "dim"))
         caja.add(Gtk.Separator())
 
-        caja.add(etiqueta("󰃰  Anotar un pendiente", "titulo"))
-        self.texto = Gtk.Entry(placeholder_text="¿Qué hay que hacer?")
+        caja.add(etiqueta(tr("󰃰  Anotar un pendiente"), "titulo"))
+        self.texto = Gtk.Entry(placeholder_text=tr("¿Qué hay que hacer?"))
         self.texto.connect("activate", lambda *_: self.cuando.grab_focus())
         caja.add(self.texto)
         caja.add(fila(*(boton(n, lambda m=m: self.anotar(time.time() + m * 60))
                         for n, m in (("30 min", 30), ("1 h", 60), ("2 h", 120)))))
-        self.cuando = Gtk.Entry(placeholder_text="o una hora: 3:30 pm", width_chars=10)
+        self.cuando = Gtk.Entry(placeholder_text=tr("o una hora: 3:30 pm"), width_chars=10)
         self.cuando.connect("activate", lambda *_: self.a_la_hora())
         f = Gtk.Box(spacing=8)
         f.pack_start(self.cuando, True, True, 0)
-        f.pack_start(boton("Guardar", self.a_la_hora, True), False, False, 0)
+        f.pack_start(boton(tr("Guardar"), self.a_la_hora, True), False, False, 0)
         caja.add(f)
         self.error = etiqueta("", "mal")
         caja.add(self.error)
@@ -170,7 +171,7 @@ class Menu:
                 f.pack_start(etiqueta(time.strftime("%I:%M %p", time.localtime(c["t"])).lstrip("0"), "hora"), False, False, 0)
                 f.pack_start(etiqueta(c["texto"]), True, True, 0)
                 caja.add(f)
-        caja.add(boton("Abrir el calendario", self.calendario))
+        caja.add(boton(tr("Abrir el calendario"), self.calendario))
         return marco
 
     def reloj(self, orden):
@@ -191,7 +192,7 @@ class Menu:
             self.hora.set_text(f"{s // 60:02}:{s % 60:02}")
             c = self.hora.get_style_context()
             (c.add_class if d["fase"] == "descanso" else c.remove_class)("descanso")
-            self.b_pausa.get_child().set_text("Pausar" if pausa is None else "Seguir")
+            self.b_pausa.get_child().set_text(tr("Pausar") if pausa is None else tr("Seguir"))
         return True
 
     def fallo(self, texto, campo):
@@ -202,20 +203,20 @@ class Menu:
     def a_la_hora(self):
         t = leer_hora(self.cuando.get_text())
         if t is None:
-            self.fallo("Escribe la hora así: 3:30 pm o 15:30", self.cuando)
+            self.fallo(tr("Escribe la hora así: 3:30 pm o 15:30"), self.cuando)
         else:
             self.anotar(t)
 
     def anotar(self, t):
         texto = self.texto.get_text().strip()
         if not texto:
-            return self.fallo("Escribe primero qué hay que hacer", self.texto)
+            return self.fallo(tr("Escribe primero qué hay que hacer"), self.texto)
         try:
             tg.crear_pendiente(texto, t)
         except Exception as e:
             print(e)
-            return self.fallo("No se pudo guardar en el calendario", self.texto)
-        tg.notificar("Anotado", f"{texto} · {time.strftime('%I:%M %p', time.localtime(t)).lstrip('0')}")
+            return self.fallo(tr("No se pudo guardar en el calendario"), self.texto)
+        tg.notificar(tr("Anotado"), f"{texto} · {time.strftime('%I:%M %p', time.localtime(t)).lstrip('0')}")
         self.app.quit()
 
     def calendario(self):

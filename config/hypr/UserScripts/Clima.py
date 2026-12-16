@@ -7,6 +7,8 @@
 import json, os, sys, time, urllib.parse, urllib.request
 from datetime import datetime
 
+from Traduccion import tr
+
 CONF = os.path.expanduser("~/.config/escritorio/clima.json")
 try:
     with open(CONF) as f:
@@ -15,8 +17,8 @@ try:
 except (OSError, ValueError, KeyError, TypeError):
     LUGAR = LAT = LON = None
 CACHE = os.path.expanduser("~/.cache/clima.json")
-DIAS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"]
-RUMBOS = ["N", "NE", "E", "SE", "S", "SO", "O", "NO"]
+DIAS = [tr("Lun"), tr("Mar"), tr("Mié"), tr("Jue"), tr("Vie"), tr("Sáb"), tr("Dom")]
+RUMBOS = ["N", "NE", "E", "SE", "S", tr("SO"), tr("O"), tr("NO")]
 g = chr
 SOL, LUNA, SOL_NUBE, LUNA_NUBE, NUBE = g(0xF0599), g(0xF0594), g(0xF0595), g(0xF0F31), g(0xF0590)
 NIEBLA, LLUVIA, AGUACERO, NIEVE, TORMENTA = g(0xF0591), g(0xF0597), g(0xF0596), g(0xF0598), g(0xF067E)
@@ -25,16 +27,16 @@ GOTA, PARAGUAS = g(0xF058E), g(0xF054B)
 
 def estado(c, dia=True):
     """Codigo WMO -> (icono, texto)"""
-    if c == 0: return (SOL if dia else LUNA), "Despejado"
-    if c == 1: return (SOL_NUBE if dia else LUNA_NUBE), "Casi despejado"
-    if c == 2: return (SOL_NUBE if dia else LUNA_NUBE), "Parcial nublado"
-    if c == 3: return NUBE, "Nublado"
-    if c in (45, 48): return NIEBLA, "Niebla"
-    if c <= 57: return LLUVIA, "Llovizna"
-    if c in (65, 67, 82): return AGUACERO, "Lluvia fuerte"
-    if c in (71, 73, 75, 77, 85, 86): return NIEVE, "Nieve"
-    if c <= 81: return LLUVIA, "Lluvia"
-    return TORMENTA, "Tormenta"
+    if c == 0: return (SOL if dia else LUNA), tr("Despejado")
+    if c == 1: return (SOL_NUBE if dia else LUNA_NUBE), tr("Casi despejado")
+    if c == 2: return (SOL_NUBE if dia else LUNA_NUBE), tr("Parcial nublado")
+    if c == 3: return NUBE, tr("Nublado")
+    if c in (45, 48): return NIEBLA, tr("Niebla")
+    if c <= 57: return LLUVIA, tr("Llovizna")
+    if c in (65, 67, 82): return AGUACERO, tr("Lluvia fuerte")
+    if c in (71, 73, 75, 77, 85, 86): return NIEVE, tr("Nieve")
+    if c <= 81: return LLUVIA, tr("Lluvia")
+    return TORMENTA, tr("Tormenta")
 
 
 def datos():
@@ -77,14 +79,14 @@ def ciudad(texto):
     if pais:
         hay = [x for x in hay if pais.lower() in (x.get("country", "").lower(), x.get("country_code", "").lower())]
     if not hay:
-        sys.exit(f"No encontré «{texto}». Prueba con \"Ciudad, País\".")
+        sys.exit(tr("No encontré «{}». Prueba con \"Ciudad, País\".").format(texto))
     x = hay[0]
     os.makedirs(os.path.dirname(CONF), exist_ok=True)
     with open(CONF, "w") as f:
         json.dump({"lugar": x["name"], "lat": x["latitude"], "lon": x["longitude"]}, f, ensure_ascii=False)
     if os.path.exists(CACHE):
         os.remove(CACHE)
-    print(f"Clima de {x['name']}, {x.get('admin1', '')} ({x.get('country', '')})")
+    print(tr("Clima de {}, {} ({})").format(x['name'], x.get('admin1', ''), x.get('country', '')))
 
 
 def horas(d, n):
@@ -122,7 +124,7 @@ def color_grados(t):
 def barra(detalle=False):
     d = datos()
     if not d:
-        print(json.dumps({"text": ("Sin conexión" if LUGAR else "Falta elegir la ciudad") if detalle else NUBE + " –"}))
+        print(json.dumps({"text": (tr("Sin conexión") if LUGAR else tr("Falta elegir la ciudad")) if detalle else NUBE + " –"}))
         return
     c, dia = d["current"], d["daily"]
     ic, txt = estado(c["weather_code"], c["is_day"])
@@ -157,8 +159,8 @@ def panel():
     from gi.repository import Gtk, Gdk, GLib, GtkLayerShell as LS
     d = datos()
     if not d:
-        os.execlp("notify-send", "notify-send", "Clima", "Sin conexión y sin datos guardados" if LUGAR else
-                  "Elige tu ciudad: ~/.config/hypr/UserScripts/Clima.py ciudad \"Bogotá, Colombia\"")
+        os.execlp("notify-send", "notify-send", tr("Clima"), tr("Sin conexión y sin datos guardados") if LUGAR else
+                  tr("Elige tu ciudad: ~/.config/hypr/UserScripts/Clima.py ciudad \"Bogotá, Colombia\""))
 
     def lab(t, clase=None, x=0.5):
         l = Gtk.Label(label=str(t), xalign=x)
@@ -191,12 +193,12 @@ def panel():
                               lab(LUGAR, "gris", 0)), False, False, 0)
     det = Gtk.Grid(column_spacing=12, row_spacing=3, halign=Gtk.Align.END)
     for i, (k, v) in enumerate([
-            ("Se siente", f"{r(c['apparent_temperature'])}°C"),
-            ("Humedad", f"{r(c['relative_humidity_2m'])}%"),
-            ("Viento", f"{r(c['wind_speed_10m'])} km/h {RUMBOS[round(c['wind_direction_10m'] / 45) % 8]}"),
-            ("Presión", f"{r(c['pressure_msl'])} hPa"),
-            ("UV máximo", r(dia["uv_index_max"][0])),
-            ("Sol", f"{hora(dia['sunrise'][0])} – {hora(dia['sunset'][0])}")]):
+            (tr("Se siente"), f"{r(c['apparent_temperature'])}°C"),
+            (tr("Humedad"), f"{r(c['relative_humidity_2m'])}%"),
+            (tr("Viento"), f"{r(c['wind_speed_10m'])} km/h {RUMBOS[round(c['wind_direction_10m'] / 45) % 8]}"),
+            (tr("Presión"), f"{r(c['pressure_msl'])} hPa"),
+            (tr("UV máximo"), r(dia["uv_index_max"][0])),
+            (tr("Sol"), f"{hora(dia['sunrise'][0])} – {hora(dia['sunset'][0])}")]):
         det.attach(lab(k, "gris", 0), 0, i, 1, 1)
         det.attach(lab(v, None, 1), 1, i, 1, 1)
     arriba.pack_end(det, False, False, 0)
@@ -208,7 +210,7 @@ def panel():
     fd = Gtk.Box(homogeneous=True, spacing=6)
     for i, t in enumerate(dia["time"]):
         ic, txt = estado(dia["weather_code"][i])
-        nombre = "Hoy" if i == 0 else DIAS[datetime.fromisoformat(t).weekday()]
+        nombre = tr("Hoy") if i == 0 else DIAS[datetime.fromisoformat(t).weekday()]
         tt = Gtk.Box(spacing=8, halign=Gtk.Align.CENTER)
         tt.add(lab(f"{r(dia['temperature_2m_max'][i])}°", "max"))
         tt.add(lab(f"{r(dia['temperature_2m_min'][i])}°", "min"))
@@ -219,8 +221,8 @@ def panel():
 
     caja = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
     caja.get_style_context().add_class("panel")
-    for x in (arriba, Gtk.Separator(), lab("Próximas horas", "gris", 0), fh,
-              Gtk.Separator(), lab("Próximos días", "gris", 0), fd):
+    for x in (arriba, Gtk.Separator(), lab(tr("Próximas horas"), "gris", 0), fh,
+              Gtk.Separator(), lab(tr("Próximos días"), "gris", 0), fd):
         caja.pack_start(x, False, False, 0)
 
     v = Gtk.Window()

@@ -22,12 +22,10 @@ for lib, ver in (("Gtk", "3.0"), ("Gdk", "3.0"), ("GtkLayerShell", "0.1")):
     gi.require_version(lib, ver)
 from gi.repository import Gdk, GLib, Gtk, GtkLayerShell as Layer, Pango
 import Agenda
+from Traduccion import DIAS, ES, MESES, dia_mes, dia_mes_corto, tr
 
 WIDTH, LADO = 340, 350          # calendario / citas y tareas
 CACHE = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "calendario-agenda.pickle")
-MESES = ("Enero Febrero Marzo Abril Mayo Junio Julio Agosto "
-         "Septiembre Octubre Noviembre Diciembre").split()
-DIAS = "lunes martes miércoles jueves viernes sábado domingo".split()
 CSS = b"""
 * { font-family: "JetBrainsMono Nerd Font"; font-size: 14px; text-shadow: none; box-shadow: none; }
 window { background: transparent; }
@@ -63,15 +61,15 @@ window { background: transparent; }
 
 
 # Festivos de Colombia (Ley 51 de 1983, en vigor desde 1984)
-FIJOS = {(1, 1): "Año Nuevo", (5, 1): "Día del Trabajo", (7, 20): "Independencia",
-         (8, 7): "Batalla de Boyacá", (12, 8): "Inmaculada Concepción", (12, 25): "Navidad"}
+FIJOS = {(1, 1): tr("Año Nuevo"), (5, 1): tr("Día del Trabajo"), (7, 20): tr("Independencia"),
+         (8, 7): tr("Batalla de Boyacá"), (12, 8): tr("Inmaculada Concepción"), (12, 25): tr("Navidad")}
 # Estos pasan al lunes siguiente si no caen en lunes
-AL_LUNES = {(1, 6): "Reyes Magos", (3, 19): "San José", (6, 29): "San Pedro y San Pablo",
-            (8, 15): "Asunción de la Virgen", (10, 12): "Día de la Raza",
-            (11, 1): "Todos los Santos", (11, 11): "Independencia de Cartagena"}
+AL_LUNES = {(1, 6): tr("Reyes Magos"), (3, 19): tr("San José"), (6, 29): tr("San Pedro y San Pablo"),
+            (8, 15): tr("Asunción de la Virgen"), (10, 12): tr("Día de la Raza"),
+            (11, 1): tr("Todos los Santos"), (11, 11): tr("Independencia de Cartagena")}
 # Dias desde el Domingo de Pascua
-PASCUA = {-3: "Jueves Santo", -2: "Viernes Santo", 43: "Ascensión del Señor",
-          64: "Corpus Christi", 71: "Sagrado Corazón"}
+PASCUA = {-3: tr("Jueves Santo"), -2: tr("Viernes Santo"), 43: tr("Ascensión del Señor"),
+          64: "Corpus Christi", 71: tr("Sagrado Corazón")}
 
 
 def easter(year):
@@ -202,11 +200,11 @@ class Panel:
 
         head = Gtk.Box()
         self.title = label("", "title")
-        head.pack_start(button("«", "Año anterior", lambda: self.move(-12)), False, False, 0)
-        head.pack_start(button("‹", "Mes anterior", lambda: self.move(-1)), False, False, 0)
+        head.pack_start(button("«", tr("Año anterior"), lambda: self.move(-12)), False, False, 0)
+        head.pack_start(button("‹", tr("Mes anterior"), lambda: self.move(-1)), False, False, 0)
         head.pack_start(self.title, True, True, 0)
-        head.pack_start(button("›", "Mes siguiente", lambda: self.move(1)), False, False, 0)
-        head.pack_start(button("»", "Año siguiente", lambda: self.move(12)), False, False, 0)
+        head.pack_start(button("›", tr("Mes siguiente"), lambda: self.move(1)), False, False, 0)
+        head.pack_start(button("»", tr("Año siguiente"), lambda: self.move(12)), False, False, 0)
         box.pack_start(head, False, False, 0)
         box.pack_start(Gtk.Separator(), False, False, 0)
         self.grid = Gtk.Grid(column_homogeneous=True, row_spacing=2, column_spacing=2)
@@ -214,7 +212,7 @@ class Panel:
         self.names = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
         box.pack_start(self.names, False, False, 0)
         box.pack_start(Gtk.Separator(), False, False, 0)
-        self.foot = button("", "Volver a hoy", self.go_today)
+        self.foot = button("", tr("Volver a hoy"), self.go_today)
         box.pack_start(self.foot, False, False, 0)
         return holder
 
@@ -228,17 +226,17 @@ class Panel:
         v.pack_start(self.dia, False, False, 0)
         v.pack_start(self.rodante(self.lista_citas, 130), False, False, 0)
         v.pack_start(Gtk.Separator(), False, False, 0)
-        v.pack_start(label("󰄲  Tareas", "sub", xalign=0), False, False, 0)
+        v.pack_start(label(tr("󰄲  Tareas"), "sub", xalign=0), False, False, 0)
         v.pack_start(self.rodante(self.lista_tareas, 170), True, True, 0)
         v.pack_start(Gtk.Separator(), False, False, 0)
-        self.nuevo = Gtk.Entry(placeholder_text="Nueva tarea o cita…")
+        self.nuevo = Gtk.Entry(placeholder_text=tr("Nueva tarea o cita…"))
         self.nuevo.connect("activate", lambda *_: self.agregar(cita=bool(self.hora.get_text().strip())))
-        self.hora = Gtk.Entry(placeholder_text="hora: 3:30 pm", width_chars=13)
+        self.hora = Gtk.Entry(placeholder_text=tr("hora: 3:30 pm"), width_chars=13)
         self.hora.connect("activate", lambda *_: self.agregar(cita=True))
         v.pack_start(self.nuevo, False, False, 0)
         f = Gtk.Box(spacing=8)
         f.pack_start(self.hora, True, True, 0)
-        for texto, ayuda, cita in (("Tarea", "Guardar como tarea (Enter)", False), ("Cita", "Guardar como cita; sin hora, dura todo el día", True)):
+        for texto, ayuda, cita in ((tr("Tarea"), tr("Guardar como tarea (Enter)"), False), (tr("Cita"), tr("Guardar como cita; sin hora, dura todo el día"), True)):
             b = button(texto, ayuda, lambda cita=cita: self.agregar(cita))
             b.get_style_context().add_class("fuerte")
             f.pack_start(b, False, False, 0)
@@ -253,7 +251,7 @@ class Panel:
         s.connect_after("scroll-event", lambda *_: True)    # que no cambie de mes
         return s
 
-    def en_hilo(self, trabajo, listo, fallo="No se pudo conectar con el calendario"):
+    def en_hilo(self, trabajo, listo, fallo=tr("No se pudo conectar con el calendario")):
         """Trabajo lento fuera de la ventana; listo(resultado) vuelve a ella."""
         def correr():
             try:
@@ -300,8 +298,8 @@ class Panel:
         (e.add_class if mal else e.remove_class)("mal")
         if not texto:
             d = self.day
-            texto = f"Para el {DIAS[d.weekday()]} {d.day} de {MESES[d.month - 1].lower()}" if self.picked \
-                else "Elige un día para ponerle fecha"
+            texto = tr("Para el {} {}").format(DIAS[d.weekday()], dia_mes(d)) if self.picked \
+                else tr("Elige un día para ponerle fecha")
         self.nota.set_text(texto)
 
     def elegir(self, dia):
@@ -315,11 +313,11 @@ class Panel:
         texto, h = self.nuevo.get_text().strip(), self.hora.get_text().strip()
         if not texto:
             self.nuevo.grab_focus()
-            return self.avisar("Escribe primero qué hay que hacer", True)
+            return self.avisar(tr("Escribe primero qué hay que hacer"), True)
         hora = leer_hora(h) if h else None
         if cita and h and hora is None:
             self.hora.grab_focus()
-            return self.avisar("Escribe la hora así: 3:30 pm o 15:30", True)
+            return self.avisar(tr("Escribe la hora así: 3:30 pm o 15:30"), True)
         dia = self.day
         if cita:
             t = dt.datetime.combine(dia, hora).timestamp() if hora else None
@@ -328,12 +326,12 @@ class Panel:
             trabajo = lambda g, d=dia if self.picked else None: g.crear_tarea(texto, d)
 
         def listo(_):
-            self.avisar("Guardado")
+            self.avisar(tr("Guardado"))
             self.cargar()
         self.nuevo.set_text("")
         self.hora.set_text("")
-        self.avisar("Guardando…")
-        self.en_hilo(trabajo, listo, f"No se pudo guardar «{texto}»")
+        self.avisar(tr("Guardando…"))
+        self.en_hilo(trabajo, listo, tr("No se pudo guardar «{}»").format(texto))
 
     def marcar(self, t):
         t["hecha"] = not t.get("hecha")
@@ -342,13 +340,13 @@ class Panel:
         else:
             self.hechas.remove(t)
         self.pintar_tareas()
-        self.en_hilo(lambda g, h=t["hecha"]: g.marcar(t, h), lambda _: None, "No se pudo guardar el cambio")
+        self.en_hilo(lambda g, h=t["hecha"]: g.marcar(t, h), lambda _: None, tr("No se pudo guardar el cambio"))
 
     def pintar_citas(self):
         d = self.day
-        cerca = {0: "Hoy, ", 1: "Mañana, ", -1: "Ayer, "}.get((d - self.today).days, "")
+        cerca = {0: tr("Hoy, "), 1: tr("Mañana, "), -1: tr("Ayer, ")}.get((d - self.today).days, "")
         self.dia.set_text(f"{cerca}{DIAS[d.weekday()]} {d.day}" if cerca else
-                          f"{DIAS[d.weekday()].capitalize()} {d.day} de {MESES[d.month - 1].lower()}")
+                          f"{DIAS[d.weekday()].capitalize()}{'' if ES else ','} {dia_mes(d)}")
         for w in self.lista_citas.get_children():
             w.destroy()
         for c in self.citas.get(d, []):
@@ -356,12 +354,12 @@ class Panel:
             barra = label("", margin_top=1)
             barra.set_markup(f"<span color='{c['color'][:7]}'>┃</span>")
             f.pack_start(barra, False, False, 0)
-            h = time.strftime("%I:%M %p", time.localtime(c["t"])).lstrip("0") if c["t"] else "Todo el día"
+            h = time.strftime("%I:%M %p", time.localtime(c["t"])).lstrip("0") if c["t"] else tr("Todo el día")
             f.pack_start(label(h, "hora", xalign=0, width_chars=11), False, False, 0)
             f.pack_start(label(c["texto"], xalign=0, ellipsize=Pango.EllipsizeMode.END, tooltip_text=c["texto"]), True, True, 0)
             self.lista_citas.pack_start(f, False, False, 0)
         if not self.citas.get(d):
-            self.lista_citas.pack_start(label("Sin citas este día", "dim", xalign=0), False, False, 0)
+            self.lista_citas.pack_start(label(tr("Sin citas este día"), "dim", xalign=0), False, False, 0)
         self.lista_citas.show_all()
 
     def pintar_tareas(self):
@@ -379,11 +377,11 @@ class Panel:
             f.pack_start(e, True, True, 0)
             if t["vence"] and not t.get("hecha"):
                 n = (t["vence"] - self.today).days
-                cuando = {0: "hoy", 1: "mañana", -1: "ayer"}.get(n) or \
+                cuando = {0: tr("hoy"), 1: tr("mañana"), -1: tr("ayer")}.get(n) or \
                     (f"{DIAS[t['vence'].weekday()][:3]} {t['vence'].day}" if 0 < n < 7 else
-                     f"{t['vence'].day} {MESES[t['vence'].month - 1][:3].lower()}")
+                     dia_mes_corto(t["vence"]))
                 f.pack_start(label(cuando, "tarde" if n < 0 else "vence"), False, False, 0)
-            b = Gtk.Button(tooltip_text="Marcar como pendiente" if t.get("hecha") else "Marcar como hecha")
+            b = Gtk.Button(tooltip_text=tr("Marcar como pendiente") if t.get("hecha") else tr("Marcar como hecha"))
             b.add(f)
             b.get_style_context().add_class("tarea")
             if t.get("hecha"):
@@ -391,7 +389,7 @@ class Panel:
             b.connect("clicked", lambda _b, t=t: self.marcar(t))
             self.lista_tareas.pack_start(b, False, False, 0)
         if not visibles:
-            self.lista_tareas.pack_start(label("Cargando…" if self.tareas is None else "Nada pendiente", "dim", xalign=0), False, False, 0)
+            self.lista_tareas.pack_start(label(tr("Cargando…") if self.tareas is None else tr("Nada pendiente"), "dim", xalign=0), False, False, 0)
         self.lista_tareas.show_all()
 
     def refresh(self):
@@ -399,11 +397,11 @@ class Panel:
         self.pintar_tareas()
         self.avisar()
         t = self.today
-        self.title.set_text(f"{MESES[self.month - 1]} {self.year}")
-        self.foot.get_child().set_text(f"Hoy: {DIAS[t.weekday()]}, {t.day} de {MESES[t.month - 1].lower()}")
+        self.title.set_text(f"{MESES[self.month - 1].capitalize()} {self.year}")
+        self.foot.get_child().set_text(tr("Hoy: {}, {}").format(DIAS[t.weekday()], dia_mes(t)))
         for child in self.grid.get_children():
             child.destroy()
-        for col, name in enumerate("Lu Ma Mi Ju Vi Sá Do".split()):
+        for col, name in enumerate(tr("Lu Ma Mi Ju Vi Sá Do").split()):
             self.grid.attach(label(name, "dim"), col, 0, 1, 1)
         # Siempre 6 semanas, para que el panel no cambie de alto
         first = dt.date(self.year, self.month, 1)

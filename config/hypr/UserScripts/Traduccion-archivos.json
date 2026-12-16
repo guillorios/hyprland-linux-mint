@@ -1,0 +1,222 @@
+{
+ "hypr/hyprlock.conf": [
+  [
+   "$(date +'%A  ·  %-d de %B' |",
+   "$(LC_ALL=C date +'%A  ·  %B %-d' |"
+  ],
+  [
+   "echo \"Hola, $(",
+   "echo \"Hello, $("
+  ],
+  [
+   "Escribe tu contraseña</span>",
+   "Type your password</span>"
+  ],
+  [
+   "Contraseña incorrecta, inténtalo de nuevo (",
+   "Wrong password, try again ("
+  ]
+ ],
+ "swaync/config.json": [
+  [
+   "\"text\": \"Notificaciones\"",
+   "\"text\": \"Notifications\""
+  ],
+  [
+   "󰆴  Limpiar\"",
+   "󰆴  Clear\""
+  ],
+  [
+   "\"text\": \"No molestar\"",
+   "\"text\": \"Do not disturb\""
+  ]
+ ],
+ "wlogout/layout": [
+  [
+   "\"text\" : \"Bloquear\"",
+   "\"text\" : \"Lock\""
+  ],
+  [
+   "\"text\" : \"Reiniciar\"",
+   "\"text\" : \"Reboot\""
+  ],
+  [
+   "\"text\" : \"Apagar\"",
+   "\"text\" : \"Shutdown\""
+  ],
+  [
+   "\"text\" : \"Cerrar sesión\"",
+   "\"text\" : \"Logout\""
+  ],
+  [
+   "\"text\" : \"Suspender\"",
+   "\"text\" : \"Suspend\""
+  ],
+  [
+   "\"text\" : \"Hibernar\"",
+   "\"text\" : \"Hibernate\""
+  ]
+ ],
+ "ags/modules/overview/windowcontent.js": [
+  [
+   "label: 'Escribe para buscar'",
+   "label: 'Type to search'"
+  ]
+ ],
+ "ags/modules/overview/searchbuttons.js": [
+  [
+   "name: 'Buscar en internet'",
+   "name: 'Search the web'"
+  ]
+ ],
+ "hypr/scripts/ClipManager.sh": [
+  [
+   "msg='👀 **nota**  CTRL SUPR = borrar esa   o   ALT SUPR = borrar todo el portapapeles'",
+   "msg='👀 **note**  CTRL DEL = cliphist del (entry)   or   ALT DEL - cliphist wipe (all)'"
+  ]
+ ],
+ "hypr/scripts/RofiSearch.sh": [
+  [
+   "msg='‼️ **nota** ‼️ busca con tu navegador de siempre'",
+   "msg='‼️ **note** ‼️ search via default web browser'"
+  ]
+ ],
+ "hypr/scripts/RofiEmoji.sh": [
+  [
+   "msg='** nota ** 👀 Clic o Enter para escoger || Ctrl V para pegar'",
+   "msg='** note ** 👀 Click or Return to choose || Ctrl V to Paste'"
+  ]
+ ],
+ "hypr/scripts/WaybarStyles.sh": [
+  [
+   "msg=' 🎌 NOTA: algunos ESTILOS no se llevan bien con algunas FORMAS'",
+   "msg=' 🎌 NOTE: Some waybar STYLES NOT fully compatible with some LAYOUTS'"
+  ]
+ ],
+ "hypr/scripts/WaybarLayout.sh": [
+  [
+   "msg=' 🎌 NOTA: algunas FORMAS no se llevan bien con algunos ESTILOS'",
+   "msg=' 🎌 NOTE: Some waybar LAYOUT NOT fully compatible with some STYLES'"
+  ]
+ ],
+ "rofi/config-calc.rasi": [
+  [
+   "placeholder: \" 🧮 Calcular\"",
+   "placeholder: \" 🧮 Calculate\""
+  ]
+ ],
+ "rofi/config-clipboard.rasi": [
+  [
+   "placeholder: \" 📋 Buscar en el portapapeles \"",
+   "placeholder: \" 📋 Search  Clipboard \""
+  ]
+ ],
+ "rofi/config-keybinds.rasi": [
+  [
+   "placeholder: \" 🧮 Buscar atajos\"",
+   "placeholder: \" 🧮 Search Keybinds\""
+  ]
+ ],
+ "rofi/config-search.rasi": [
+  [
+   "placeholder: \" 🔎 Buscar en Google\"",
+   "placeholder: \" 🔎 Google Search\""
+  ]
+ ],
+ "rofi/config-emoji.rasi": [
+  [
+   "placeholder: \" 💫 Buscar emojis\"",
+   "placeholder: \" 💫 Search / Choose Emoji's\""
+  ]
+ ],
+ "rofi/config-Animations.rasi": [
+  [
+   "placeholder: \" ✨ Buscar o escoger animaciones\"",
+   "placeholder: \" ✨ Search / Choose which Animations to load\""
+  ]
+ ],
+ "rofi/config-rofi-theme.rasi": [
+  [
+   "placeholder: \" ⬇️  Escoge el tema de los menús\"",
+   "placeholder: \" ⬇️  Select Which Rofi Theme wanted to apply\""
+  ]
+ ],
+ "rofi/config-waybar-style.rasi": [
+  [
+   "placeholder: \" 🖼️  Escoge el estilo de la barra\"",
+   "placeholder: \" 🖼️  Search / Choose Waybar Style\""
+  ]
+ ],
+ "rofi/config-waybar-layout.rasi": [
+  [
+   "placeholder: \" 🖼️  Escoge la forma de la barra\"",
+   "placeholder: \" 🖼️  Search / Choose Waybar Layout\""
+  ]
+ ],
+ "rofi/config-wallpaper-effect.rasi": [
+  [
+   "placeholder: \" 🏙️ Escoge el efecto del fondo\"",
+   "placeholder: \" 🏙️ Search / Choose desired wallpaper effect\""
+  ]
+ ],
+ "rofi/config-wallpaper.rasi": [
+  [
+   "placeholder: \" 🎞️ Escoge el fondo\"",
+   "placeholder: \" 🎞️ Search / Choose Wallpaper\""
+  ]
+ ],
+ "rofi/config-zsh-theme.rasi": [
+  [
+   "placeholder: \" 🪟  Escoge el tema de ZSH\"",
+   "placeholder: \" 🪟  Search / Choose ZSH theme\""
+  ]
+ ],
+ "rofi/config-kitty-theme.rasi": [
+  [
+   "placeholder: \" 🐾  Escoge el tema: Enter lo muestra; CTRL S lo pone\"",
+   "placeholder: \" 🐾  Choose Kitty theme: Enter to Preview; CTRL S to Apply\""
+  ]
+ ],
+ "rofi/config-Monitors.rasi": [
+  [
+   "placeholder: \" 💻 Escoge el perfil de pantallas\"",
+   "placeholder: \" 💻 Search / Choose which Monitor Profiles to load\""
+  ]
+ ],
+ "rofi/config-edit.rasi": [
+  [
+   "placeholder: \" 💫  Personalizar KooL Hyprland  💫\"",
+   "placeholder: \" 💫  Customize KooL Hyprland  💫\""
+  ]
+ ],
+ "rofi/config-rofi-Beats.rasi": [
+  [
+   "placeholder: \" 📻 Escoge la música o la emisora\"",
+   "placeholder: \"📻 Choose Media or Stations to play\""
+  ]
+ ],
+ "rofi/config-rofi-Beats-menu.rasi": [
+  [
+   "placeholder: \" 📻 Escoge de dónde sale la música\"",
+   "placeholder: \" 📻 Choose Music Source\""
+  ]
+ ],
+ "rofi/config-aplicaciones.rasi": [
+  [
+   "\"󰕰  Todas\"",
+   "\"󰕰  All\""
+  ],
+  [
+   "\"󰖯  Ventanas\"",
+   "\"󰖯  Windows\""
+  ],
+  [
+   "\"󰉋  Archivos\"",
+   "\"󰉋  Files\""
+  ],
+  [
+   "\"󰆍  Comandos\"",
+   "\"󰆍  Commands\""
+  ]
+ ]
+}

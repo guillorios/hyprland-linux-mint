@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from Traduccion import tr
 
 CACHE = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "rofi-categorias"
 HISTORIAL = CACHE.parent / "rofi3.druncache"
@@ -16,18 +17,18 @@ HISTORIAL = CACHE.parent / "rofi3.druncache"
 # Orden de la columna: (nombre visible, categorías de Cinnamon que incluye)
 CATEGORIAS = [
     ("󰖟  Internet", ["applications-internet"]),
-    ("󰀻  Apps web", ["chrome-apps", "microsoft-edge", "google-chrome"]),
-    ("󰈙  Oficina", ["applications-office"]),
-    ("󰦬  Herramientas", ["applications-accessories"]),
-    ("󰏘  Gráficos", ["applications-graphics"]),
-    ("󰎁  Sonido y vídeo", ["applications-multimedia", "davinci"]),
-    ("󰅩  Programación", ["applications-development"]),
-    ("󰊴  Juegos", ["applications-games"]),
-    ("󰂓  Ciencia", ["applications-science", "applications-electronics", "applications-education"]),
-    ("󰒓  Preferencias", ["preferences-desktop"]),
-    ("󰍛  Sistema", ["preferences-system", "applications-system"]),
+    (tr("󰀻  Apps web"), ["chrome-apps", "microsoft-edge", "google-chrome"]),
+    (tr("󰈙  Oficina"), ["applications-office"]),
+    (tr("󰦬  Herramientas"), ["applications-accessories"]),
+    (tr("󰏘  Gráficos"), ["applications-graphics"]),
+    (tr("󰎁  Sonido y vídeo"), ["applications-multimedia", "davinci"]),
+    (tr("󰅩  Programación"), ["applications-development"]),
+    (tr("󰊴  Juegos"), ["applications-games"]),
+    (tr("󰂓  Ciencia"), ["applications-science", "applications-electronics", "applications-education"]),
+    (tr("󰒓  Preferencias"), ["preferences-desktop"]),
+    (tr("󰍛  Sistema"), ["preferences-system", "applications-system"]),
 ]
-OTRAS = "󰇘  Otras"
+OTRAS = tr("󰇘  Otras")
 OCULTAS = {"rofi.desktop", "rofi-theme-selector.desktop"}
 
 

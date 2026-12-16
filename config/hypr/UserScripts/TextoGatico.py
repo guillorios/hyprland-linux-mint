@@ -17,6 +17,8 @@ import sys
 import time
 from pathlib import Path
 
+from Traduccion import tr
+
 VOZ = True                  # False: avisos con texto normal
 LARGO = 30                  # letras como máximo
 CALOR, FRESCO = 90, 84      # °C: avisa desde / deja de avisar por debajo
@@ -103,7 +105,7 @@ def ventana(v, sesiones):
                 carpeta = m[1].rstrip("/").rsplit("/", 1)[-1]
                 nombre = "Terminal" + ("" if carpeta in ("", "~") else f" · {carpeta}")
         return icono, color, corto(nombre or clase)
-    return "󰖯", "#c0caf5", corto(t or clase or "Ventana")
+    return "󰖯", "#c0caf5", corto(t or clase or tr("Ventana"))
 
 
 # ---------- Estado del equipo ----------
@@ -283,11 +285,11 @@ def reloj(ahora):
         if d and d.get("pausa") is None and d["fin"] <= ahora:
             if d["fase"] == "trabajo" and ahora - d["fin"] < 60:
                 guardar(RELOJ, {"fase": "descanso", "fin": ahora + DESCANSO * 60})
-                notificar("¡A estirarse!", f"Terminó el tiempo de trabajo. Descansa {DESCANSO} minutos.")
+                notificar(tr("¡A estirarse!"), tr("Terminó el tiempo de trabajo. Descansa {} minutos.").format(DESCANSO))
             else:
                 RELOJ.unlink(missing_ok=True)
                 if d["fase"] == "descanso":
-                    notificar("Se acabó el descanso", "Haz clic en el texto del gatico para empezar otra vez.")
+                    notificar(tr("Se acabó el descanso"), tr("Haz clic en el texto del gatico para empezar otra vez."))
     return None
 
 
@@ -311,41 +313,41 @@ def avisos(eq, sesiones, activa, cita, sin_red, vistos, ahora):
     r = []
     if eq.calor(ahora):
         g = eq.grados
-        r.append(("calor", "󰔏", "#ff6b6b", f"CPU a {g} °C hace rato", f"¡Uf, qué calor! {g} °C", "abrir el monitor", None))
+        r.append(("calor", "󰔏", "#ff6b6b", tr("CPU a {} °C hace rato").format(g), tr("¡Uf, qué calor! {} °C").format(g), tr("abrir el monitor"), None))
     n = eq.bateria()
     if n is None:
         (DIR / "visto-bateria").unlink(missing_ok=True)
     elif "bateria" not in vistos:
-        r.append(("bateria", "󰂃", "#ff6b6b", f"Batería al {n} %", f"¡Me apago! Queda {n} %", "quitar el aviso", None))
+        r.append(("bateria", "󰂃", "#ff6b6b", tr("Batería al {} %").format(n), tr("¡Me apago! Queda {} %").format(n), tr("quitar el aviso"), None))
     if sin_red:
-        r.append(("red", "󰤮", "#ff9e64", "Sin internet", "¿Y el internet? No hay", "abrir el panel de wifi", None))
+        r.append(("red", "󰤮", "#ff9e64", tr("Sin internet"), tr("¿Y el internet? No hay"), tr("abrir el panel de wifi"), None))
     libres = eq.disco()
     if libres is not None and "disco" not in vistos:
-        r.append(("disco", "󰋊", "#ff9e64", f"Disco: quedan {libres:.0f} GB", f"¡No quepo! Quedan {libres:.0f} GB",
-                  "ver qué ocupa espacio", None))
+        r.append(("disco", "󰋊", "#ff9e64", tr("Disco: quedan {:.0f} GB").format(libres), tr("¡No quepo! Quedan {:.0f} GB").format(libres),
+                  tr("ver qué ocupa espacio"), None))
     fuera = [s for s in sesiones.values() if s.get("direccion") != activa or not activa]
     for estado, icono, color, texto, voz in (
-            ("espera", "󰚩", "#ffd166", "Claude: te espera", "Claude pregunta, ¡ven!"),
-            ("error", "󰚩", "#ff6b6b", "Claude: se detuvo", "Claude se tropezó, ¡ven!"),
-            ("fin", "󰄬", "#a6e3a1", "Claude: terminó", "Claude ya terminó, ¡ven!"),
-            ("trabajando", "󰚩", "#d8b4fe", "Claude: trabajando…", "Claude anda trabajando…")):
+            ("espera", "󰚩", "#ffd166", tr("Claude: te espera"), tr("Claude pregunta, ¡ven!")),
+            ("error", "󰚩", "#ff6b6b", tr("Claude: se detuvo"), tr("Claude se tropezó, ¡ven!")),
+            ("fin", "󰄬", "#a6e3a1", tr("Claude: terminó"), tr("Claude ya terminó, ¡ven!")),
+            ("trabajando", "󰚩", "#d8b4fe", tr("Claude: trabajando…"), tr("Claude anda trabajando…"))):
         if estado == "trabajando" and cita:
             m = round((cita["t"] - ahora) / 60)
             t = corto(cita["texto"], 16)
-            cuando = f"en {m} min" if m > 0 else "ahora"
-            r.append(("cita", "󰃰", "#7dcfff", f"{t} {cuando}", f"{t} {cuando}, ¡corre!", "abrir el calendario",
+            cuando = tr("en {} min").format(m) if m > 0 else tr("ahora")
+            r.append(("cita", "󰃰", "#7dcfff", f"{t} {cuando}", tr("{} {}, ¡corre!").format(t, cuando), tr("abrir el calendario"),
                       f"cita{cita['id']}{cita['t']}"))
         s = [x for x in fuera if x["estado"] == estado]
         if s:
             s = max(s, key=lambda x: x["hora"])
-            r.append(("claude", icono, color, texto, voz, "ir a su terminal", s.get("direccion")))
+            r.append(("claude", icono, color, texto, voz, tr("ir a su terminal"), s.get("direccion")))
     return r
 
 
 def gatico(uso):
     if PASEO.exists():
-        return "me fui a pasear"
-    return "zzz… todo tranquilo" if uso < 8 else "¡uf, cuánto trabajo!" if uso > 50 else "aquí, haciendo ejercicio"
+        return tr("me fui a pasear")
+    return tr("zzz… todo tranquilo") if uso < 8 else tr("¡uf, cuánto trabajo!") if uso > 50 else tr("aquí, haciendo ejercicio")
 
 
 def barra():
@@ -374,11 +376,11 @@ def barra():
             if clave == "cita" or color == "#d8b4fe":
                 clase = "suave"
         else:
-            clave, clic, extra, clase = "menu", "temporizador y pendientes", None, "ventana"
+            clave, clic, extra, clase = "menu", tr("temporizador y pendientes"), None, "ventana"
             if activa:
                 icono, color, texto = ventana(v, sesiones)
             else:
-                icono, color, texto = "󰄛", "#ff9e64", gatico(uso) if VOZ else "Escritorio"
+                icono, color, texto = "󰄛", "#ff9e64", gatico(uso) if VOZ else tr("Escritorio")
         salida = ""
         if crono:
             fase, seg, pausa = crono
@@ -387,8 +389,8 @@ def barra():
             salida = f'<span color="{c}">{"󰏤" if pausa else i} {seg // 60:02}:{seg % 60:02}</span>  '
         salida += f'<span color="{color}">{icono}</span> {html.escape(texto)}'
         pista = [html.escape(re.sub(r"^[◐◑◒◓✳·] ", "", v["title"]))] if activa and v.get("title") else []
-        pista += ["También: " + html.escape(a[3]) for a in lista[1:]]
-        pista.append(f"Clic: {clic}" + ("" if clave == "menu" else "\nClic derecho: temporizador y pendientes"))
+        pista += [tr("También: ") + html.escape(a[3]) for a in lista[1:]]
+        pista.append(tr("Clic: {}").format(clic) + ("" if clave == "menu" else tr("\nClic derecho: temporizador y pendientes")))
         linea = json.dumps({"text": salida, "class": clase, "tooltip": "\n".join(pista)}, ensure_ascii=False)
         if linea != ultimo:
             print(linea, flush=True)

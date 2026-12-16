@@ -8,6 +8,7 @@ import json
 import os
 import subprocess
 import time
+import sys
 
 HYPR = bool(os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")) and not os.environ.get("BT_PANEL_X11")
 os.environ["GDK_BACKEND"] = "wayland" if HYPR else "x11"
@@ -18,6 +19,9 @@ if HYPR:
     gi.require_version("GtkLayerShell", "0.1")
     from gi.repository import GtkLayerShell as Layer
 from gi.repository import Gdk, Gio, GLib, Gtk, Pango
+
+sys.path.insert(0, os.path.expanduser("~/.config/hypr/UserScripts"))
+from Traduccion import tr
 
 WIDTH = 340
 STAMP = os.path.join(GLib.get_user_runtime_dir(), "bluetooth-panel.closed")
@@ -73,12 +77,12 @@ def prop(proxy, name, default=None):
 def explain(err):
     text = err.message.lower()
     if "auth" in text or "rejected" in text:
-        return "Emparejamiento rechazado"
+        return tr("Emparejamiento rechazado")
     if "profile" in text and "unavailable" in text:
-        return "Sin perfil de audio disponible"
+        return tr("Sin perfil de audio disponible")
     if any(k in text for k in ("timeout", "timed out", "host is down", "abort", "refused", "no reply", "doesn't exist")):
-        return "No responde. ¿Está encendido y cerca?"
-    return "No se pudo conectar"
+        return tr("No responde. ¿Está encendido y cerca?")
+    return tr("No se pudo conectar")
 
 
 class Panel:
@@ -215,7 +219,7 @@ class Panel:
         self.scan_text = label("")
         self.scan_row = self.foot(G["search"], self.scan_text, self.toggle_scan)
         box.pack_start(self.scan_row, False, False, 0)
-        box.pack_start(self.foot(G["gear"], label("Administrar dispositivos"), self.open_manager), False, False, 0)
+        box.pack_start(self.foot(G["gear"], label(tr("Administrar dispositivos")), self.open_manager), False, False, 0)
         return box
 
     def foot(self, glyph, text, callback):
@@ -257,7 +261,7 @@ class Panel:
         self.switch.set_sensitive(adapter is not None)
         self.switch.set_active(powered)
         self.scan_row.set_sensitive(powered)
-        self.scan_text.set_text("Buscando… (pulsa para parar)" if scanning else "Buscar dispositivos nuevos")
+        self.scan_text.set_text(tr("Buscando… (pulsa para parar)") if scanning else tr("Buscar dispositivos nuevos"))
         mine, others = [], []
         for dev in self.proxies(DEVICE) if powered else []:
             if prop(dev, "Paired") or prop(dev, "Trusted") or prop(dev, "Connected"):
@@ -267,16 +271,16 @@ class Panel:
         mine.sort(key=lambda d: (not prop(d, "Connected"), prop(d, "Alias", "").lower()))
         others.sort(key=lambda d: prop(d, "Alias", "").lower())
         if not powered:
-            self.note("El Bluetooth está apagado" if adapter else "No se encontró adaptador Bluetooth")
+            self.note(tr("El Bluetooth está apagado") if adapter else tr("No se encontró adaptador Bluetooth"))
         elif not mine and not scanning:
-            self.note("No hay dispositivos guardados")
+            self.note(tr("No hay dispositivos guardados"))
         for title, devs in (("MIS DISPOSITIVOS", mine), ("DISPONIBLES", others)):
             if devs:
                 self.list.pack_start(label(title, "section", margin_start=8, margin_top=4), False, False, 2)
             for dev in devs:
                 self.add_row(dev)
         if scanning and not others:
-            self.note("Pon el dispositivo en modo emparejamiento…")
+            self.note(tr("Pon el dispositivo en modo emparejamiento…"))
         self.list.show_all()
 
     def note(self, text):
@@ -286,8 +290,8 @@ class Panel:
         path, connected = dev.get_object_path(), prop(dev, "Connected", False)
         status, error = self.busy.get(path), self.errors.get(path)
         if not status:
-            status = ("Conectado · pulsa para desconectar" if connected else
-                      "Guardado" if prop(dev, "Paired") else "Sin emparejar")
+            status = (tr("Conectado · pulsa para desconectar") if connected else
+                      tr("Guardado") if prop(dev, "Paired") else tr("Sin emparejar"))
         kind = prop(dev, "Icon", "")
         glyph = next((g for k, g in KINDS if kind.startswith(k)), G["bt"])
         row = Gtk.Box(spacing=12)
@@ -359,7 +363,7 @@ class Panel:
             self.queue()
 
         def connect():
-            self.busy[path] = "Conectando…"
+            self.busy[path] = tr("Conectando…")
             self.queue()
             self.call(dev, "Connect", None, end, end)
 
@@ -367,14 +371,14 @@ class Panel:
             self.set_prop(dev, "Trusted", True, connect, lambda e: connect())
 
         if prop(dev, "Connected"):
-            self.busy[path] = "Desconectando…"
+            self.busy[path] = tr("Desconectando…")
             self.call(dev, "Disconnect", None, end, end)
         else:
             self.stop_scan()    # buscar y conectar a la vez suele fallar
             if prop(dev, "Paired"):
                 connect()
             else:
-                self.busy[path] = "Emparejando…"
+                self.busy[path] = tr("Emparejando…")
                 self.call(dev, "Pair", None, trust, end)
         self.queue()
 

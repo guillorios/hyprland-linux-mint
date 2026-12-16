@@ -4,6 +4,7 @@
 EsquinasBloqueo.py clima | bateria
 """
 import json, os, re, subprocess, sys
+from Traduccion import tr
 
 AMARILLO, ROSA, AZUL, CELESTE = "#ffd36e", "#ff8ad8", "#7da6ff", "#5cc8ff"
 VERDE, NARANJA, ROJO = "#9cf57a", "#ffb86c", "#ff7a93"
@@ -48,8 +49,8 @@ def bateria():
     c = VERDE if nivel > 50 else NARANJA if nivel > 20 else ROJO
     icono = "\U000f0079" if nivel >= 95 else chr(0xf007a + max(0, min(8, nivel // 10 - 1)))
     if estado == "Charging":
-        return pinta("\U000f0084", AMARILLO) + f" {nivel}%  cargando"
-    texto = {"Full": "llena", "Not charging": "enchufado"}.get(estado, "con batería")
+        return pinta("\U000f0084", AMARILLO) + f" {nivel}%  {tr('cargando')}"
+    texto = {"Full": tr("llena"), "Not charging": tr("enchufado")}.get(estado, tr("con batería"))
     enchufe = "  " + pinta("\U000f06a5", AMARILLO) if estado in ("Full", "Not charging") else ""
     return pinta(icono, c) + f" {nivel}%{enchufe}  {texto}"
 

@@ -1,6 +1,7 @@
 #!/usr/bin/python3
 """Mayusculas y Bloq Num para waybar, segun el teclado principal de Hyprland."""
 import json, os, select, socket, sys
+from Traduccion import tr
 SOCK = f"{os.environ['XDG_RUNTIME_DIR']}/hypr/{os.environ['HYPRLAND_INSTANCE_SIGNATURE']}/.socket.sock"
 
 def leer():
@@ -26,6 +27,6 @@ while not espera.poll(300):
     if ahora != antes:
         antes = ahora
         pinta = lambda t, on: f"<span color='#b9f27c'>{t}</span>" if on else f"<span alpha='35%'>{t}</span>"
-        si = lambda on: "activado" if on else "desactivado"
+        si = lambda on: tr("activado") if on else tr("desactivado")
         print(json.dumps({"text": "<span size='112%'>" + pinta("󰯫", ahora[0]) + " " + pinta("󰎦", ahora[1]) + "</span>",
-                          "tooltip": f"Mayúsculas: {si(ahora[0])}\nBloq Num: {si(ahora[1])}"}), flush=True)
+                          "tooltip": tr("Mayúsculas: {}\nBloq Num: {}").format(si(ahora[0]), si(ahora[1]))}), flush=True)

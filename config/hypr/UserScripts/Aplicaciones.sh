@@ -33,4 +33,5 @@ while IFS= read -r nombre; do
     n=$((n + 1))
 done < <(cat "$cache/modos" 2>/dev/null)
 
-exec rofi -show drun -modi "$modos,window,filebrowser,run" -config ~/.config/rofi/config-aplicaciones.rasi "$@"
+aviso=$("$dir/Traduccion.py" tr "Buscar aplicaciones…   (Tab: cambiar de categoría)")
+exec rofi -show drun -theme-str "entry { placeholder: \"$aviso\"; }" -modi "$modos,window,filebrowser,run" -config ~/.config/rofi/config-aplicaciones.rasi "$@"

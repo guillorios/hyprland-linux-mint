@@ -24,8 +24,11 @@ window { background: transparent; }
 };
 
 // ---- Reloj ----
-const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
-const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto',
+// Idioma: el que elige el panel de configuración (Super+C)
+const INGLES = Utils.exec(`${Utils.HOME}/.config/hypr/UserScripts/Traduccion.py`).trim() === 'en';
+const DIAS = INGLES ? ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] : ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const MESES = INGLES ? ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
+    'September', 'October', 'November', 'December'] : ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto',
     'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const p2 = n => String(n).padStart(2, '0');
 const now = Variable(new Date(), { poll: [1000, () => new Date()] });
@@ -34,7 +37,8 @@ const digital = () => Widget.Box({ vertical: true, widthRequest: 400, children: 
     Widget.Label({ class_name: 'dig-h', xalign: 0.5,
         label: now.bind().as(d => `${p2(d.getHours())}:${p2(d.getMinutes())}`) }),
     Widget.Label({ class_name: 'dig-f', xalign: 0.5,
-        label: now.bind().as(d => `${DIAS[d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()]}`) }),
+        label: now.bind().as(d => INGLES ? `${DIAS[d.getDay()]}, ${MESES[d.getMonth()]} ${d.getDate()}`
+            : `${DIAS[d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()]}`) }),
 ]});
 
 // ---- Sistema (valores de 0 a 1) ----
@@ -57,7 +61,7 @@ function readStats() {
     };
 }
 const stats = Variable(readStats(), { poll: [2000, readStats] });
-const ITEMS = [['cpu', 'CPU'], ['ram', 'RAM'], ['disco', 'Disco'], ...(BATERIA ? [['bat', 'Batería']] : [])];
+const ITEMS = [['cpu', 'CPU'], ['ram', 'RAM'], ['disco', INGLES ? 'Disk' : 'Disco'], ...(BATERIA ? [['bat', INGLES ? 'Battery' : 'Batería']] : [])];
 const anillos = () => Widget.Box({ class_name: 'card', vertical: true, spacing: 11, children: ITEMS.map(([k, n]) =>
     Widget.Box({ vertical: true, spacing: 4, children: [
         Widget.CircularProgress({ class_name: 'ring', rounded: true, start_at: 0.75,

@@ -8,7 +8,7 @@ SCRIPTSDIR="$HOME/.config/hypr/scripts"
 focused_monitor=$(hyprctl monitors -j | jq -r '.[] | select(.focused) | .name')
 
 mapfile -t PICS < <(find -L "$wallDIR" -type f \( -name "*.jpg" -o -name "*.jpeg" -o -name "*.png" -o -name "*.pnm" -o -name "*.tga" -o -name "*.tiff" -o -name "*.webp" -o -name "*.bmp" -o -name "*.farbfeld" -o -name "*.gif" \))
-[ ${#PICS[@]} -gt 0 ] || { notify-send "Fondos" "No hay imágenes en $wallDIR"; exit 1; }
+[ ${#PICS[@]} -gt 0 ] || { notify-send "$("$HOME/.config/hypr/UserScripts/Traduccion.py" tr Fondos)" "$("$HOME/.config/hypr/UserScripts/Traduccion.py" tr "No hay imágenes en") $wallDIR"; exit 1; }
 RANDOMPICS=${PICS[ $RANDOM % ${#PICS[@]} ]}
 
 

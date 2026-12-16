@@ -9,6 +9,7 @@ import gi
 for lib, ver in (("Gtk", "3.0"), ("Gdk", "3.0"), ("GtkLayerShell", "0.1"), ("NM", "1.0")):
     gi.require_version(lib, ver)
 from gi.repository import Gdk, Gio, GLib, Gtk, GtkLayerShell as Layer, NM
+from Traduccion import tr
 
 WIDTH = 340
 ICONS = "󰤯󰤟󰤢󰤥󰤨"
@@ -148,7 +149,7 @@ class Panel:
         head = Gtk.Box(spacing=8)
         head.pack_start(label("Wi-Fi", "title"), True, True, 4)
         refresh = button(label("󰑐", "glyph"), self.scan)
-        refresh.set_tooltip_text("Buscar redes")
+        refresh.set_tooltip_text(tr("Buscar redes"))
         head.pack_start(refresh, False, False, 0)
         self.switch = Gtk.Switch(valign=Gtk.Align.CENTER, active=self.client.wireless_get_enabled())
         self.switch.connect("notify::active", self.on_switch)
@@ -164,7 +165,7 @@ class Panel:
         box.pack_start(Gtk.Separator(), False, False, 0)
         row = Gtk.Box(spacing=10)
         row.pack_start(label("󰒓", "glyph"), False, False, 0)
-        row.pack_start(label("Configuración de red"), False, False, 0)
+        row.pack_start(label(tr("Configuración de red")), False, False, 0)
         box.pack_start(button(row, self.open_editor), False, False, 0)
         return holder
 
@@ -230,8 +231,8 @@ class Panel:
             if name and (name not in best or ap.get_strength() > best[name].get_strength()):
                 best[name] = ap
         if not best:
-            text = ("No se encontró adaptador wifi" if not self.device else
-                    "Buscando redes…" if enabled else "El wifi está apagado")
+            text = (tr("No se encontró adaptador wifi") if not self.device else
+                    tr("Buscando redes…") if enabled else tr("El wifi está apagado"))
             self.list.pack_start(label(text, "dim", margin=12), False, False, 0)
         for name, ap in sorted(best.items(), key=lambda i: (i[0] != active_ssid, -i[1].get_strength())):
             self.add_row(name, ap, name == active_ssid)
@@ -242,8 +243,8 @@ class Panel:
     def add_row(self, name, ap, is_active):
         saved = self.profile(ap)
         connected = is_active and self.device.get_state() == NM.DeviceState.ACTIVATED
-        status = ("Conectando…" if self.busy == name or (is_active and not connected) else
-                  "Conectada · pulsa para desconectar" if connected else "Guardada" if saved else "")
+        status = (tr("Conectando…") if self.busy == name or (is_active and not connected) else
+                  tr("Conectada · pulsa para desconectar") if connected else tr("Guardada") if saved else "")
         row = Gtk.Box(spacing=12)
         row.pack_start(label(ICONS[min(4, ap.get_strength() // 20)], "glyph"), False, False, 0)
         text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.CENTER)
@@ -259,12 +260,12 @@ class Panel:
         self.list.pack_start(button(row, action, *(["active"] if is_active else [])), False, False, 0)
         if self.asking == name:
             line = Gtk.Box(spacing=6, margin_start=10, margin_end=10, margin_bottom=6)
-            self.entry = Gtk.Entry(visibility=False, placeholder_text="Contraseña", width_chars=10)
+            self.entry = Gtk.Entry(visibility=False, placeholder_text=tr("Contraseña"), width_chars=10)
             self.entry.set_icon_from_icon_name(Gtk.EntryIconPosition.SECONDARY, "view-reveal-symbolic")
             self.entry.connect("icon-press", lambda e, *_: e.set_visibility(not e.get_visibility()))
             self.entry.connect("activate", lambda *_: self.submit(name, ap))
             line.pack_start(self.entry, True, True, 0)
-            line.pack_start(button(label("Conectar"), lambda: self.submit(name, ap), "primary"), False, False, 0)
+            line.pack_start(button(label(tr("Conectar")), lambda: self.submit(name, ap), "primary"), False, False, 0)
             self.list.pack_start(line, False, False, 0)
 
     # ---- acciones ----
@@ -298,7 +299,7 @@ class Panel:
         key, sec, saved = self.entry.get_text(), security_of(ap), self.profile(ap)
         if not key or (sec == "wpa-psk" and not 8 <= len(key) <= 64):
             self.entry.set_text("")
-            self.entry.set_placeholder_text("Mínimo 8 caracteres")
+            self.entry.set_placeholder_text(tr("Mínimo 8 caracteres"))
             return
         self.start(name)
         if not saved:
@@ -367,7 +368,7 @@ class Panel:
                     return      # se eligio otra red mientras tanto
                 secrets = reason in (int(NM.ActiveConnectionStateReason.NO_SECRETS),
                                      int(NM.ActiveConnectionStateReason.LOGIN_FAILED))
-                self.fail(name, "Contraseña incorrecta" if secrets else "No se pudo conectar", secrets)
+                self.fail(name, tr("Contraseña incorrecta") if secrets else tr("No se pudo conectar"), secrets)
         self.watched = ac
         ac.connect("state-changed", changed)
         changed(ac, ac.get_state(), int(ac.get_state_reason()))
