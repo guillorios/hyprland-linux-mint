@@ -154,6 +154,7 @@ El calendario de la barra muestra y crea citas y tareas, también las de Google,
 El icono lleva la cuenta de las citas que quedan hoy.
 
 - **Abrir** lleva a la aplicación Calendario, en el día elegido, o a Endeavour, la de tareas. El otro botón actualiza al momento.
+- **Poner hora** abre un reloj que se ajusta con flechas o con la rueda del ratón. Sin hora, la cita dura todo el día.
 - **Notificaciones**: las citas, 10 minutos antes y al empezar; las tareas de hoy y las atrasadas, una vez al día desde las 8.
   Un clic abre la aplicación. Con «No molestar» quedan en el centro de notificaciones, sin sonar.
 - Se sincroniza cada 5 minutos. Si Google rechaza un cambio y la sincronización se detiene, el panel lo dice en rojo.
@@ -484,8 +485,8 @@ Muestra un solo aviso, el primero de esta lista que se cumpla. Deja el ratón en
 | Claude trabajando | Estás en otra ventana | Su terminal |
 | Ninguno | Muestra la ventana activa; sin ventanas, habla el gatico | Temporizador y pendientes |
 
-- **Temporizador**: 25 o 50 minutos, con pausa. Al terminar avisa y empiezan 5 minutos de descanso.
-- **Pendientes**: escribe qué hay que hacer y elige 30 min, 1 h, 2 h o una hora, como `3:30 pm`. Se guardan en el calendario
+- **Temporizador**: 25 o 50 minutos, con pausa. Al terminar avisa con un sonido y empiezan 5 minutos de descanso.
+- **Pendientes**: escribe qué hay que hacer y elige 30 min, 1 h, 2 h, o el día y la hora con las flechas o la rueda del ratón. Se guardan en el calendario
   del sistema, el mismo de la aplicación Calendario. También avisa de los eventos que ya tengas ahí.
 - **Ajustes**: los límites están en las primeras líneas de `~/.config/hypr/UserScripts/TextoGatico.py`. Con `VOZ = False`
   los avisos usan texto normal, como «Claude: terminó».

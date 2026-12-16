@@ -3,7 +3,6 @@
 import datetime as dt
 import json
 import os
-import re
 import subprocess
 import time
 
@@ -14,7 +13,8 @@ for lib, ver in (("Gtk", "3.0"), ("Gdk", "3.0"), ("GtkLayerShell", "0.1")):
 from gi.repository import Gdk, GLib, Gtk, GtkLayerShell as Layer, Pango
 import TextoGatico as tg
 import Barras
-from Traduccion import tr
+import SelectorHora
+from Traduccion import DIAS, dia_mes_corto, tr
 
 ANCHO = 340
 CSS = b"""
@@ -63,27 +63,6 @@ def fila(*cosas):
     for c in cosas:
         f.pack_start(c, True, True, 0)
     return f
-
-
-def leer_hora(s):
-    """14:30, 2:30 pm, 3pm o 90 (minutos). Devuelve la hora Unix o None."""
-    s = s.strip().lower().replace(".", "")
-    if re.fullmatch(r"\d{1,3}( ?min)?", s):
-        n = int(re.match(r"\d+", s)[0])
-        return time.time() + n * 60 if n else None
-    m = re.fullmatch(r"(\d{1,2})(?::(\d{2}))? ?([ap]m?)?", s)
-    if not m:
-        return None
-    h, mi = int(m[1]), int(m[2] or 0)
-    if m[3]:
-        if not 1 <= h <= 12:
-            return None
-        h = h % 12 + (12 if m[3][0] == "p" else 0)
-    if h > 23 or mi > 59:
-        return None
-    ahora = dt.datetime.now()
-    t = ahora.replace(hour=h, minute=mi, second=0, microsecond=0)
-    return (t if t > ahora else t + dt.timedelta(days=1)).timestamp()
 
 
 class Menu:
@@ -148,19 +127,32 @@ class Menu:
         caja.add(etiqueta(tr("Al terminar, {} minutos de descanso").format(tg.DESCANSO), "dim"))
         caja.add(Gtk.Separator())
 
+        self.error = etiqueta("", "mal")
         caja.add(etiqueta(tr("󰃰  Anotar un pendiente"), "titulo"))
         self.texto = Gtk.Entry(placeholder_text=tr("¿Qué hay que hacer?"))
-        self.texto.connect("activate", lambda *_: self.cuando.grab_focus())
+        self.texto.connect("activate", lambda *_: self.a_la_hora())
         caja.add(self.texto)
         caja.add(fila(*(boton(n, lambda m=m: self.anotar(time.time() + m * 60))
                         for n, m in (("30 min", 30), ("1 h", 60), ("2 h", 120)))))
-        self.cuando = Gtk.Entry(placeholder_text=tr("o una hora: 3:30 pm"), width_chars=10)
-        self.cuando.connect("activate", lambda *_: self.a_la_hora())
+        caja.add(etiqueta(tr("o elige el día y la hora:"), "dim"))
+        self.dias = 0
+        self.dia = etiqueta("")
+        self.dia.set_xalign(0.5)
         f = Gtk.Box(spacing=8)
-        f.pack_start(self.cuando, True, True, 0)
-        f.pack_start(boton(tr("Guardar"), self.a_la_hora, True), False, False, 0)
+        f.pack_start(boton("‹", lambda: self.mover_dia(-1)), False, False, 0)
+        f.pack_start(self.dia, True, True, 0)
+        f.pack_start(boton("›", lambda: self.mover_dia(1)), False, False, 0)
         caja.add(f)
-        self.error = etiqueta("", "mal")
+        self.cuando = SelectorHora.Hora(self.pintar_dia)
+        if self.cuando.minutos < 30:            # casi medianoche: la proxima media hora es mañana
+            self.dias = 1
+        f = Gtk.Box(spacing=10)
+        f.pack_start(self.cuando, True, True, 0)
+        guardar = boton(tr("Guardar"), self.a_la_hora, True)
+        guardar.set_valign(Gtk.Align.CENTER)
+        f.pack_start(guardar, False, False, 0)
+        caja.add(f)
+        self.pintar_dia()
         caja.add(self.error)
 
         citas = [c for c in tg.leer(tg.DIR / "agenda.json", []) if c["t"] > time.time()][:3]
@@ -200,14 +192,24 @@ class Menu:
         self.error.show()
         campo.grab_focus()
 
-    def a_la_hora(self):
-        t = leer_hora(self.cuando.get_text())
-        if t is None:
-            self.fallo(tr("Escribe la hora así: 3:30 pm o 15:30"), self.cuando)
-        else:
-            self.anotar(t)
+    def mover_dia(self, n):
+        self.dias = max(0, self.dias + n)
+        self.pintar_dia()
 
-    def anotar(self, t):
+    def pintar_dia(self):
+        d = dt.date.today() + dt.timedelta(days=self.dias)
+        cerca = {0: tr("Hoy, "), 1: tr("Mañana, ")}.get(self.dias)
+        self.dia.set_text(f"{cerca}{DIAS[d.weekday()]} {d.day}" if cerca else f"{DIAS[d.weekday()].capitalize()}, {dia_mes_corto(d)}")
+        self.error.hide()
+
+    def a_la_hora(self):
+        t = dt.datetime.combine(dt.date.today() + dt.timedelta(days=self.dias), self.cuando.hora()).timestamp()
+        if t <= time.time():
+            self.fallo(tr("Esa hora ya pasó: cambia la hora o el día"), self.texto)
+        else:
+            self.anotar(t, dia=True)
+
+    def anotar(self, t, dia=False):
         texto = self.texto.get_text().strip()
         if not texto:
             return self.fallo(tr("Escribe primero qué hay que hacer"), self.texto)
@@ -216,7 +218,8 @@ class Menu:
         except Exception as e:
             print(e)
             return self.fallo(tr("No se pudo guardar en el calendario"), self.texto)
-        tg.notificar(tr("Anotado"), f"{texto} · {time.strftime('%I:%M %p', time.localtime(t)).lstrip('0')}")
+        cuando = time.strftime("%I:%M %p", time.localtime(t)).lstrip("0")
+        tg.notificar(tr("Anotado"), f"{texto} · {self.dia.get_text()}, {cuando}" if dia else f"{texto} · {cuando}")
         self.app.quit()
 
     def aplicacion(self, que):

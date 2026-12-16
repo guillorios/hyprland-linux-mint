@@ -9,7 +9,6 @@ import functools
 import json
 import os
 import pickle
-import re
 import subprocess
 import sys
 import threading
@@ -23,6 +22,7 @@ for lib, ver in (("Gtk", "3.0"), ("Gdk", "3.0"), ("GtkLayerShell", "0.1")):
 from gi.repository import Gdk, GLib, Gtk, GtkLayerShell as Layer, Pango
 import Agenda
 import Barras
+import SelectorHora
 from Traduccion import DIAS, ES, MESES, dia_mes, dia_mes_corto, tr
 
 WIDTH, LADO = 340, 350          # calendario / citas y tareas
@@ -113,19 +113,6 @@ def button(text, tip, callback):
     b.set_tooltip_text(tip)
     b.connect("clicked", lambda *_: callback())
     return b
-
-
-def leer_hora(s):
-    """3:30 pm, 3pm o 15:30 -> time; None si no se entiende."""
-    m = re.fullmatch(r"(\d{1,2})(?::(\d{2}))? ?([ap]m?)?", s.strip().lower().replace(".", ""))
-    if not m:
-        return None
-    h, mi = int(m[1]), int(m[2] or 0)
-    if m[3]:
-        if not 1 <= h <= 12:
-            return None
-        h = h % 12 + (12 if m[3][0] == "p" else 0)
-    return dt.time(h, mi) if h < 24 and mi < 60 else None
 
 
 class Panel:
@@ -229,20 +216,28 @@ class Panel:
         v.pack_start(self.rodante(self.lista_citas, 130), False, False, 0)
         v.pack_start(Gtk.Separator(), False, False, 0)
         v.pack_start(self.cabeza(label(tr("󰄲  Tareas"), "sub", xalign=0), "tareas", tr("Abrir la aplicación de tareas")), False, False, 0)
-        v.pack_start(self.rodante(self.lista_tareas, 170), True, True, 0)
+        self.r_tareas = self.rodante(self.lista_tareas, 170)
+        v.pack_start(self.r_tareas, True, True, 0)
         v.pack_start(Gtk.Separator(), False, False, 0)
         self.nuevo = Gtk.Entry(placeholder_text=tr("Nueva tarea o cita…"))
-        self.nuevo.connect("activate", lambda *_: self.agregar(cita=bool(self.hora.get_text().strip())))
-        self.hora = Gtk.Entry(placeholder_text=tr("hora: 3:30 pm"), width_chars=13)
-        self.hora.connect("activate", lambda *_: self.agregar(cita=True))
+        self.nuevo.connect("activate", lambda *_: self.agregar(cita=self.con_hora))
+        self.con_hora = False
+        self.hora = SelectorHora.Hora(lambda: self.poner_hora(True))
+        self.hora.set_no_show_all(True)
+        for w in self.hora.get_children():
+            w.show_all()
+        self.b_hora = button("", tr("Elegir la hora, o quitarla"), lambda: self.poner_hora(not self.con_hora))
+        self.b_hora.get_style_context().add_class("abrir")
         v.pack_start(self.nuevo, False, False, 0)
         f = Gtk.Box(spacing=8)
-        f.pack_start(self.hora, True, True, 0)
+        f.pack_start(self.b_hora, True, True, 0)
         for texto, ayuda, cita in ((tr("Tarea"), tr("Guardar como tarea (Enter)"), False), (tr("Cita"), tr("Guardar como cita; sin hora, dura todo el día"), True)):
             b = button(texto, ayuda, lambda cita=cita: self.agregar(cita))
             b.get_style_context().add_class("fuerte")
             f.pack_start(b, False, False, 0)
         v.pack_start(f, False, False, 0)
+        v.pack_start(self.hora, False, False, 0)
+        self.poner_hora(False)
         self.nota = label("", "dim", xalign=0, ellipsize=Pango.EllipsizeMode.END)
         v.pack_start(self.nota, False, False, 0)
         return v
@@ -266,6 +261,16 @@ class Panel:
     def actualizar(self):
         self.avisar(tr("Actualizando…"))
         self.cargar(sincronizar=True)
+
+    def poner_hora(self, si):
+        """Muestra el reloj en el sitio de algunas tareas, para que el panel no crezca."""
+        self.con_hora = si
+        self.hora.set_visible(si)
+        alto = 87 if si else 170
+        self.r_tareas.set_min_content_height(min(alto, self.r_tareas.get_min_content_height()))
+        self.r_tareas.set_max_content_height(alto)
+        self.r_tareas.set_min_content_height(alto)
+        self.b_hora.get_child().set_text(f"󰥔  {self.hora.texto()}  󰅖" if si else tr("󰥔  Poner hora"))
 
     def rodante(self, hijo, alto):
         s = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, min_content_height=alto, max_content_height=alto)
@@ -341,14 +346,13 @@ class Panel:
         self.refresh()
 
     def agregar(self, cita):
-        texto, h = self.nuevo.get_text().strip(), self.hora.get_text().strip()
+        texto = self.nuevo.get_text().strip()
         if not texto:
             self.nuevo.grab_focus()
             return self.avisar(tr("Escribe primero qué hay que hacer"), True)
-        hora = leer_hora(h) if h else None
-        if cita and h and hora is None:
-            self.hora.grab_focus()
-            return self.avisar(tr("Escribe la hora así: 3:30 pm o 15:30"), True)
+        if self.con_hora and not cita:
+            return self.avisar(tr("Las tareas no llevan hora: usa Cita"), True)
+        hora = self.hora.hora() if self.con_hora else None
         dia = self.day
         if cita:
             t = dt.datetime.combine(dia, hora).timestamp() if hora else None
@@ -360,7 +364,7 @@ class Panel:
             self.avisar(tr("Guardado"))
             self.cargar()
         self.nuevo.set_text("")
-        self.hora.set_text("")
+        self.poner_hora(False)
         self.avisar(tr("Guardando…"))
         self.en_hilo(trabajo, listo, tr("No se pudo guardar «{}»").format(texto))
 

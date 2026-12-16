@@ -273,7 +273,13 @@ class Agenda:
 RELOJ = DIR / "temporizador.json"
 
 
-def notificar(titulo, texto):
+SONIDO = "/usr/share/sounds/freedesktop/stereo/complete.oga"       # al terminar el trabajo y el descanso
+
+
+def notificar(titulo, texto, sonido=False):
+    if sonido:                                  # con «No molestar» no suena
+        subprocess.Popen(["sh", "-c", '[ "$(timeout 3 swaync-client -D -sw)" = true ] || exec paplay "$1"', "sh", SONIDO],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     subprocess.Popen(["notify-send", "-a", "Gatico", "-i", "alarm-clock", "--", titulo, texto],
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
@@ -293,11 +299,11 @@ def reloj(ahora):
         if d and d.get("pausa") is None and d["fin"] <= ahora:
             if d["fase"] == "trabajo" and ahora - d["fin"] < 60:
                 guardar(RELOJ, {"fase": "descanso", "fin": ahora + DESCANSO * 60})
-                notificar(tr("¡A estirarse!"), tr("Terminó el tiempo de trabajo. Descansa {} minutos.").format(DESCANSO))
+                notificar(tr("¡A estirarse!"), tr("Terminó el tiempo de trabajo. Descansa {} minutos.").format(DESCANSO), sonido=True)
             else:
                 RELOJ.unlink(missing_ok=True)
                 if d["fase"] == "descanso":
-                    notificar(tr("Se acabó el descanso"), tr("Haz clic en el texto del gatico para empezar otra vez."))
+                    notificar(tr("Se acabó el descanso"), tr("Haz clic en el texto del gatico para empezar otra vez."), sonido=True)
     return None
 
 

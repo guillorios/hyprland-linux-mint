@@ -87,7 +87,7 @@ instalar_programas() {
     sudo apt-get install -y \
         hyprland hypridle hyprlock hyprsunset hyprpicker xdg-desktop-portal-hyprland waybar \
         sway-notification-center wlogout kitty thunar nemo mate-polkit \
-        grim slurp wl-clipboard cliphist cava playerctl bluez speech-dispatcher speech-dispatcher-espeak-ng pavucontrol pamixer pulseaudio-utils brightnessctl \
+        grim slurp wl-clipboard cliphist cava playerctl bluez speech-dispatcher speech-dispatcher-espeak-ng pavucontrol pamixer pulseaudio-utils sound-theme-freedesktop brightnessctl \
         network-manager-gnome blueman imagemagick ffmpeg jq bc socat psmisc rsync unzip libnotify-bin \
         btop nvtop qalc gnome-calculator gnome-system-monitor loupe mousepad cups-client \
         qt5ct qt6ct qt5-style-kvantum qt5-style-kvantum-themes \
