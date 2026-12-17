@@ -6,15 +6,19 @@
 {
 
 "temperature": {
-	"interval": 10,
-	"tooltip": true,
+	"interval": 3,
+	"tooltip": false,
 	//"thermal-zone": 0,
-	"critical-threshold": 82,
+	// Para ver el sensor del procesador y no el general, quita las barras de estas dos (en AMD la ruta es otra):
+	//"hwmon-path-abs": "/sys/devices/platform/coretemp.0/hwmon",
+	//"input-filename": "temp1_input",
+	"critical-threshold": 90,
 	"format-critical": "{temperatureC}°C {icon}",
 	"format": "{temperatureC}°C {icon}",
 	"format-icons": [
 		"󰈸"
 	],
+	"on-click": "setsid -f $HOME/.config/hypr/UserScripts/Temperatura.py",
 	"on-click-right": "setsid -f $HOME/.config/hypr/scripts/WaybarScripts.sh --nvtop"
 },
 
@@ -127,11 +131,11 @@
 },
 
 "cpu": {
+	"on-click": "setsid -f $HOME/.config/hypr/UserScripts/Equipo.py",
+	"tooltip": false,
 	"format": "{usage}% 󰍛",
 	"interval": 1,
 	"min-length": 5,
-	"format-alt-click": "click",
-	"format-alt": "{icon0}{icon1}{icon2}{icon3} {usage:>2}% 󰍛",
 	"format-icons": [
 		"▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"
 	],
@@ -139,13 +143,12 @@
 },
 
 "disk": {
+	"on-click": "setsid -f $HOME/.config/hypr/UserScripts/Equipo.py",
+	"tooltip": false,
 	"interval": 30,
 	//"format": "󰋊",
 	"path": "/",
-	//"format-alt-click": "click",
 	"format": "{percentage_used}% 󰋊",
-	//"tooltip": true,
-	"tooltip-format": "{used} used out of {total} on {path} ({percentage_used}%)",
 },
 
 "hyprland/language": {
@@ -200,12 +203,10 @@
 },
 
 "memory": {
+	"on-click": "setsid -f $HOME/.config/hypr/UserScripts/Equipo.py",
+	"tooltip": false,
 	"interval": 10,
 	"format": "{used:0.1f}G 󰾆",
-	"format-alt": "{percentage}% 󰾆",
-	"format-alt-click": "click",
-	"tooltip": true,
-	"tooltip-format": "{used:0.1f}GB/{total:0.1f}G",
 	"on-click-right": "setsid -f $HOME/.config/hypr/scripts/WaybarScripts.sh --btop"
 },
 

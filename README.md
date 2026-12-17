@@ -50,7 +50,7 @@ Cinnamon no se toca: eliges uno u otro al iniciar sesión.
 ### Fondos que cobran vida
 
 Llueve detrás de la ventana, el pelo se mueve con el viento, las pantallas escriben código. No son videos: se dibuja solo lo
-que se mueve, encima de la imagen. Hay catorce, y se eligen con **Super+W**, en **Con movimiento**.
+que se mueve, encima de la imagen. Hay dieciséis, y se eligen con **Super+W**, en **Con movimiento**.
 
 ![Cuarto de neón: llueve afuera y titilan las luces del equipo](capturas/fondo-anime-room.gif)
 
@@ -61,6 +61,10 @@ que se mueve, encima de la imagen. Hay catorce, y se eligen con **Super+W**, en 
 | ![Técnico entre servidores](capturas/fondo-it-guy.gif) | ![Samurái frente a las nubes](capturas/fondo-miyamoto.gif) |
 | **Faroles y avisos de la ciudad** | **Rieles, vitrinas y banderas** |
 | ![Calle con cafés de noche](capturas/fondo-lofi-urban-nightscape.gif) | ![Calle morada de noche](capturas/fondo-purple-night-street.gif) |
+
+El gatico parpadea, mueve las orejas y ladea la cabeza mientras gira el disco y su dueño programa:
+
+![Gato negro junto a un programador con audífonos](capturas/fondo-lofi-anime-room.gif)
 
 [Cuáles son y cómo usarlos](#fondos-con-movimiento) · [De quién son las imágenes](#créditos-y-licencia)
 
@@ -217,6 +221,19 @@ de noche, y colores de atardecer cuando sale o se pone el sol.
 
 ![El cielo con sol y nubes, lluvia, noche despejada y atardecer](capturas/clima-cielo.webp)
 
+### El equipo, a la vista
+
+Al pasar el ratón por la temperatura salen el procesador, la gráfica, la memoria y el disco. Un clic en cualquiera de ellos abre
+un panel con sus gráficas del último minuto, cada núcleo, la NVIDIA, el espacio de los discos y los programas que más gastan.
+
+![Panel del equipo, con gráficas de procesador, NVIDIA, memoria y discos](capturas/equipo.webp)
+
+Un clic en la temperatura abre el suyo, con el **modo de energía**: ahorro, equilibrado o rendimiento, sin pedir clave.
+
+![Panel de la temperatura, con el modo de energía](capturas/temperatura.webp)
+
+Solo gastan mientras están abiertos, y lo que tu equipo no tenga, no sale.
+
 ### Lo que se despliega
 
 Para que la barra quede limpia, los medidores salen al pasar el ratón por la temperatura, y el detalle del clima, al pasarlo
@@ -236,13 +253,14 @@ WhatsApp, Discord, Gmail y Spotify son maquetas; en tu equipo se abren las aplic
 - **Chuleta de atajos que se puede pulsar** (Super+Alt+H): cada tarjeta hace lo que dice.
 - **Barras donde quieras**: cada una arriba, abajo, a la izquierda o a la derecha, desde el panel.
 - **Carrusel de fondos** (Super+W), con buscador y filtro de estáticos y con movimiento.
-- **Fondos con movimiento**: lluvia, neones, pantallas, vapor o viento dentro de 14 fondos conocidos, sin usar videos.
+- **Fondos con movimiento**: lluvia, neones, pantallas, vapor o viento dentro de 16 fondos conocidos, sin usar videos.
 - **Luces de juego** en teclados compatibles: se iluminan WASD y las teclas que más se usan.
 - **Notificaciones de vidrio** que cambian con el fondo.
 - **Iconos en el escritorio y barra lateral** que aparece al llevar el ratón al borde izquierdo (al derecho, si pones una barra a la izquierda). Sus aplicaciones se ordenan arrastrándolas, y los iconos crecen un poco al pasar el ratón.
 - **Escritorios a tu medida**: hasta diez, repartidos por pantalla, con cinco juegos y el color que quieras.
 - **Panel de audífonos Bluetooth**: carga, volumen y modo de música o de llamada. En Sony compatibles, ruido y ecualizador.
 - **Paneles desde la barra**: wifi, Bluetooth, volumen por aplicación, música, clima y calendario.
+- **Panel del equipo** con gráficas de procesador, NVIDIA, memoria y discos, y otro de **temperatura** con el modo de energía.
 - **Horas del mundo** con un clic en la hora.
 - **Música en el centro de la barra**, con visualizadores, y medidores y clima plegables.
 - **WhatsApp, Discord, Gmail y Spotify en ventanitas**, con los mensajes sin leer en la barra.
@@ -429,9 +447,11 @@ Si el fondo puesto es uno de ellos, el carrusel se abre en ese grupo.
 | `Anime-Girl5.png` | Equipos, parlante y ciudad |
 | `IT_guy.png` | Servidores, y código, registros y gráficas en las pantallas |
 | `Linux-user-Room.png` | Lluvia, terminal, luces y parlante de la radio, y videojuego |
+| `Lofi-Anime-Room-sin-franjas.png` * | Gato, disco, manos en el teclado, terminal y luces |
 | `Lofi - Chill Room.png` | Televisores, teclado y vapor |
 | `Lofi - Chill Room2.jpeg` | Lluvia, ciudad, parlante, televisor y código |
 | `Lofi-Cafe2.png` | Lluvia, toldo que gotea, bombillos, hojas y vapor |
+| `Lofi-Cafe2-sin-franjas.png` * | El mismo café, a pantalla completa |
 | `Lofi-Urban-Nightscape.png` | Ciudad, avisos, faroles y árboles |
 | `Manga-Girl-Rain.png` | Lluvia que rebota en la sombrilla, pelo y bandera |
 | `miyamoto.jpg` | Nubes, pelo y aves |
@@ -439,6 +459,13 @@ Si el fondo puesto es uno de ellos, el carrusel se abre en ese grupo.
 | `Purple-night-street-view.jpg` | Rieles, vitrinas, neones y banderas |
 | `Retro - Programmer.jpeg` | Programador, terminal, discos, notas y carros voladores |
 | `Scifi-Room.png` | Lluvia, neones y un gato que parpadea |
+
+\* `Lofi-Anime-Room.png` y `Lofi-Cafe2.png` traen franjas negras pintadas. Si los tienes en `~/Wallpapers`, esto hace una copia
+que llena la pantalla, sin tocar los originales:
+
+```bash
+~/.config/hypr/UserScripts/SinFranjas.py
+```
 
 - Las imágenes no vienen aquí. Se reconocen por el **nombre del archivo**: si tienes la misma imagen con otro nombre, ponle el de la tabla.
 - Funcionan en pantallas 16:9. Se detienen si una ventana los tapa o si el portátil está sin cargador.

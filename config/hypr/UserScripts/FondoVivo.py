@@ -893,6 +893,7 @@ class Mece:
         yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
         px, py = xx / e + self.x, yy / e + self.y
         self.ritmo = d.get("ritmo", 1.5)
+        self.fps = d.get("fps", self.fps)
         campos = np.zeros((4, H, W), np.float32)    # seno y coseno de cada lado
         for (a, b), (c, f), ancho, mueve in d.get("mechones", []):
             largo = math.dist((a, b), (c, f))
@@ -1522,7 +1523,291 @@ def sin_lluvia(s):
     return n
 
 
-TIPOS = {"nubes": Nubes, "aves": Aves, "mece": Mece, "hebras": Hebras, "pasitos": Pasito, "ventanas": Ventana, "aparatos": Luces, "parlantes": Parlante, "teles": Tele, "codigos": Codigo,
+class Gatito:
+    """Un gato sentado: parpadea, sacude una oreja y de vez en cuando ladea la cabeza.
+    ojos: x, y, ancho, alto e inclinacion de cada uno; orejas: base y punta; cuello: sobre que punto gira la cabeza;
+    cabeza: su contorno; pelo: centro de un pedazo liso, para hacer de ahi los parpados."""
+    fps = 20
+    PASOS = 6
+
+    def __init__(self, d, base, escala, semilla):
+        import numpy as np
+        from PIL import ImageFilter
+        self.np, self.e, (self.x, self.y, self.w, self.h), self.az = np, escala, d["zona"], random.Random(semilla)
+        e, W, H = escala, math.ceil(self.w * escala), math.ceil(self.h * escala)
+        self.W, self.H, self.caras = W, H, []
+        for k in range(self.PASOS):                 # de ojos abiertos a cerrados
+            s = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H)
+            c = cairo.Context(s)
+            c.scale(e, e)
+            c.translate(-self.x, -self.y)
+            c.save()
+            c.scale(1 / e, 1 / e)
+            c.set_source_surface(base)
+            c.paint()
+            c.restore()
+            for ojo in d["ojos"] if k else ():
+                self.parpado(c, base, ojo, k / (self.PASOS - 1), d["pelo"])
+            s.flush()
+            self.caras.append(np.ndarray((H, W, 4), np.uint8, bytes(s.get_data())).astype(np.int32).reshape(-1, 4))
+        yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+        px, py = xx / e + self.x, yy / e + self.y
+        a, b = d["cuello"]
+        peso = np.clip((b - 4 - py) / 60, 0, 1)     # en el cuello se funde con el cuerpo
+        peso = peso * peso * (3 - 2 * peso) * e
+        self.giro = -(py - b) * peso, (px - a) * peso
+        self.orejas = []
+        for (a, b), (c, f), ancho in d["orejas"]:
+            largo = math.dist((a, b), (c, f))
+            ux, uy = (c - a) / largo, (f - b) / largo
+            s, n = ((px - a) * ux + (py - b) * uy) / largo, (px - a) * -uy + (py - b) * ux
+            peso = np.clip(s, 0, 1) ** 1.3 * np.exp(-(n / ancho) ** 4) * np.exp(-(np.clip(s - 1, 0, 9) * largo / 8) ** 2) * e
+            self.orejas.append((-uy * peso, ux * peso))
+        campos = [k for par in (self.giro, *self.orejas) for k in par]
+        corte = silueta(d["cabeza"], d["zona"], e, .7)
+        m = np.asarray(corte, np.float32)[..., None] / 255
+        # lo que hay detras: se rellena desde el borde hacia adentro, para lo poco que se destapa al moverse
+        detras, falta = self.caras[0].reshape(H, W, 4)[..., :3].astype(np.float32), np.asarray(corte) > 4
+        for _ in range(round(13 * e)):
+            hay = ~falta
+            suma, n = np.zeros_like(detras), np.zeros((H, W), np.float32)
+            for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+                vale = np.roll(hay, (dy, dx), (0, 1))
+                suma += np.roll(detras, (dy, dx), (0, 1)) * vale[..., None]
+                n += vale
+            toca = falta & (n > 0)
+            detras[toca] = suma[toca] / n[toca][:, None]
+            falta = falta & ~toca
+        from PIL import Image
+        liso = Image.fromarray(detras.clip(0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.5 * e))
+        detras = np.where(np.asarray(corte)[..., None] > 4, np.asarray(liso, np.float32), detras)
+        self.caras = [np.dstack([k.reshape(H, W, 4)[..., :3] * m, 255 * m]).astype(np.int32).reshape(-1, 4) for k in self.caras]
+        usa = np.asarray(corte.point([255 if v > 4 else 0 for v in range(256)]).filter(ImageFilter.MaxFilter(round(11 * e) // 2 * 2 + 1))) > 0
+        usa &= (xx > 1) & (yy > 1) & (xx < W - 2) & (yy < H - 2) & (py < d["cuello"][1] + 4)
+        self.ij = np.nonzero(usa)
+        self.detras = np.dstack([detras, np.full((H, W), 255)]).astype(np.int32)[self.ij]
+        campos = [k[self.ij] for k in campos]
+        self.campos = list(zip(campos[::2], campos[1::2]))
+        self.px, self.py, self.lugar = xx[self.ij], yy[self.ij], self.ij[0] * W + self.ij[1]
+        self.sale = np.zeros((H * W, 4), np.uint8)
+        self.sup = cairo.ImageSurface.create_for_data(memoryview(self.sale).cast("B"), cairo.FORMAT_ARGB32, W, H, W * 4)
+        self.sup.set_device_scale(e, e)
+        self.angulo, self.desde, self.hacia, self.cambia, self.gira = 0.0, 0.0, 0.0, -9.0, 4.0
+        self.cierra, self.lento, self.tic, self.cual, self.pose, self.nuevo = 2.0, False, 3.0, 0, None, True
+        self.avanzar(0, 0)
+
+    def parpado(self, c, base, ojo, k, pelo):
+        """El parpado baja, con pelo de ahi mismo, y al cerrar queda una rayita curva."""
+        x, y, rx, ry, inclina = ojo
+        hasta = -ry + 1.5 * ry * k
+
+        def linea(sube=0):
+            c.curve_to(-rx * .5, hasta + ry * .42 - sube, rx * .5, hasta + ry * .42 - sube, rx, hasta - ry * .3 - sube)
+        c.save()
+        c.translate(x, y)
+        c.rotate(math.radians(inclina))
+        c.push_group()
+        c.move_to(-rx * 1.3, -ry * 1.4)
+        c.line_to(-rx, hasta - ry * .3)
+        linea()
+        c.line_to(rx * 1.3, -ry * 1.4)
+        c.close_path()
+        if k == 1:                                  # cerrado del todo: tampoco se ve nada por debajo
+            c.new_path()
+            c.rectangle(-rx * 1.3, -ry * 1.4, rx * 2.6, ry * 2.8)
+        c.clip()
+        c.rotate(-math.radians(inclina))
+        c.scale(1 / self.e, 1 / self.e)
+        c.set_source_surface(base, -pelo[0] * self.e, -pelo[1] * self.e)
+        c.paint()
+        c.pop_group_to_source()
+        suave = cairo.RadialGradient(0, 0, 0, 0, 0, 1)
+        for p, a in ((0, 1), (.86, 1), (1, 0)):
+            suave.add_color_stop_rgba(p, 0, 0, 0, a)
+        suave.set_matrix(cairo.Matrix(1 / (rx * 1.08), 0, 0, 1 / (ry * 1.08)))
+        c.mask(suave)
+        c.move_to(-rx * .92, hasta - ry * .24)
+        linea()
+        c.set_line_cap(cairo.LINE_CAP_ROUND)
+        c.set_source_rgba(.02, .025, .04, .55 + .45 * k)
+        c.set_line_width(1.6 + 1.2 * k)
+        c.stroke()
+        c.restore()
+
+    def avanzar(self, t, _dt):
+        az, np = self.az, self.np
+        dura = 1.5 if self.lento else .26
+        if t > self.cierra + dura:
+            self.cierra, self.lento = t + az.choice((.12, *(az.uniform(2.5, 7) for _ in range(5)))), az.random() < .22    # a veces doble, a veces lento y carinoso
+        k = (t - self.cierra) / dura
+        ojo = round(min(1, math.sin(math.pi * k) * 1.5) * (self.PASOS - 1)) if 0 < k < 1 else 0
+        if t > self.gira:
+            self.desde, self.hacia, self.cambia = self.hacia, az.choice([a for a in (-2.6, -1.2, 0, 1.6, 2.6) if a != self.hacia]), t
+            self.gira = t + az.uniform(5, 12)
+        k = min(1, (t - self.cambia) / 1.1)
+        angulo = math.radians(self.desde + (self.hacia - self.desde) * k * k * (3 - 2 * k))
+        if t > self.tic + .5:
+            self.tic, self.cual = t + az.uniform(2.5, 8), az.randrange(len(self.orejas))
+        k = (t - self.tic) / .5
+        oreja = round(6.5 * math.sin(k * math.pi * 4) * (1 - k), 2) if 0 < k < 1 else 0
+        pose = ojo, round(angulo, 4), self.cual if oreja else 0, oreja
+        if pose == self.pose:
+            return
+        self.pose, self.nuevo = pose, True
+        mueve = [angulo] + [oreja if i == self.cual else 0 for i in range(len(self.orejas))]
+        x = np.clip(self.px - sum(c[0] * m for c, m in zip(self.campos, mueve)), 0, self.W - 1.01)
+        y = np.clip(self.py - sum(c[1] * m for c, m in zip(self.campos, mueve)), 0, self.H - 1.01)
+        i, j = x.astype(np.int32), y.astype(np.int32)
+        u, v = ((x - i) * 256).astype(np.int32)[:, None], ((y - j) * 256).astype(np.int32)[:, None]
+        k, q = j * self.W + i, self.caras[ojo]
+        arriba = q[k] * (256 - u) + q[k + 1] * u
+        abajo = q[k + self.W] * (256 - u) + q[k + self.W + 1] * u
+        sale = (arriba * (256 - v) + abajo * v) >> 16
+        self.sale[self.lugar] = np.minimum(255, sale + self.detras * (255 - sale[:, 3:]) // 255)
+        self.sup.mark_dirty()
+
+    def sucio(self):
+        """Quieto no gasta: solo se vuelve a pintar cuando cambia de pose."""
+        hay, self.nuevo = self.nuevo, False
+        return [(0, 0, self.w, self.h)] if hay else []
+
+    def dibujar(self, c, _t):
+        c.set_source_surface(self.sup)
+        c.paint()
+
+
+class Vinilo:
+    """Un disco visto casi de lado: la luz se queda quieta y giran la etiqueta y las rayitas de los surcos."""
+    fps = 20
+
+    def __init__(self, d, _base, escala, semilla):
+        self.e, (self.cx, self.cy, self.rx, self.ry), self.vueltas = escala, d["disco"], d.get("vueltas", .4)
+        self.etiqueta, self.delante, self.tinta, self.a = d["etiqueta"], d.get("delante", []), d.get("tinta", (.42, .13, .13)), 0.0
+        self.x, self.y = max(0, math.floor(self.cx - self.rx)), math.floor(self.cy - self.ry)
+        self.w, self.h = math.ceil(self.cx + self.rx) - self.x, math.ceil(self.ry * 2)
+        az = random.Random(semilla)
+        self.rayas = [(az.uniform(.40, .93), az.random() * 6.28, az.uniform(.10, .55), az.uniform(.05, .17)) for _ in range(34)]
+
+    def avanzar(self, _t, dt):
+        self.a = (self.a + dt * self.vueltas * 2 * math.pi) % (2 * math.pi)
+
+    def dibujar(self, c, _t):
+        c.translate(-self.x, -self.y)
+        c.rectangle(self.x, self.y, self.w, self.h)
+        for p in self.delante:
+            c.new_sub_path()
+            for q in p:
+                c.line_to(*q)
+            c.close_path()
+        c.set_fill_rule(cairo.FILL_RULE_EVEN_ODD)
+        c.clip()
+        c.set_fill_rule(cairo.FILL_RULE_WINDING)
+        for r, f, largo, fuerza in self.rayas:
+            c.save()
+            c.translate(self.cx, self.cy)
+            c.scale(self.rx * r, self.ry * r)
+            c.new_path()
+            c.arc(0, 0, 1, f + self.a, f + self.a + largo)
+            c.restore()
+            c.set_line_width(1.2)
+            c.set_source_rgba(.75, .92, .95, fuerza * 1.5)
+            c.stroke()
+        x, y, rx, ry = self.etiqueta
+        c.translate(x, y)
+        c.scale(rx, ry)
+        c.rotate(self.a)
+        c.set_source_rgba(*self.tinta, .62)
+        for k in range(3):                          # renglones del sello
+            c.rectangle(-.34 + .05 * k, .42 + .14 * k, .68 - .10 * k, .06)
+        c.fill()
+        c.arc(0, 0, .88, .3, 2.5)
+        c.set_line_width(.05)
+        c.stroke()
+        c.arc(0, 0, .88, 3.4, 5.6)
+        c.stroke()
+        for dx, dy, r in ((0, -.42, .17), (-.24, -.60, .085), (-.09, -.73, .085), (.09, -.73, .085), (.24, -.60, .085)):      # una huellita
+            c.arc(dx, dy, r, 0, 2 * math.pi)
+            c.fill()
+
+
+class Dedos:
+    """Dedos que teclean, dibujados encima de la mano. dedos: nudillo, doblez, punta, y grueso al empezar y al acabar;
+    piel: centro de un pedazo liso de la mano, para que tengan su mismo color y grano."""
+    fps = 25
+
+    def __init__(self, d, base, escala, semilla):
+        self.e, (self.x, self.y, self.w, self.h), self.az = escala, d["zona"], random.Random(semilla)
+        self.dedos, self.linea, self.brillo = d["dedos"], d.get("linea", (.07, .09, .12)), d.get("brillo", (.95, .78, .66))
+        self.sube, self.alza = d.get("sube", 5), [0.0] * len(self.dedos)
+        self.golpe, self.sig, self.hasta, self.nuevo = [-9.0] * len(self.dedos), 1.0, 5.0, True
+        (px, py), lado = d["piel"], 12              # el pedacito se repite como un espejo: no se le ven las uniones
+        s = cairo.ImageSurface(cairo.FORMAT_RGB24, math.ceil(lado * 2 * escala), math.ceil(lado * 2 * escala))
+        c = cairo.Context(s)
+        c.set_source_surface(base, -(px - lado) * escala, -(py - lado) * escala)
+        c.paint()
+        self.piel = cairo.SurfacePattern(s)
+        self.piel.set_extend(cairo.EXTEND_REFLECT)
+        self.piel.set_matrix(cairo.Matrix(escala, 0, 0, escala))
+
+    def avanzar(self, t, _dt):
+        az = self.az
+        if t > self.hasta:                          # escribe un rato y se queda pensando
+            self.sig, self.hasta = t + az.uniform(1.2, 3.5), t + az.uniform(6, 12)
+        if t > self.sig:
+            libres = [i for i, g in enumerate(self.golpe) if t - g > .3]
+            if libres:
+                self.golpe[az.choice(libres)] = t
+            self.sig = t + az.choice((.13, .16, .16, .22, .4))
+        alza = [math.sin(math.pi * min(1, max(0, (t - g) / .24))) for g in self.golpe]      # se levanta y baja
+        alza = [round(k, 2) for k in alza]
+        if alza != self.alza:
+            self.alza, self.nuevo = alza, True
+
+    def sucio(self):
+        hay, self.nuevo = self.nuevo, False
+        return [(0, 0, self.w, self.h)] if hay else []
+
+    def dibujar(self, c, _t):
+        c.translate(-self.x, -self.y)
+        n = 22
+        for (a, b, p, g0, g1), k in zip(self.dedos, self.alza):
+            s = k * self.sube
+            b, p = (b[0], b[1] - s * .45), (p[0] - s * .25, p[1] - s)
+            pts = []
+            for i in range(n + 1):
+                u = i / n
+                q = [(1 - u) ** 2 * a[j] + 2 * u * (1 - u) * b[j] + u * u * p[j] for j in (0, 1)]
+                v = [2 * (1 - u) * (b[j] - a[j]) + 2 * u * (p[j] - b[j]) for j in (0, 1)]
+                m = math.hypot(*v) or 1
+                pts.append((*q, (g0 + (g1 - g0) * u) / 2, v[1] / m, -v[0] / m))       # lugar, radio y hacia donde queda el lado de arriba
+            for x, y, r, _, _ in pts[n // 4:]:      # el contorno no entra en la palma
+                c.arc(x, y, r + 1.3, 0, 2 * math.pi)
+                c.close_path()
+            c.set_source_rgb(*self.linea)
+            c.set_fill_rule(cairo.FILL_RULE_WINDING)
+            c.fill()
+            for x, y, r, _, _ in pts:
+                c.new_sub_path()
+                c.arc(x, y, r, 0, 2 * math.pi)
+                c.close_path()
+            c.set_source(self.piel)
+            c.fill_preserve()
+            g = cairo.LinearGradient(*a, *p)        # hacia la punta, un poco mas azul y oscuro
+            g.add_color_stop_rgba(.2, .10, .22, .27, 0)
+            g.add_color_stop_rgba(1, .10, .22, .27, .45)
+            c.set_source(g)
+            c.fill()
+            lado = 1 if pts[n // 2][3] * -.7 + pts[n // 2][4] * -.7 > 0 else -1
+            c.new_path()
+            for x, y, r, ux, uy in pts[n // 3:n * 3 // 4]:
+                c.line_to(x + ux * lado * (r - .9), y + uy * lado * (r - .9))
+            c.set_line_cap(cairo.LINE_CAP_ROUND)
+            c.set_line_width(1.2)
+            c.set_source_rgba(*self.brillo, .42)
+            c.stroke()
+
+
+TIPOS = {"dedos": Dedos, "gatitos": Gatito, "vinilos": Vinilo, "nubes": Nubes, "aves": Aves, "mece": Mece, "hebras": Hebras, "pasitos": Pasito, "ventanas": Ventana, "aparatos": Luces, "parlantes": Parlante, "teles": Tele, "codigos": Codigo,
          "pantallas": Pantalla, "discos": Disco, "bombillos": Bombillos, "lavas": Lava, "vapores": Vapor,
          "destellos": Destellos, "lluvias": Lluvia, "consolas": Consola, "graficas": Grafica, "leds": Leds, "notas": Notas, "naves": Naves}
 

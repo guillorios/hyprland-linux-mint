@@ -254,7 +254,7 @@ def salida(*orden):
 
 
 # ---------------- Equipo ----------------
-PERFILES = {"performance": ("󰓅", tr("Rendimiento")), "balanced": ("󰾅", tr("Equilibrado")), "power-saver": ("󰌪", tr("Ahorro"))}
+PERFILES = {"performance": ("󰓅", tr("Rendimiento")), "balanced": ("", tr("Equilibrado")), "power-saver": ("󰌪", tr("Ahorro"))}
 
 
 # hypridle sigue vivo, porque tambien es quien bloquea cuando se pide; solo se le avisa de que no cuente el tiempo
