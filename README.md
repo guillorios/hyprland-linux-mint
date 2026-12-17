@@ -232,7 +232,8 @@ Un clic en la temperatura abre el suyo, con el **modo de energía**: ahorro, equ
 
 ![Panel de la temperatura, con el modo de energía](capturas/temperatura.webp)
 
-Solo gastan mientras están abiertos, y lo que tu equipo no tenga, no sale.
+Solo gastan mientras están abiertos, y lo que tu equipo no tenga, no sale. Si tu portátil se calienta con cualquier cosa, el modo
+puede [limitar también la velocidad del procesador](#problemas-frecuentes).
 
 ### Lo que se despliega
 
@@ -715,6 +716,23 @@ Falta la letra JetBrainsMono Nerd Font. Ejecuta `fc-cache -f`, cierra la sesión
 <summary><b>Super+A no hace nada o no salen los widgets</b></summary>
 
 Dependen de AGS, que es opcional. Repite `./instalar.sh --solo-programas` y mira si falla al compilarlo.
+</details>
+
+<details>
+<summary><b>El procesador llega a más de 90 °C con tareas cortas (Intel)</b></summary>
+
+Puedes ponerle un tope de velocidad. En un Nitro 5 con un i5-12450H, los picos bajaron de unos 92 °C a unos 72 °C, y una tarea
+corta pasó de 1 a 1,2 segundos. En otro equipo cambiará.
+
+Con este permiso, **Rendimiento** deja toda la velocidad, y **Equilibrado** y **Ahorro** la limitan al 75 %. Se da una sola vez:
+
+```bash
+echo "z /sys/devices/system/cpu/intel_pstate/max_perf_pct 0664 root $(id -gn)" | sudo tee /etc/tmpfiles.d/limite-cpu.conf
+sudo systemd-tmpfiles --create /etc/tmpfiles.d/limite-cpu.conf
+```
+
+Cierra la sesión y vuelve a entrar. Permite a tu grupo de usuario cambiar solo ese límite. El 75 se cambia en `LimiteCPU.sh` (`TOPE`).
+Para quitarlo, borra `/etc/tmpfiles.d/limite-cpu.conf` y reinicia. Necesita `power-profiles-daemon`.
 </details>
 
 <details>

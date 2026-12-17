@@ -832,5 +832,6 @@
  "Máxima {:.0f}° · límite {:.0f}°": "Highest {:.0f}° · limit {:.0f}°",
  "{} GHz · {} núcleos lógicos": "{} GHz · {} logical cores",
  "{} GB en archivos": "{} GB in files",
- " · {} GB de intercambio": " · {} GB of swap"
+ " · {} GB de intercambio": " · {} GB of swap",
+ "Velocidad máxima: {} GHz": "Top speed: {} GHz"
 }

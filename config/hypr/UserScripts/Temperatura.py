@@ -14,7 +14,7 @@ from collections import deque
 from pathlib import Path
 
 import Barras
-from Traduccion import tr
+from Traduccion import ES, tr
 
 BARRA = 0               # la barra donde esta la temperatura
 ANCHO = 400
@@ -67,6 +67,13 @@ def nvidia():
                                              text=True, timeout=4, stderr=subprocess.DEVNULL).split()[0])
     except (OSError, ValueError, IndexError, subprocess.SubprocessError):
         return None
+
+
+def tope():
+    """Hasta cuantos GHz se le deja llegar al procesador (lo cambia LimiteCPU.sh con el modo); None si no se sabe."""
+    n = [int(v) for v in (leer(p) for p in Path("/sys/devices/system/cpu").glob("cpu[0-9]*/cpufreq/cpuinfo_max_freq")) if v.isdigit()]
+    pct = leer("/sys/devices/system/cpu/intel_pstate/max_perf_pct")
+    return max(n) * int(pct) / 1e8 if n and pct.isdigit() else None
 
 
 def nombre_de(pid, comm):
@@ -233,6 +240,7 @@ def construir():
     explica = lab(clase="gris")
     explica.set_line_wrap(True)
     explica.set_max_width_chars(44)
+    veloz = lab(clase="fuerte")
     modos = Gtk.Box(spacing=8, homogeneous=True)
 
     def mostrar_modo(*_):
@@ -295,6 +303,9 @@ def construir():
             estado.set_text(palabra)
             detalle.set_text(tr("Máxima aquí: {:.0f}° · límite: {:.0f}°").format(pico[0], limite))
             linea.queue_draw()
+        ghz = tope()
+        if ghz:
+            veloz.set_text(tr("Velocidad máxima: {} GHz").format(f"{ghz:.1f}".replace(".", "," if ES else ".")))
         for p, f in f_discos:
             f(grados(p))
         if f_gpu and not preguntando:
@@ -319,7 +330,7 @@ def construir():
     if hay_nvidia or discos:
         partes.append(rejilla)
     if servicio:
-        partes += [Gtk.Separator(), lab(tr("Modo de energía"), "gris"), modos, explica]
+        partes += [Gtk.Separator(), lab(tr("Modo de energía"), "gris"), modos, explica] + ([veloz] if tope() else [])
     for x in partes + [Gtk.Separator(), lab(tr("Lo que más trabaja ahora"), "gris"), tareas]:
         caja.pack_start(x, False, False, 0)
     return caja, poner

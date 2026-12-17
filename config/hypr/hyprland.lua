@@ -105,6 +105,7 @@ local startup = {
     "wl-paste --type text --watch cliphist store",
     "wl-paste --type image --watch cliphist store",
     "hypridle",
+    userScripts .. "/LimiteCPU.sh",           -- tope del procesador segun el modo de energia; sin permiso no hace nada
     scripts .. "/Hyprsunset.sh init",
     userScripts .. "/Ecualizador.py iniciar",   -- solo si quedo encendido en el panel
     "blueman-applet",
