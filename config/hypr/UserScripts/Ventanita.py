@@ -183,7 +183,8 @@ def escribir_avisos(carpeta, ventanas, guardados):
                 # Gmail solo lo dice en la bandeja: al leer un correo queda el ultimo numero
                 n = guardados.get(app, {}).get("n") or leer_numero(f"{carpeta}/app-{app}")
         texto = a["icono"] + (f"<span color='#ff6b81' size='80%'>{salto or ('  ' if app == 'discord' else ' ')}{n}</span>" if n else "")
-        ayuda = f"{a['nombre']}" + (tr(": hay algo nuevo") if n == "•" else tr(": {} sin leer").format(n) if n else "" if v else tr(" (cerrado)"))
+        dibujo = re.sub(r"<[^>]*>", "", a["icono"]).strip()      # sin etiquetas: el de Gmail va transparente en la barra
+        ayuda = f"{dibujo}  {a['nombre']}" + (tr(": hay algo nuevo") if n == "•" else tr(": {} sin leer").format(n) if n else "" if v else tr(" (cerrado)"))
         datos = {"text": texto, "class": ["abierta"] if v else ["cerrada"], "tooltip": ayuda, "n": n}
         if guardados.get(app, {}).get("datos") != datos:
             guardados[app] = {"datos": datos, "n": n}

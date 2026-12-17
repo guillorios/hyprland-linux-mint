@@ -4,62 +4,62 @@
    "format": "{:L%A, %d de %B de %Y}"
   },
   "power-profiles-daemon": {
-   "tooltip-format": "Energía: {profile}\nControlador: {driver}"
+   "tooltip-format": "󰓅  Energía: {profile}\n󰘚  Controlador: {driver}"
   },
   "idle_inhibitor": {
-   "tooltip-format-activated": "No dormir: activado",
-   "tooltip-format-deactivated": "No dormir: apagado"
+   "tooltip-format-activated": "󰅶  No dormir: activado",
+   "tooltip-format-deactivated": "󰒲  No dormir: apagado"
   },
   "custom/hint": {
-   "tooltip-format": "Clic: atajos principales\nClic derecho: buscar entre todos los atajos"
+   "tooltip-format": "󰌌  Clic: atajos principales\n󰍉  Clic derecho: buscar entre todos los atajos"
   },
   "custom/ajustes": {
-   "tooltip-format": "Configuración del escritorio (Super+C)"
+   "tooltip-format": "󰒓  Configuración del escritorio (Super+C)"
   },
   "battery": {
    "format-full": "{icon} Llena"
   },
   "backlight": {
-   "tooltip-format": "Brillo del portátil: {percent}%\nClic: 30 / 60 / 100%\nRueda: más o menos"
+   "tooltip-format": "󰃟  Brillo del portátil: {percent}%\n󰳽  Clic: 30 / 60 / 100%\n󰓢  Rueda: más o menos"
   },
   "network": {
-   "tooltip-format-disconnected": "󰌙 Sin conexión"
+   "tooltip-format-disconnected": "󰌙  Sin conexión"
   },
   "custom/cycle_wall": {
-   "tooltip-format": "Clic: escoger fondo\nClic con la rueda: uno al azar\nClic derecho: estilos de la barra"
+   "tooltip-format": "󰸉  Clic: escoger fondo\n󰇎  Clic con la rueda: uno al azar\n󰘮  Clic derecho: estilos de la barra"
   },
   "custom/lock": {
-   "tooltip-format": "󰷛 Bloquear la pantalla"
+   "tooltip-format": "󰌾  Bloquear la pantalla"
   },
   "custom/captura": {
-   "tooltip-format": "Captura de pantalla: seleccionar área, copiar o guardar"
+   "tooltip-format": "󰹑  Captura de pantalla: seleccionar área, copiar o guardar"
   },
   "disk": {
    "tooltip-format": "{used} usados de {total} en {path} ({percentage_used}%)"
   },
   "custom/nightlight": {
-   "tooltip-format": "Luz nocturna"
+   "tooltip-format": "󰖔  Luz nocturna"
   },
   "custom/power": {
-   "tooltip-format": "Clic: apagar o salir\nClic derecho: cambiar el desenfoque"
+   "tooltip-format": "󰐥  Clic: apagar o salir\n󰂵  Clic derecho: cambiar el desenfoque"
   },
   "custom/menu": {
-   "tooltip-format": "Clic: aplicaciones\nClic con la rueda: fondos\nClic derecho: formas de la barra"
+   "tooltip-format": "󰀻  Clic: aplicaciones\n󰸉  Clic con la rueda: fondos\n󰘮  Clic derecho: formas de la barra"
   },
   "custom/file_manager": {
-   "tooltip-format": "Archivos"
+   "tooltip-format": "󰉋  Archivos"
   },
   "custom/tty": {
-   "tooltip-format": "Terminal"
+   "tooltip-format": "󰆍  Terminal"
   },
   "custom/browser": {
-   "tooltip-format": "Navegador"
+   "tooltip-format": "󰖟  Navegador"
   },
   "custom/settings": {
-   "tooltip-format": "Ajustes de JaKooLit"
+   "tooltip-format": "󰘮  Ajustes de JaKooLit"
   },
   "custom/swaync": {
-   "tooltip-format": "Clic: notificaciones\nClic derecho: no molestar"
+   "tooltip-format": "󰂚  Clic: notificaciones\n󰒲  Clic derecho: no molestar"
   },
   "hyprland/submap": {
    "format": "<span style=\"italic\">  Modo ventana</span>"
@@ -71,62 +71,62 @@
    "locale": "C"
   },
   "power-profiles-daemon": {
-   "tooltip-format": "Power: {profile}\nDriver: {driver}"
+   "tooltip-format": "󰓅  Power: {profile}\n󰘚  Driver: {driver}"
   },
   "idle_inhibitor": {
-   "tooltip-format-activated": "Stay awake: on",
-   "tooltip-format-deactivated": "Stay awake: off"
+   "tooltip-format-activated": "󰅶  Stay awake: on",
+   "tooltip-format-deactivated": "󰒲  Stay awake: off"
   },
   "custom/hint": {
-   "tooltip-format": "Click: main shortcuts\nRight click: search every shortcut"
+   "tooltip-format": "󰌌  Click: main shortcuts\n󰍉  Right click: search every shortcut"
   },
   "custom/ajustes": {
-   "tooltip-format": "Desktop settings (Super+C)"
+   "tooltip-format": "󰒓  Desktop settings (Super+C)"
   },
   "battery": {
    "format-full": "{icon} Full"
   },
   "backlight": {
-   "tooltip-format": "Laptop brightness: {percent}%\nClick: 30 / 60 / 100%\nWheel: more or less"
+   "tooltip-format": "󰃟  Laptop brightness: {percent}%\n󰳽  Click: 30 / 60 / 100%\n󰓢  Wheel: more or less"
   },
   "network": {
-   "tooltip-format-disconnected": "󰌙 Disconnected"
+   "tooltip-format-disconnected": "󰌙  Disconnected"
   },
   "custom/cycle_wall": {
-   "tooltip-format": "Click: choose a wallpaper\nMiddle click: a random one\nRight click: bar styles"
+   "tooltip-format": "󰸉  Click: choose a wallpaper\n󰇎  Middle click: a random one\n󰘮  Right click: bar styles"
   },
   "custom/lock": {
-   "tooltip-format": "󰷛 Lock the screen"
+   "tooltip-format": "󰌾  Lock the screen"
   },
   "custom/captura": {
-   "tooltip-format": "Screenshot: select an area, copy or save"
+   "tooltip-format": "󰹑  Screenshot: select an area, copy or save"
   },
   "disk": {
    "tooltip-format": "{used} used of {total} on {path} ({percentage_used}%)"
   },
   "custom/nightlight": {
-   "tooltip-format": "Night light"
+   "tooltip-format": "󰖔  Night light"
   },
   "custom/power": {
-   "tooltip-format": "Click: power off or log out\nRight click: change the blur"
+   "tooltip-format": "󰐥  Click: power off or log out\n󰂵  Right click: change the blur"
   },
   "custom/menu": {
-   "tooltip-format": "Click: applications\nMiddle click: wallpapers\nRight click: bar layouts"
+   "tooltip-format": "󰀻  Click: applications\n󰸉  Middle click: wallpapers\n󰘮  Right click: bar layouts"
   },
   "custom/file_manager": {
-   "tooltip-format": "Files"
+   "tooltip-format": "󰉋  Files"
   },
   "custom/tty": {
-   "tooltip-format": "Terminal"
+   "tooltip-format": "󰆍  Terminal"
   },
   "custom/browser": {
-   "tooltip-format": "Browser"
+   "tooltip-format": "󰖟  Browser"
   },
   "custom/settings": {
-   "tooltip-format": "JaKooLit's settings"
+   "tooltip-format": "󰘮  JaKooLit's settings"
   },
   "custom/swaync": {
-   "tooltip-format": "Click: notifications\nRight click: do not disturb"
+   "tooltip-format": "󰂚  Click: notifications\n󰒲  Right click: do not disturb"
   },
   "hyprland/submap": {
    "format": "<span style=\"italic\">  Window mode</span>"

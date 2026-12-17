@@ -14,5 +14,5 @@ impresoras)
     n=$(LC_ALL=C lpstat -o 2>/dev/null | wc -l)
     lista=$(LC_ALL=C lpstat -e 2>/dev/null | sed 's/^/• /')
     jq -nc --arg n "$n" --arg l "$lista" --arg a "$(tr Impresoras)" --arg b "$(tr "Trabajos en cola:")" '{text:(if $n=="0" then "󰐪" else "󰐪 "+$n end),
-        tooltip:($a+"\n"+$l+"\n"+$b+" "+$n), class:(if $n=="0" then "libre" else "ocupada" end)}' ;;
+        tooltip:("󰐪  "+$a+"\n"+$l+"\n󰉹  "+$b+" "+$n), class:(if $n=="0" then "libre" else "ocupada" end)}' ;;
 esac

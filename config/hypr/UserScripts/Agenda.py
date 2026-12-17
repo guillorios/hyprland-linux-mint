@@ -15,7 +15,7 @@ import time
 from pathlib import Path
 
 import Barras
-from Traduccion import IDIOMA, tr
+from Traduccion import IDIOMA, con_iconos, tr
 
 CITAS = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "texto-gatico/agenda.json"   # la escribe TextoGatico.py
 ATASCO = Path.home() / ".cache/gatico/agenda-pendiente.json"      # {calendario: desde cuando tiene cambios sin subir}
@@ -277,7 +277,8 @@ def barra():
     from html import escape
     lineas = [f"{time.strftime('%I:%M %p', time.localtime(c['t'])).lstrip('0')}  {escape(c['texto'])}" for c in quedan[:6]]
     print(json.dumps({"text": "󰃭" + (("\n" if Barras.de_pie(0) else " ") + str(len(quedan)) if quedan else ""), "class": "con-citas" if quedan else "",
-                      "tooltip": "\n".join(lineas or [tr("No quedan citas hoy")]) + tr("\n\nClic: calendario y tareas")}))
+                      "tooltip": con_iconos("\n".join(lineas or [tr("No quedan citas hoy")]) + tr("\n\nClic: calendario y tareas"),
+                                            *(["󰅐"] * len(lineas) or ["󰗠"]), "󰃭")}))
 
 
 if __name__ == "__main__":

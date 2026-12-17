@@ -18,7 +18,7 @@ import time
 from pathlib import Path
 
 import Barras
-from Traduccion import tr
+from Traduccion import con_iconos, tr
 
 VOZ = True                  # False: avisos con texto normal
 LARGO = 14 if Barras.de_pie(1) else 30                  # letras como máximo
@@ -401,9 +401,9 @@ def barra():
             c, i = ("#a6e3a1", "󰅶") if fase == "descanso" else ("#ffd166", "󰔛")
             salida = f'<span color="{c}">{"󰏤" if pausa else i} {seg // 60:02}:{seg % 60:02}</span>  '
         salida += f'<span color="{color}">{icono}</span> {html.escape(texto)}'
-        pista = [html.escape(re.sub(r"^[◐◑◒◓✳·] ", "", v["title"]))] if activa and v.get("title") else []
-        pista += [tr("También: ") + html.escape(a[3]) for a in lista[1:]]
-        pista.append(tr("Clic: {}").format(clic) + ("" if clave == "menu" else tr("\nClic derecho: temporizador y pendientes")))
+        pista = ["󰖯  " + html.escape(re.sub(r"^[◐◑◒◓✳·] ", "", v["title"]))] if activa and v.get("title") else []
+        pista += ["󰂚  " + tr("También: ") + html.escape(a[3]) for a in lista[1:]]
+        pista.append(con_iconos(tr("Clic: {}").format(clic) + ("" if clave == "menu" else tr("\nClic derecho: temporizador y pendientes")), "󰳽", "󱎫"))
         linea = json.dumps({"text": salida, "class": clase, "tooltip": "\n".join(pista)}, ensure_ascii=False)
         if linea != ultimo:
             print(linea, flush=True)

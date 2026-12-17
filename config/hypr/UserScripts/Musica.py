@@ -14,7 +14,7 @@ spotify: Spotify de verdad, pequeno y flotante bajo la barra; otra vez lo escond
 import json, math, os, re, subprocess, sys, time
 from gi.repository import Gio, GLib
 import Barras
-from Traduccion import tr
+from Traduccion import con_iconos, tr
 
 BASE, RUTA = "org.mpris.MediaPlayer2.", "/org/mpris/MediaPlayer2"
 JUGADOR = "org.mpris.MediaPlayer2.Player"
@@ -128,8 +128,8 @@ def barra():
 
     def escribir(p):
         """p = reproductor que se muestra, o None para esconder todo."""
-        def boton(glifo, clase, ayuda):
-            return json.dumps({"text": glifo if p else "", "class": clase, "tooltip": ayuda}).encode()
+        def boton(glifo, clase, ayuda, *otros):
+            return json.dumps({"text": glifo if p else "", "class": clase, "tooltip": con_iconos(ayuda, glifo, *otros)}).encode()
         suena = bool(p and p["suena"])
         icono, clase_app, nombre = icono_app(p) if p else ("", "", "")
         cambios = [
@@ -137,9 +137,10 @@ def barra():
             guardar("anterior", boton("󰒮", "" if p and p["ant"] else "apagado", tr("Anterior"))),
             guardar("pausa", boton("󰏤" if suena else "󰐊", "", tr("Pausar") if suena else tr("Seguir"))),
             guardar("siguiente", boton("󰒭", "" if p and p["sig"] else "apagado", tr("Siguiente"))),
-            guardar("app", boton(icono, clase_app, tr("Abrir {}").format(nombre) + (tr("\nClic derecho: ventana normal") if clase_app == "spotify" else ""))),
+            guardar("app", boton(icono, clase_app, tr("Abrir {}").format(nombre) + (tr("\nClic derecho: ventana normal") if clase_app == "spotify" else ""), "󰖯")),
             guardar("nota", json.dumps({"text": "" if p else "󰝚", "class": "oculta" if p else "",
-                                        "tooltip": tr("Música\n\nClic: abrir el control   Clic derecho: Spotify")}).encode()),
+                                        "tooltip": con_iconos(tr("Música\n\nClic: abrir el control   Clic derecho: Spotify").replace("   ", "\n"),
+                                                              "󰝚", "󰳽", "󰓇")}).encode()),
             guardar("visible", b"" if p else None)]
         if any(cambios) or estado["antes"] is None:
             subprocess.run(["pkill", SENAL, "-x", "waybar"])
@@ -148,8 +149,9 @@ def barra():
             t = " ".join(p["titulo"].split())
             t = t if len(t) <= LARGO else t[:LARGO - 1].rstrip() + "…"
             texto = GLib.markup_escape_text(t if estado["arte"] else "󰝚 " + t)
-            ayuda = GLib.markup_escape_text(p["titulo"] + (f"\n{p['artista']}" if p["artista"] else "")) \
-                + tr("\n\nClic: abrir   Clic derecho: pausar o seguir")
+            ayuda = con_iconos(GLib.markup_escape_text(" ".join(p["titulo"].split()) + (f"\n{p['artista']}" if p["artista"] else ""))
+                               + tr("\n\nClic: abrir   Clic derecho: pausar o seguir").replace("   ", "\n"),
+                               "󰝚", *(["󰀄"] if p["artista"] else []), "󰳽", "󰏤")
         clase = [] if not p else ["suena" if suena else "pausa"] + ([] if estado["arte"] else ["sinarte"])
         salida = json.dumps({"text": texto, "class": clase, "tooltip": ayuda})
         if salida != estado["antes"]:

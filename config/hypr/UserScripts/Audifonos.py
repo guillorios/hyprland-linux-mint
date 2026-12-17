@@ -20,7 +20,7 @@ import time
 from pathlib import Path
 from gi.repository import Gio, GLib
 import Barras
-from Traduccion import IDIOMA, tr
+from Traduccion import IDIOMA, con_iconos, tr
 
 BLUEZ, APARATO, PILA = "org.bluez", "org.bluez.Device1", "org.bluez.Battery1"
 POCA, MUY_POCA = 30, 15
@@ -142,7 +142,7 @@ def salida(lista, de_pie=False, modo=""):
     texto = dibujo if menos is None else f"{dibujo}\n{menos}" if de_pie else f"{dibujo} {menos}%"
     ayuda = "\n".join(f"󰋋  {n}: {c} %" if c is not None else f"󰋋  {n}: " + tr("no dice su carga") for n, c, *_ in lista)
     if modo:
-        ayuda += "\n" + (tr("Modo música") if modo == "musica" else tr("Modo llamada: con micrófono"))
+        ayuda += "\n" + con_iconos(*((tr("Modo música"), "󰝚") if modo == "musica" else (tr("Modo llamada: con micrófono"), "󰍬")))
     clase = modo if menos is None or menos > POCA else "poca" if menos > MUY_POCA else "muypoca"
     return {"text": texto, "class": clase, "tooltip": GLib.markup_escape_text(ayuda)}
 

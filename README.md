@@ -242,6 +242,10 @@ por los grados. La gota de abajo despliega archivos, terminal, navegador y ajust
 
 ![Medidores y clima, plegados y desplegados](capturas/plegables.webp)
 
+Al dejar el ratón sobre un botón, la ayuda dice qué hace cada clic, con un icono en cada línea:
+
+![Ayudas de los botones de la barra, con iconos](capturas/ayudas.webp)
+
 Todo lo que se ve en las capturas es inventado: redes, dispositivos, canciones, citas, chats y correos. Las ventanas de
 WhatsApp, Discord, Gmail y Spotify son maquetas; en tu equipo se abren las aplicaciones de verdad.
 
@@ -263,6 +267,7 @@ WhatsApp, Discord, Gmail y Spotify son maquetas; en tu equipo se abren las aplic
 - **Paneles desde la barra**: wifi, Bluetooth, volumen por aplicación, música, clima y calendario.
 - **Panel del equipo** con gráficas de procesador, NVIDIA, memoria y discos, y otro de **temperatura** con el modo de energía.
 - **Horas del mundo** con un clic en la hora.
+- **Ayudas con iconos** en los botones de la barra, que dicen qué hace cada clic.
 - **Música en el centro de la barra**, con visualizadores, y medidores y clima plegables.
 - **WhatsApp, Discord, Gmail y Spotify en ventanitas**, con los mensajes sin leer en la barra.
 - **Citas y tareas en el calendario de la barra**, con Google si conectas tu cuenta.

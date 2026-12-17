@@ -51,6 +51,12 @@ def tr(t):
     return antes + INGLES.get(medio, medio) + despues
 
 
+def con_iconos(t, *iconos):
+    """Pone un icono delante de cada linea con texto; "" deja la linea igual. Van dos espacios porque el dibujo se sale de su letra."""
+    quedan = iter(iconos)
+    return "\n".join(f"{i}  {x}" if x.strip() and (i := next(quedan, "")) else x for x in t.split("\n"))
+
+
 DIAS = [tr(x) for x in ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")]
 MESES = [tr(x) for x in ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre")]
 
