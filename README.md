@@ -453,7 +453,7 @@ Si el fondo puesto es uno de ellos, el carrusel se abre en ese grupo.
 | `Anime-Girl5.png` | Equipos, parlante y ciudad |
 | `IT_guy.png` | Servidores, y código, registros y gráficas en las pantallas |
 | `Linux-user-Room.png` | Lluvia, terminal, luces y parlante de la radio, y videojuego |
-| `Lofi-Anime-Room-sin-franjas.png` * | Gato, disco, manos en el teclado, terminal y luces |
+| `Lofi-Anime-Room-sin-franjas.png` * | Gato, disco, mano que teclea, terminal y luces |
 | `Lofi - Chill Room.png` | Televisores, teclado y vapor |
 | `Lofi - Chill Room2.jpeg` | Lluvia, ciudad, parlante, televisor y código |
 | `Lofi-Cafe2.png` | Lluvia, toldo que gotea, bombillos, hojas y vapor |

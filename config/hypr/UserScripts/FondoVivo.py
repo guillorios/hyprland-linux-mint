@@ -1731,80 +1731,86 @@ class Vinilo:
 
 
 class Dedos:
-    """Dedos que teclean, dibujados encima de la mano. dedos: nudillo, doblez, punta, y grueso al empezar y al acabar;
-    piel: centro de un pedazo liso de la mano, para que tengan su mismo color y grano."""
+    """Dedos de la propia imagen que teclean: se recorta cada uno y gira desde su nudillo.
+    contorno: el dedo, con un poco de palma; nudillo: sobre que punto gira; punta: el otro extremo; sube: cuanto se levanta la punta."""
     fps = 25
+    POSES = 9
 
     def __init__(self, d, base, escala, semilla):
+        import numpy as np
         self.e, (self.x, self.y, self.w, self.h), self.az = escala, d["zona"], random.Random(semilla)
-        self.dedos, self.linea, self.brillo = d["dedos"], d.get("linea", (.07, .09, .12)), d.get("brillo", (.95, .78, .66))
-        self.sube, self.alza = d.get("sube", 5), [0.0] * len(self.dedos)
-        self.golpe, self.sig, self.hasta, self.nuevo = [-9.0] * len(self.dedos), 1.0, 5.0, True
-        (px, py), lado = d["piel"], 12              # el pedacito se repite como un espejo: no se le ven las uniones
-        s = cairo.ImageSurface(cairo.FORMAT_RGB24, math.ceil(lado * 2 * escala), math.ceil(lado * 2 * escala))
+        e, W, H = escala, math.ceil(self.w * escala), math.ceil(self.h * escala)
+        s = cairo.ImageSurface(cairo.FORMAT_RGB24, W, H)
         c = cairo.Context(s)
-        c.set_source_surface(base, -(px - lado) * escala, -(py - lado) * escala)
+        c.set_source_surface(base, -self.x * e, -self.y * e)
         c.paint()
-        self.piel = cairo.SurfacePattern(s)
-        self.piel.set_extend(cairo.EXTEND_REFLECT)
-        self.piel.set_matrix(cairo.Matrix(escala, 0, 0, escala))
+        s.flush()
+        foto = np.ndarray((H, W, 4), np.uint8, bytes(s.get_data()))[..., :3].astype(np.float32)
+        yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+        self.dedos = []
+        for dedo in d["dedos"]:
+            m = np.asarray(silueta(dedo["contorno"], d["zona"], e, .5), np.float32) / 255
+            detras, falta = foto.copy(), m > .02         # lo que hay detras: se rellena desde los lados, como van las teclas
+            while falta.any():
+                suma, n = np.zeros_like(foto), np.zeros((H, W), np.float32)
+                for dy, dx in ((0, 1), (0, -1)):
+                    vale = np.roll(~falta, (dy, dx), (0, 1))
+                    suma += np.roll(detras, (dy, dx), (0, 1)) * vale[..., None]
+                    n += vale
+                toca = falta & (n > 0)
+                detras[toca] = suma[toca] / n[toca][:, None]
+                falta &= ~toca
+            (a, b), (p, q) = dedo["nudillo"], dedo["punta"]
+            largo = math.dist((a, b), (p, q))
+            rx, ry = xx / e + self.x - a, yy / e + self.y - b
+            peso = np.clip((rx * (p - a) + ry * (q - b)) / largo / (largo * .45), 0, 1)        # en el nudillo no se mueve nada
+            peso = peso * peso * (3 - 2 * peso) * dedo.get("sube", 6) / largo
+            poses = []
+            for k in range(self.POSES):
+                g = -peso * k / (self.POSES - 1) * dedo.get("lado", 1)                          # de donde viene cada punto
+                u = np.clip((rx * np.cos(g) - ry * np.sin(g) + a - self.x) * e, 0, W - 1.01)
+                v = np.clip((rx * np.sin(g) + ry * np.cos(g) + b - self.y) * e, 0, H - 1.01)
+                i, j = u.astype(int), v.astype(int)
+                fu, fv = (u - i)[..., None], (v - j)[..., None]
+                capa = np.dstack([foto * m[..., None], m])
+                capa = (capa[j, i] * (1 - fu) + capa[j, i + 1] * fu) * (1 - fv) + (capa[j + 1, i] * (1 - fu) + capa[j + 1, i + 1] * fu) * fv
+                alfa = capa[..., 3:]
+                pinta = np.maximum(m, alfa[..., 0])[..., None]                                  # solo donde esta o estaba el dedo
+                color = (capa[..., :3] + detras * (1 - alfa)) * pinta
+                datos = np.dstack([color, 255 * pinta]).clip(0, 255).astype(np.uint8).copy()
+                t = cairo.ImageSurface.create_for_data(memoryview(datos).cast("B"), cairo.FORMAT_ARGB32, W, H, W * 4)
+                t.set_device_scale(e, e)
+                poses.append(t)
+            self.dedos.append(poses)
+        n = len(self.dedos)
+        self.pose, self.golpe, self.sig, self.hasta, self.nuevo = [0] * n, [-9.0] * n, 1.0, 5.0, True
 
     def avanzar(self, t, _dt):
         az = self.az
         if t > self.hasta:                          # escribe un rato y se queda pensando
-            self.sig, self.hasta = t + az.uniform(1.2, 3.5), t + az.uniform(6, 12)
+            self.sig, self.hasta = t + az.uniform(2, 5), t + az.uniform(7, 13)
         if t > self.sig:
-            libres = [i for i, g in enumerate(self.golpe) if t - g > .3]
+            libres = [i for i, g in enumerate(self.golpe) if t - g > .34]
             if libres:
                 self.golpe[az.choice(libres)] = t
-            self.sig = t + az.choice((.13, .16, .16, .22, .4))
-        alza = [math.sin(math.pi * min(1, max(0, (t - g) / .24))) for g in self.golpe]      # se levanta y baja
-        alza = [round(k, 2) for k in alza]
-        if alza != self.alza:
-            self.alza, self.nuevo = alza, True
+            self.sig = t + az.choice((.36, .42, .42, .55, .7, 1.1))
+        pose = []
+        for g in self.golpe:                        # sube con calma y cae rapido
+            u = (t - g) / .34
+            k = math.sin(math.pi / 2 * u / .6) if u < .6 else math.cos(math.pi / 2 * (u - .6) / .4) if u < 1 else 0
+            pose.append(round(k * (self.POSES - 1)))
+        if pose != self.pose:
+            self.pose, self.nuevo = pose, True
 
     def sucio(self):
         hay, self.nuevo = self.nuevo, False
         return [(0, 0, self.w, self.h)] if hay else []
 
     def dibujar(self, c, _t):
-        c.translate(-self.x, -self.y)
-        n = 22
-        for (a, b, p, g0, g1), k in zip(self.dedos, self.alza):
-            s = k * self.sube
-            b, p = (b[0], b[1] - s * .45), (p[0] - s * .25, p[1] - s)
-            pts = []
-            for i in range(n + 1):
-                u = i / n
-                q = [(1 - u) ** 2 * a[j] + 2 * u * (1 - u) * b[j] + u * u * p[j] for j in (0, 1)]
-                v = [2 * (1 - u) * (b[j] - a[j]) + 2 * u * (p[j] - b[j]) for j in (0, 1)]
-                m = math.hypot(*v) or 1
-                pts.append((*q, (g0 + (g1 - g0) * u) / 2, v[1] / m, -v[0] / m))       # lugar, radio y hacia donde queda el lado de arriba
-            for x, y, r, _, _ in pts[n // 4:]:      # el contorno no entra en la palma
-                c.arc(x, y, r + 1.3, 0, 2 * math.pi)
-                c.close_path()
-            c.set_source_rgb(*self.linea)
-            c.set_fill_rule(cairo.FILL_RULE_WINDING)
-            c.fill()
-            for x, y, r, _, _ in pts:
-                c.new_sub_path()
-                c.arc(x, y, r, 0, 2 * math.pi)
-                c.close_path()
-            c.set_source(self.piel)
-            c.fill_preserve()
-            g = cairo.LinearGradient(*a, *p)        # hacia la punta, un poco mas azul y oscuro
-            g.add_color_stop_rgba(.2, .10, .22, .27, 0)
-            g.add_color_stop_rgba(1, .10, .22, .27, .45)
-            c.set_source(g)
-            c.fill()
-            lado = 1 if pts[n // 2][3] * -.7 + pts[n // 2][4] * -.7 > 0 else -1
-            c.new_path()
-            for x, y, r, ux, uy in pts[n // 3:n * 3 // 4]:
-                c.line_to(x + ux * lado * (r - .9), y + uy * lado * (r - .9))
-            c.set_line_cap(cairo.LINE_CAP_ROUND)
-            c.set_line_width(1.2)
-            c.set_source_rgba(*self.brillo, .42)
-            c.stroke()
+        for poses, k in zip(self.dedos, self.pose):
+            if k:                                   # abajo es la imagen tal cual
+                c.set_source_surface(poses[k], 0, 0)
+                c.paint()
 
 
 TIPOS = {"dedos": Dedos, "gatitos": Gatito, "vinilos": Vinilo, "nubes": Nubes, "aves": Aves, "mece": Mece, "hebras": Hebras, "pasitos": Pasito, "ventanas": Ventana, "aparatos": Luces, "parlantes": Parlante, "teles": Tele, "codigos": Codigo,
